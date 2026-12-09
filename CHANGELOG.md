@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.15.2 — Animated anomaly alert & 30-day daily spend area chart (2026-12-09)
+
+### Added
+
+- Added a smooth slide-in entrance animation and theme-aware pulsing glow effect (`.ops-anomaly-banner`, honoring `prefers-reduced-motion`) to the high-priority cost anomaly alert banner at the top of the Overview Ledger dashboard (`/studio`).
+- Added an interactive 30-day **Daily Token Spend Trend** Recharts area chart (`DailySpendAreaChart`) to the Overview Ledger dashboard with live theme-aware SVG gradient fills across all 25 palettes, series comparison toggles (`Baseline vs. Net`, `Net Spend`, `Daily Savings`), interactive daily limit reference line, and tabular hover tooltips.
+
+## 2.15.1 — WCAG AAA Ledger Dark contrast & daily anomaly alert banner (2026-12-09)
+
+### Changed
+
+- Refined Ledger Dark card border tokens (`--to-line`, `--to-line-2`, `--to-line-strong`) and muted label tokens (`--to-ink-2`, `--to-ink-3`, `--to-chart-axis`, `--to-risk-text`, `--to-violet-text`) in `src/styles.css` so muted text exceeds WCAG AAA 7:1 contrast across all dark surfaces and card/alert boundaries exceed high-contrast UI thresholds.
+
+### Added
+
+- Added a prominent high-priority cost anomaly alert banner at the top of the Overview Ledger dashboard (`/studio`) when daily token spend exceeds the configured daily threshold limit, with live overage metrics, top cost driver drill-down, anomaly engine navigation, inline daily limit tuning, and acknowledge/reopen controls.
+
 ## 2.15.0 — 25 palettes from the DataViz Atlas theme library (2026-12-09)
 
 ### Added

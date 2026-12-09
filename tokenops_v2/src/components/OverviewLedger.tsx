@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownRight,
   ArrowUpDown,
   ArrowUpRight,
@@ -8,7 +9,9 @@ import {
   Mail,
   RefreshCw,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import {
   EnvironmentFilter,
@@ -26,6 +29,7 @@ import { BudgetAlerts } from './BudgetAlerts';
 import { ConsumptionTrendChart } from './ConsumptionTrendChart';
 import { CostAnomalyRuleEngine } from './CostAnomalyRuleEngine';
 import { CostForecastingEngine } from './CostForecastingEngine';
+import { DailySpendAreaChart } from './DailySpendAreaChart';
 import { EnterpriseRoiRealizer } from './EnterpriseRoiRealizer';
 import { useFinOpsConnector } from './FinOpsConnectorProvider';
 import { RoiSimulator } from './RoiSimulator';
@@ -70,6 +74,10 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
   const [showWhatIfBranches, setShowWhatIfBranches] = useState(true);
   const [showWeeklyDigest, setShowWeeklyDigest] = useState(false);
   const [showActualComparison, setShowActualComparison] = useState(true);
+  const [customDailyThresholdUsd, setCustomDailyThresholdUsd] = useState<number | null>(null);
+  const [isEditingThreshold, setIsEditingThreshold] = useState(false);
+  const [thresholdDraft, setThresholdDraft] = useState('');
+  const [alertAcknowledged, setAlertAcknowledged] = useState(false);
 
   const multiplier = timeframe === '7d' ? 0.25 : timeframe === '90d' ? 3 : 1;
 
@@ -163,13 +171,300 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
 
   const maxBar = Math.max(1, totals.baseline);
 
+  // Daily token spend & threshold breach detection
+  const unfilteredDailySpendUsd = useMemo(() => {
+    const monthly = features.reduce(
+      (sum, f) => sum + computeFeatureCost(f, 1).optimizedUsd,
+      0
+    );
+    return monthly / 30;
+  }, [features]);
+
+  const defaultDailyThresholdUsd = useMemo(() => {
+    const target = unfilteredDailySpendUsd * 0.8;
+    if (target < 50) return Math.max(10, Math.round(target / 5) * 5);
+    return Math.max(50, Math.round(target / 50) * 50);
+  }, [unfilteredDailySpendUsd]);
+
+  useEffect(() => {
+    setCustomDailyThresholdUsd(null);
+    setAlertAcknowledged(false);
+    setIsEditingThreshold(false);
+  }, [companyName]);
+
+  const dailyThresholdUsd = customDailyThresholdUsd ?? defaultDailyThresholdUsd;
+  const dailySpendUsd = totals.optimized / multiplier / 30;
+  const dailyBaselineUsd = totals.baseline / multiplier / 30;
+  const dailyTokens = totals.monthlyTokens / 30;
+  const isDailyThresholdExceeded = dailySpendUsd > dailyThresholdUsd && dailyThresholdUsd > 0;
+  const dailyOverageUsd = Math.max(0, dailySpendUsd - dailyThresholdUsd);
+  const dailyOveragePct =
+    dailyThresholdUsd > 0 ? (dailyOverageUsd / dailyThresholdUsd) * 100 : 0;
+  const thresholdUtilizationPct =
+    dailyThresholdUsd > 0 ? (dailySpendUsd / dailyThresholdUsd) * 100 : 0;
+
+  const topSpendDriver = useMemo(() => {
+    if (rows.length === 0) return null;
+    return rows.reduce((highest, current) =>
+      current.cost.optimizedUsd > highest.cost.optimizedUsd ? current : highest
+    );
+  }, [rows]);
+
+  const topDriverDailyUsd = topSpendDriver
+    ? topSpendDriver.cost.optimizedUsd / multiplier / 30
+    : 0;
+
+  const openThresholdEditor = () => {
+    setThresholdDraft(String(Math.round(dailyThresholdUsd)));
+    setIsEditingThreshold(true);
+  };
+
+  const applyThresholdDraft = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = Number(thresholdDraft);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      setCustomDailyThresholdUsd(Math.round(parsed));
+      setAlertAcknowledged(false);
+      setIsEditingThreshold(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* High-Priority Daily Token Spend Anomaly Banner */}
+      {isDailyThresholdExceeded && !alertAcknowledged && (
+        <section
+          role="alert"
+          aria-live="assertive"
+          className="ops-anomaly-banner rounded-lg border border-red-200 bg-red-50 p-4 sm:p-5"
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-white text-red-700">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-red-800">
+                  <span>High-Priority Cost Anomaly</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Daily Threshold Exceeded</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {thresholdUtilizationPct.toFixed(0)}% of daily cap
+                  </span>
+                </div>
+                <h2 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
+                  Daily token spend ({formatCurrency(dailySpendUsd)}/day) exceeds the{' '}
+                  {formatCurrency(dailyThresholdUsd)}/day limit by{' '}
+                  <span className="font-mono text-red-800 tabular-nums">
+                    +{formatCurrency(dailyOverageUsd)}/day (+{dailyOveragePct.toFixed(1)}%)
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-700 tabular-nums">
+                  Burn rate: <strong className="font-mono text-slate-900">{formatCompactNumber(dailyTokens)} tokens/day</strong>
+                  <span aria-hidden="true"> · </span>
+                  Projected 30-day overage:{' '}
+                  <strong className="font-mono text-red-800">
+                    +{formatCurrency(dailyOverageUsd * 30)}
+                  </strong>
+                  {topSpendDriver && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      Top cost driver:{' '}
+                      <strong className="text-slate-900">
+                        {topSpendDriver.feature.featureName}
+                      </strong>{' '}
+                      <span className="font-mono text-slate-700">
+                        ({formatCurrency(topDriverDailyUsd)}/day)
+                      </span>
+                    </>
+                  )}
+                </p>
+
+                {/* Spend vs. Daily Limit Progress Meter */}
+                <div className="pt-1 max-w-xl">
+                  <div className="h-2 w-full overflow-hidden rounded-sm bg-white border border-red-200">
+                    <div
+                      className="h-full bg-red-600 transition-all duration-200"
+                      style={{ width: `${Math.min(100, Math.max(8, thresholdUtilizationPct))}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0 lg:justify-end">
+              {topSpendDriver && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectFeatureForRouter(topSpendDriver.feature.id);
+                    onNavigate('router');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700 whitespace-nowrap shrink-0"
+                >
+                  Optimize Top Driver
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('anomalydetection')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-900 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                Inspect Anomalies
+              </button>
+              <button
+                type="button"
+                onClick={openThresholdEditor}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                Adjust Daily Limit
+              </button>
+              <button
+                type="button"
+                onClick={() => setAlertAcknowledged(true)}
+                aria-label="Acknowledge daily cost anomaly alert"
+                title="Acknowledge alert"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-white text-slate-700 hover:bg-slate-50 shrink-0"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {isEditingThreshold && (
+            <form
+              onSubmit={applyThresholdDraft}
+              className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-red-200 pt-3 text-xs"
+            >
+              <label htmlFor="daily-threshold-input" className="font-medium text-slate-900">
+                Daily threshold limit (USD / day):
+              </label>
+              <input
+                id="daily-threshold-input"
+                type="number"
+                min={1}
+                step={10}
+                value={thresholdDraft}
+                onChange={(e) => setThresholdDraft(e.target.value)}
+                className="w-32 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 tabular-nums"
+              />
+              <button
+                type="submit"
+                className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+              >
+                Apply Limit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomDailyThresholdUsd(null);
+                  setIsEditingThreshold(false);
+                }}
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              >
+                Reset Default
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditingThreshold(false)}
+                className="px-2 py-1.5 text-xs text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0"
+              >
+                Cancel
+              </button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {isDailyThresholdExceeded && alertAcknowledged && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs"
+        >
+          <span className="inline-flex items-center gap-2 text-slate-900 tabular-nums">
+            <AlertTriangle className="h-4 w-4 text-red-700 shrink-0" aria-hidden="true" />
+            <span>
+              Daily spend anomaly acknowledged:{' '}
+              <strong className="font-mono text-red-800">
+                {formatCurrency(dailySpendUsd)}/day
+              </strong>{' '}
+              vs. {formatCurrency(dailyThresholdUsd)}/day limit (+{dailyOveragePct.toFixed(1)}%)
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setAlertAcknowledged(false)}
+            className="font-medium text-red-800 underline underline-offset-4 hover:text-slate-900 whitespace-nowrap shrink-0"
+          >
+            Reopen alert
+          </button>
+        </div>
+      )}
+
+      {!isDailyThresholdExceeded && isEditingThreshold && (
+        <form
+          onSubmit={applyThresholdDraft}
+          className="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs"
+        >
+          <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" aria-hidden="true" />
+          <label htmlFor="daily-threshold-nominal-input" className="font-medium text-slate-900">
+            Daily threshold limit (USD / day):
+          </label>
+          <input
+            id="daily-threshold-nominal-input"
+            type="number"
+            min={1}
+            step={10}
+            value={thresholdDraft}
+            onChange={(e) => setThresholdDraft(e.target.value)}
+            className="w-32 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 tabular-nums"
+          />
+          <button
+            type="submit"
+            className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+          >
+            Apply Limit
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCustomDailyThresholdUsd(null);
+              setIsEditingThreshold(false);
+            }}
+            className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
+          >
+            Reset Default
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsEditingThreshold(false)}
+            className="px-2 py-1.5 text-xs text-slate-600 hover:text-slate-900 whitespace-nowrap shrink-0"
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+
       {/* Workspace Control Strip */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
             {companyName} <span aria-hidden="true">·</span> {segmentSummary}
+            {!isDailyThresholdExceeded && (
+              <>
+                {' '}
+                <span aria-hidden="true">·</span>{' '}
+                <button
+                  type="button"
+                  onClick={openThresholdEditor}
+                  className="font-mono text-emerald-700 underline-offset-4 hover:underline tabular-nums"
+                >
+                  Daily cap nominal ({formatCurrency(dailySpendUsd)} / {formatCurrency(dailyThresholdUsd)})
+                </button>
+              </>
+            )}
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             AI Spend &amp; Product Margin Ledger
@@ -405,6 +700,15 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
           </button>
         </div>
       </div>
+
+      {/* 30-Day Daily Token Spend Trend Area Chart (Recharts, theme-aware gradients) */}
+      <DailySpendAreaChart
+        dailySpendUsd={dailySpendUsd}
+        dailyBaselineUsd={dailyBaselineUsd}
+        dailyThresholdUsd={dailyThresholdUsd}
+        dailyTokens={dailyTokens}
+        companyName={companyName}
+      />
 
       {/* Consumption Trend Line Chart (Recharts) */}
       <ConsumptionTrendChart
