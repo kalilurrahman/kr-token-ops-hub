@@ -5,6 +5,8 @@ import {
   ArrowUpDown,
   ArrowUpRight,
   Calculator,
+  Check,
+  Download,
   GitBranch,
   Mail,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  CustomerMarginRow,
   EnvironmentFilter,
   FeaturePolicy,
   NavSection,
@@ -33,6 +36,7 @@ import { DailySpendAreaChart } from './DailySpendAreaChart';
 import { EnterpriseRoiRealizer } from './EnterpriseRoiRealizer';
 import { useFinOpsConnector } from './FinOpsConnectorProvider';
 import { RoiSimulator } from './RoiSimulator';
+import { SpendDistributionPieChart } from './SpendDistributionPieChart';
 import { WeeklyFinOpsSummaryGenerator } from './WeeklyFinOpsSummaryGenerator';
 import { WhatIfCostSimulator } from './WhatIfCostSimulator';
 
@@ -40,6 +44,7 @@ interface OverviewLedgerProps {
   companyName: string;
   segmentSummary: string;
   features: FeaturePolicy[];
+  customers?: CustomerMarginRow[];
   envFilter: EnvironmentFilter;
   setEnvFilter: (env: EnvironmentFilter) => void;
   timeframe: TimeframeFilter;
@@ -56,6 +61,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
   companyName,
   segmentSummary,
   features,
+  customers = [],
   envFilter,
   setEnvFilter,
   timeframe,
@@ -78,6 +84,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
   const [isEditingThreshold, setIsEditingThreshold] = useState(false);
   const [thresholdDraft, setThresholdDraft] = useState('');
   const [alertAcknowledged, setAlertAcknowledged] = useState(false);
+  const [csvExported, setCsvExported] = useState(false);
 
   const multiplier = timeframe === '7d' ? 0.25 : timeframe === '90d' ? 3 : 1;
 
@@ -227,6 +234,199 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
       setAlertAcknowledged(false);
       setIsEditingThreshold(false);
     }
+  };
+
+  const handleExportLedgerCsv = () => {
+    const csvCell = (val: string | number | boolean) => {
+      const str = String(val ?? '');
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+    const rowLine = (cols: (string | number | boolean)[]) =>
+      cols.map(csvCell).join(',');
+
+    const lines: string[] = [];
+    const nowIso = new Date().toISOString();
+
+    // Report Metadata
+    lines.push(rowLine(['TokenOps Atlas — Cost Ledger & Customer Margin Export']));
+    lines.push(rowLine(['Company', companyName]));
+    lines.push(rowLine(['Segment', segmentSummary]));
+    lines.push(rowLine(['Environment Filter', envFilter]));
+    lines.push(rowLine(['Timeframe', timeframe.toUpperCase()]));
+    lines.push(rowLine(['Exported At (UTC)', nowIso]));
+    lines.push(rowLine(['Daily Spend (USD)', dailySpendUsd.toFixed(2)]));
+    lines.push(rowLine(['Daily Threshold Limit (USD)', dailyThresholdUsd.toFixed(2)]));
+    lines.push('');
+
+    // Section 1: Ledger KPI Summary
+    lines.push(rowLine(['SECTION 1: COST LEDGER SUMMARY']));
+    lines.push(rowLine(['Metric', 'Value']));
+    lines.push(rowLine(['Unoptimized Baseline (USD)', totals.baseline.toFixed(2)]));
+    lines.push(rowLine(['Net TokenOps Spend (USD)', totals.optimized.toFixed(2)]));
+    lines.push(rowLine(['Total Savings (USD)', totals.savings.toFixed(2)]));
+    lines.push(rowLine(['Savings Rate (%)', `${savingsPct.toFixed(1)}%`]));
+    lines.push(
+      rowLine([
+        'Actual Billed Stripe + AWS (USD)',
+        reconciliation.totals.anyConnected
+          ? reconciliation.totals.actualUsd.toFixed(2)
+          : 'Not Connected',
+      ])
+    );
+    lines.push(
+      rowLine([
+        'Blocked Loop Spend Avoided (USD)',
+        (blockedLoopTotalUsd * multiplier).toFixed(2),
+      ])
+    );
+    lines.push('');
+
+    // Section 2: Feature-Level Cost Ledger
+    lines.push(rowLine(['SECTION 2: FEATURE-LEVEL COST LEDGER']));
+    lines.push(
+      rowLine([
+        'Feature',
+        'Workflow Type',
+        'Environment',
+        'Effective Provider',
+        'Active Route',
+        `Calls (${timeframe.toUpperCase()})`,
+        'Avg Input Tokens',
+        'Avg Output Tokens',
+        'Baseline Spend (USD)',
+        'Net TokenOps Spend (USD)',
+        'Actual Billed (USD)',
+        'Variance (%)',
+        'Savings (USD)',
+        'Savings (%)',
+        'Quality Parity (%)',
+        'Guardrail',
+      ])
+    );
+
+    for (const { feature, cost } of rows) {
+      const baselineModel = getModelById(feature.baselineModelId);
+      const targetModel = getModelById(feature.targetModelId);
+      const effectiveProvider = feature.smartRoutingEnabled
+        ? targetModel.provider
+        : baselineModel.provider;
+      const savedPct =
+        cost.baselineUsd > 0 ? (cost.totalSavingsUsd / cost.baselineUsd) * 100 : 0;
+      const rec = reconciliation.byFeatureId[feature.id];
+
+      lines.push(
+        rowLine([
+          feature.featureName,
+          feature.workflowType,
+          feature.environment,
+          effectiveProvider,
+          cost.effectiveModelName,
+          Math.round(feature.monthlyCalls * multiplier),
+          feature.avgInputTokens,
+          feature.avgOutputTokens,
+          cost.baselineUsd.toFixed(2),
+          cost.optimizedUsd.toFixed(2),
+          reconciliation.totals.anyConnected && rec ? rec.actualUsd.toFixed(2) : '',
+          reconciliation.totals.anyConnected && rec
+            ? `${rec.variancePct.toFixed(1)}%`
+            : '',
+          cost.totalSavingsUsd.toFixed(2),
+          `${savedPct.toFixed(1)}%`,
+          `${feature.qualityParityPct.toFixed(1)}%`,
+          feature.schemaGuardrail ? 'JSON Schema + Escalation' : 'Pass-through',
+        ])
+      );
+    }
+
+    lines.push('');
+
+    // Section 3: Customer Margin Table
+    lines.push(rowLine(['SECTION 3: CUSTOMER MARGIN TABLE']));
+    lines.push(
+      rowLine([
+        'Customer',
+        'Plan Tier',
+        'MRR (USD)',
+        'Monthly Calls',
+        'AI Token Spend (USD)',
+        'Blocked Loop Spend Avoided (USD)',
+        'Gross Margin (USD)',
+        'Gross Margin (%)',
+        'Top Feature',
+        'Guardrail Status',
+      ])
+    );
+
+    let totalMrr = 0;
+    let totalAiSpend = 0;
+    let totalBlocked = 0;
+    let totalCustCalls = 0;
+
+    for (const customer of customers) {
+      const grossMarginUsd = customer.mrrUsd - customer.aiSpendUsd;
+      const grossMarginPct =
+        customer.mrrUsd > 0 ? (grossMarginUsd / customer.mrrUsd) * 100 : 0;
+      totalMrr += customer.mrrUsd;
+      totalAiSpend += customer.aiSpendUsd;
+      totalBlocked += customer.blockedLoopSpendUsd;
+      totalCustCalls += customer.monthlyCalls;
+
+      lines.push(
+        rowLine([
+          customer.companyName,
+          customer.planName,
+          customer.mrrUsd.toFixed(2),
+          customer.monthlyCalls,
+          customer.aiSpendUsd.toFixed(2),
+          customer.blockedLoopSpendUsd.toFixed(2),
+          grossMarginUsd.toFixed(2),
+          `${grossMarginPct.toFixed(1)}%`,
+          customer.topFeature,
+          customer.throttled ? 'Throttled (Auto-Cap Active)' : 'Nominal',
+        ])
+      );
+    }
+
+    if (customers.length > 0) {
+      const netMarginTotal = totalMrr - totalAiSpend;
+      const netMarginPct = totalMrr > 0 ? (netMarginTotal / totalMrr) * 100 : 0;
+      lines.push(
+        rowLine([
+          'TOTAL',
+          `${customers.length} Accounts`,
+          totalMrr.toFixed(2),
+          totalCustCalls,
+          totalAiSpend.toFixed(2),
+          totalBlocked.toFixed(2),
+          netMarginTotal.toFixed(2),
+          `${netMarginPct.toFixed(1)}%`,
+          '',
+          '',
+        ])
+      );
+    }
+
+    const csvContent = `\uFEFF${lines.join('\r\n')}`;
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const slug = companyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const dateStamp = nowIso.slice(0, 10);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tokenops-ledger-margins-${slug || 'export'}-${timeframe}-${dateStamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setCsvExported(true);
+    window.setTimeout(() => setCsvExported(false), 2500);
   };
 
   return (
@@ -500,6 +700,20 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
 
           <button
             type="button"
+            onClick={handleExportLedgerCsv}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-50 whitespace-nowrap shrink-0"
+            title="Export current cost ledger and customer margin table as CSV"
+          >
+            {csvExported ? (
+              <Check className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            ) : (
+              <Download className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+            )}
+            {csvExported ? 'Exported CSV' : 'Export CSV'}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowRoiSimulator((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
@@ -701,13 +915,21 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
         </div>
       </div>
 
-      {/* 30-Day Daily Token Spend Trend Area Chart (Recharts, theme-aware gradients) */}
+      {/* Daily Token Spend Trend Area Chart (Recharts, theme-aware gradients + 7d/30d/90d toggle) */}
       <DailySpendAreaChart
         dailySpendUsd={dailySpendUsd}
         dailyBaselineUsd={dailyBaselineUsd}
         dailyThresholdUsd={dailyThresholdUsd}
         dailyTokens={dailyTokens}
         companyName={companyName}
+        initialRange={timeframe}
+      />
+
+      {/* Token Spend Distribution Pie Chart by Model Provider & Workflow Type (Recharts) */}
+      <SpendDistributionPieChart
+        rows={rows}
+        timeframe={timeframe}
+        multiplier={multiplier}
       />
 
       {/* Consumption Trend Line Chart (Recharts) */}

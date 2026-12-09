@@ -651,6 +651,7 @@ function AppWorkspace({
               companyName={activeScenario.companyName}
               segmentSummary={activeScenario.segment}
               features={activeFeatures}
+              customers={activeCustomers}
               envFilter={envFilter}
               setEnvFilter={setEnvFilter}
               timeframe={timeframe}

@@ -1873,4 +1873,23 @@ html[data-theme="dark"] .ops-studio-scope .recharts-tooltip-label {
     to-anomaly-pulse-glow 2.4s ease-in-out 380ms infinite;
 }
 
+/* Model provider & workflow distribution pie chart: smooth fade-in and scale-up entrance */
+@keyframes to-pie-fade-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ops-pie-entrance {
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: to-pie-fade-scale 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+
 

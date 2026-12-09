@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.15.4 — Pie chart entrance animation & 7d/30d/90d daily trend filter (2026-12-09)
+
+### Added
+
+- Added a smooth fade-in and scale-up entrance animation (`.ops-pie-entrance`, respecting `prefers-reduced-motion`) to the Overview Ledger model provider and workflow distribution pie chart, paired with smooth Recharts arc easing on initial render and dimension switches.
+- Added a dedicated `7d` / `30d` / `90d` time-range toggle directly above the Overview Ledger daily token spend trend area chart to filter historical spend, averages, peak days, and daily limit breaches dynamically.
+
+## 2.15.3 — Provider & workflow pie chart and ledger CSV export (2026-12-09)
+
+### Added
+
+- Added an interactive **Token Spend Distribution** Recharts pie chart (`SpendDistributionPieChart`) to the Overview Ledger dashboard (`/studio`) breaking down spend by **Model Provider** and **Workflow Type** (dual-ring combined view plus individual dimension toggles, theme-synced across all 25 palettes).
+- Added an **Export CSV** button to the Overview Ledger header that downloads a formatted, Excel-ready CSV containing the current filtered cost ledger summary, feature-level attribution rows, and the live customer margin table.
+
 ## 2.15.2 — Animated anomaly alert & 30-day daily spend area chart (2026-12-09)
 
 ### Added
