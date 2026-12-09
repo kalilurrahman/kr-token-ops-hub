@@ -1,0 +1,6 @@
+{
+  "name": "TokenOps Atlas",
+  "description": "Commercial AI token optimization, smart model routing, and product operations platform for SMB and mid-market engineering teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
