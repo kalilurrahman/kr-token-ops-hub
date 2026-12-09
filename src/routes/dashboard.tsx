@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { ArrowRight, Cpu } from "lucide-react";
 import {
   Area,
   Bar,
@@ -102,6 +103,50 @@ function DashboardPage() {
           dashboard looks like. Wire it to your own metering to make it real.
         </p>
         <LastReviewed page="/dashboard" />
+      </div>
+
+      <div className="rounded-xl border border-money/40 bg-card p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="eyebrow" style={{ marginBottom: 4 }}>
+              Interactive companion · Ops Studio
+            </p>
+            <h2 className="text-lg font-semibold text-foreground" style={{ marginBottom: 4 }}>
+              Explore the 40-module Commercial TokenOps Workbench
+            </h2>
+            <p className="text-sm text-muted-foreground" style={{ margin: 0 }}>
+              Go beyond the static sample view: switch company scenarios, simulate routing and PTU
+              commitments, inspect live APM traces, and run automated waste audits.
+            </p>
+          </div>
+          <Link
+            to="/studio"
+            search={{ section: "overview" }}
+            className="secondary-action self-start whitespace-nowrap sm:self-center"
+          >
+            <Cpu size={16} aria-hidden="true" />
+            <span>Open Ops Studio</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
+          {[
+            { section: "overview" as const, label: "Margin Ledger" },
+            { section: "whatifsimulator" as const, label: "What-If Simulator" },
+            { section: "livetracing" as const, label: "Live Tracing & APM" },
+            { section: "anomalydetection" as const, label: "AI Anomaly Detection" },
+            { section: "executivesummary" as const, label: "Executive Summary" },
+          ].map((item) => (
+            <Link
+              key={item.section}
+              to="/studio"
+              search={{ section: item.section }}
+              className="font-medium text-money-text underline-offset-4 hover:underline"
+            >
+              {item.label} →
+            </Link>
+          ))}
+        </div>
       </div>
 
       <div className="dashboard-kpis">

@@ -10,6 +10,7 @@
    ===================================================================== */
 @import "tailwindcss" source(none);
 @source "../src";
+@source "../tokenops_v2/src";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -401,3 +402,212 @@ html[data-theme="light"][data-palette="bright"] {
     }
   }
 }
+
+/* =====================================================================
+   Ops Studio (/studio) — Theme & Typography Sync
+   Remaps Tailwind v4 palette custom properties inside .ops-studio-scope
+   so all 40 subportal modules automatically follow Ledger Dark, Paper
+   Light, and Bright Pro (--to-* tokens) plus Space Grotesk / IBM Plex
+   Sans / IBM Plex Mono typography without brittle overrides.
+   ===================================================================== */
+.ops-studio-scope {
+  font-family: var(--font-sans);
+  color: var(--to-ink);
+  font-variant-numeric: tabular-nums;
+
+  /* Neutral surface & ink scale derived from active TokenOps Atlas palette */
+  --color-white: var(--to-surface);
+  --color-slate-50: var(--to-bg);
+  --color-slate-100: var(--to-surface-2);
+  --color-slate-200: var(--to-line);
+  --color-slate-300: var(--to-line-strong);
+  --color-slate-400: var(--to-ink-3);
+  --color-slate-500: var(--to-ink-3);
+  --color-slate-600: var(--to-ink-2);
+  --color-slate-700: var(--to-ink-2);
+  --color-slate-800: var(--to-primary-hover);
+  --color-slate-900: var(--to-ink);
+  --color-slate-950: var(--to-bg-1);
+
+  --color-gray-50: var(--to-bg);
+  --color-gray-100: var(--to-surface-2);
+  --color-gray-200: var(--to-line);
+  --color-gray-300: var(--to-line-strong);
+  --color-gray-500: var(--to-ink-3);
+  --color-gray-600: var(--to-ink-2);
+  --color-gray-700: var(--to-ink-2);
+  --color-gray-900: var(--to-ink);
+
+  /* Primary / brand accent scale (gold in Dark, warm gold/ink in Paper Light, cobalt in Bright Pro) */
+  --color-teal-50: var(--to-money-fill);
+  --color-teal-100: var(--to-money-fill);
+  --color-teal-200: var(--to-line-strong);
+  --color-teal-500: var(--to-primary);
+  --color-teal-600: var(--to-primary);
+  --color-teal-700: var(--to-primary);
+  --color-teal-800: var(--to-primary-hover);
+  --color-teal-900: var(--to-money-text);
+
+  /* Semantic scales: savings (emerald), money/warning (amber), risk (red/rose), info (blue/indigo), violet */
+  --color-emerald-50: var(--to-saving-fill);
+  --color-emerald-100: var(--to-saving-fill);
+  --color-emerald-200: color-mix(in srgb, var(--to-saving) 32%, transparent);
+  --color-emerald-500: var(--to-saving);
+  --color-emerald-600: var(--to-saving);
+  --color-emerald-700: var(--to-saving);
+  --color-emerald-800: var(--to-saving-text);
+
+  --color-green-50: var(--to-saving-fill);
+  --color-green-200: color-mix(in srgb, var(--to-saving) 32%, transparent);
+  --color-green-600: var(--to-saving);
+  --color-green-700: var(--to-saving-text);
+
+  --color-amber-50: var(--to-money-fill);
+  --color-amber-100: var(--to-money-fill);
+  --color-amber-200: var(--to-line-strong);
+  --color-amber-500: var(--to-money);
+  --color-amber-600: var(--to-money);
+  --color-amber-700: var(--to-money-text);
+  --color-amber-800: var(--to-money-text);
+
+  --color-red-50: var(--to-risk-fill);
+  --color-red-100: var(--to-risk-fill);
+  --color-red-200: color-mix(in srgb, var(--to-risk) 34%, transparent);
+  --color-red-500: var(--to-risk);
+  --color-red-600: var(--to-risk);
+  --color-red-700: var(--to-risk);
+  --color-red-800: var(--to-risk-text);
+
+  --color-rose-50: var(--to-risk-fill);
+  --color-rose-100: var(--to-risk-fill);
+  --color-rose-200: color-mix(in srgb, var(--to-risk) 34%, transparent);
+  --color-rose-600: var(--to-risk);
+  --color-rose-700: var(--to-risk-text);
+  --color-rose-800: var(--to-risk-text);
+
+  --color-blue-50: var(--to-info-fill);
+  --color-blue-100: var(--to-info-fill);
+  --color-blue-200: color-mix(in srgb, var(--to-info) 32%, transparent);
+  --color-blue-600: var(--to-info);
+  --color-blue-700: var(--to-info-text);
+  --color-blue-800: var(--to-info-text);
+
+  --color-indigo-50: var(--to-info-fill);
+  --color-indigo-200: color-mix(in srgb, var(--to-info) 32%, transparent);
+  --color-indigo-600: var(--to-info);
+  --color-indigo-700: var(--to-info-text);
+
+  --color-sky-50: var(--to-info-fill);
+  --color-sky-200: color-mix(in srgb, var(--to-info) 32%, transparent);
+  --color-sky-700: var(--to-info-text);
+
+  --color-purple-50: var(--to-violet-fill);
+  --color-purple-200: color-mix(in srgb, var(--to-violet-text) 30%, transparent);
+  --color-purple-700: var(--to-violet-text);
+
+  --color-violet-50: var(--to-violet-fill);
+  --color-violet-200: color-mix(in srgb, var(--to-violet-text) 30%, transparent);
+  --color-violet-700: var(--to-violet-text);
+}
+
+/* Paper Light fine-tuning: keep teal accent crisp warm-gold/teal on light paper */
+html[data-theme="light"]:not([data-palette="bright"]) .ops-studio-scope {
+  --color-teal-50: var(--to-saving-fill);
+  --color-teal-100: var(--to-saving-fill);
+  --color-teal-600: var(--to-saving);
+  --color-teal-700: var(--to-saving);
+  --color-teal-800: var(--to-primary);
+  --color-teal-900: var(--to-saving-text);
+}
+
+/* Bright Pro fine-tuning: cobalt primary fill tints */
+html[data-theme="light"][data-palette="bright"] .ops-studio-scope {
+  --color-teal-50: var(--to-info-fill);
+  --color-teal-100: var(--to-info-fill);
+  --color-teal-900: var(--to-info-text);
+}
+
+.ops-studio-scope h1,
+.ops-studio-scope h2,
+.ops-studio-scope h3,
+.ops-studio-scope h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.ops-studio-scope code,
+.ops-studio-scope pre,
+.ops-studio-scope kbd {
+  font-family: var(--font-mono);
+}
+
+/* Code blocks stay recessed dark with crisp light ink across every theme */
+.ops-studio-scope pre {
+  --color-slate-900: #0b0f17;
+  --color-slate-950: #070a10;
+  --color-slate-100: #f3efe6;
+  --color-slate-200: rgba(232, 185, 100, 0.18);
+  border-color: var(--to-line-2);
+}
+
+/* Native form inputs match active theme tokens */
+.ops-studio-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.ops-studio-scope select,
+.ops-studio-scope textarea {
+  background-color: var(--to-field);
+  color: var(--to-ink);
+  border-color: var(--to-line-2);
+}
+
+.ops-studio-scope input[type="range"],
+.ops-studio-scope input[type="checkbox"],
+.ops-studio-scope input[type="radio"] {
+  accent-color: var(--to-primary);
+}
+
+/* Ledger Dark SVG charts (Recharts & D3) + tooltips synced to dark ledger palette */
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#e2e8f0"],
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#f1f5f9"] {
+  stroke: var(--to-chart-grid);
+}
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#cbd5e1"] {
+  stroke: var(--to-line-2);
+}
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#64748b"],
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#94a3b8"] {
+  stroke: var(--to-chart-axis);
+}
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#0f766e"],
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#0d9488"] {
+  stroke: var(--to-chart-2);
+}
+html[data-theme="dark"] .ops-studio-scope svg [stroke="#0f172a"] {
+  stroke: var(--to-chart-1);
+}
+html[data-theme="dark"] .ops-studio-scope svg [fill="#0f766e"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#0d9488"] {
+  fill: var(--to-chart-2);
+}
+html[data-theme="dark"] .ops-studio-scope svg [fill="#0f172a"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#1e293b"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#334155"] {
+  fill: var(--to-ink);
+}
+html[data-theme="dark"] .ops-studio-scope svg [fill="#475569"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#64748b"] {
+  fill: var(--to-chart-axis);
+}
+html[data-theme="dark"] .ops-studio-scope svg [fill="#ffffff"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#f8fafc"],
+html[data-theme="dark"] .ops-studio-scope svg [fill="#f1f5f9"] {
+  fill: var(--to-surface);
+}
+html[data-theme="dark"] .ops-studio-scope .recharts-default-tooltip {
+  background-color: var(--to-bg-1);
+  border-color: var(--to-line-2);
+  color: var(--to-ink);
+}
+html[data-theme="dark"] .ops-studio-scope .recharts-tooltip-label {
+  color: var(--to-ink);
+}
+

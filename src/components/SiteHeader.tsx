@@ -23,6 +23,7 @@ import {
   Scale,
   GraduationCap,
   CalendarCheck,
+  Cpu,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
@@ -53,7 +54,7 @@ import {
 export const NAV_GROUPS = ["Start", "Optimize", "Models & tools", "Library", "Learn"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
-/** Every route in the app (23). Header, search, mobile "All" sheet and tab bar derive from it. */
+/** Every route in the app (24). Header, search, mobile "All" sheet and tab bar derive from it. */
 export const FULL_NAV = [
   { to: "/", label: "Home", icon: Gauge, group: "Start" },
   { to: "/hub", label: "Hub", icon: Sparkles, group: "Start" },
@@ -66,6 +67,7 @@ export const FULL_NAV = [
   { to: "/caveman", label: "Caveman", icon: Zap, group: "Optimize" },
   { to: "/prompt-templates", label: "Prompts", icon: ClipboardList, group: "Optimize" },
   { to: "/patterns", label: "Patterns", icon: Layers, group: "Optimize" },
+  { to: "/studio", label: "Ops Studio", icon: Cpu, group: "Models & tools" },
   { to: "/models", label: "Models", icon: Scale, group: "Models & tools" },
   { to: "/calculator", label: "Calculator", icon: Calculator, group: "Models & tools" },
   { to: "/dashboard", label: "Dashboard", icon: Gauge, group: "Models & tools" },
@@ -142,6 +144,18 @@ export function SiteHeader() {
                 </NavigationMenu.Item>
               );
             })}
+            <NavigationMenu.Item>
+              <NavigationMenu.Link asChild active={pathname === "/studio"}>
+                <Link
+                  to="/studio"
+                  search={{ section: undefined }}
+                  className="nav-link whitespace-nowrap"
+                  activeOptions={NAV_ACTIVE_OPTIONS}
+                >
+                  Ops Studio
+                </Link>
+              </NavigationMenu.Link>
+            </NavigationMenu.Item>
             <NavigationMenu.Item>
               <NavigationMenu.Link asChild active={pathname === "/training"}>
                 <Link

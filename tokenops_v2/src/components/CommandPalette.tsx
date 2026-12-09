@@ -139,7 +139,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Quick command palette"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-[2px] px-4 pt-20"
       onClick={onClose}
     >
       <div

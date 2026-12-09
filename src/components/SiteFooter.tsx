@@ -42,8 +42,12 @@ export function SiteFooter() {
               <Link to="/prompt-templates">Prompt Templates</Link>
             </FooterColumn>
             <FooterColumn title="Tools">
+              <Link to="/studio" search={{ section: undefined }}>
+                Ops Studio
+              </Link>
               <Link to="/models">Models</Link>
               <Link to="/calculator">Calculator</Link>
+              <Link to="/dashboard">Dashboard</Link>
             </FooterColumn>
             <FooterColumn title="Read">
               <Link to="/library">Library</Link>

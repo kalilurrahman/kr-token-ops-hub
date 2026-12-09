@@ -12,7 +12,7 @@ const navPaths = [
 ].map((match) => match[1]);
 
 test("every route in FULL_NAV gets its own canonical on the site's host", () => {
-  assert.equal(navPaths.length, 23, "FULL_NAV has 23 routes");
+  assert.equal(navPaths.length, 24, "FULL_NAV has 24 routes");
   const hrefs = navPaths.map((path) => canonicalLink(path).href);
   navPaths.forEach((path, i) => {
     const expected = path === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${path}`;

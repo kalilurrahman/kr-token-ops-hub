@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Code2, Database, Download, LineChart, Zap } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Database, Download, LineChart, Zap } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import {
   modelPricingData,
@@ -69,6 +69,49 @@ function ToolkitPage() {
           model cost comparison live.
         </p>
         <LastReviewed page="/toolkit" />
+      </div>
+
+      <div className="rounded-xl border border-money/40 bg-card p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="eyebrow" style={{ marginBottom: 4 }}>
+              Full Interactive Workbench · 40 Modules
+            </p>
+            <h2 className="text-lg font-semibold text-foreground" style={{ marginBottom: 4 }}>
+              Need full-lifecycle FinOps, Routing &amp; Governance labs?
+            </h2>
+            <p className="text-sm text-muted-foreground" style={{ margin: 0 }}>
+              Launch Ops Studio for interactive Prompt Registry canaries, Gateway &amp; Smart Router
+              policies, Shadow Replay benchmarks, and 30-day Token Waste Audits.
+            </p>
+          </div>
+          <Link
+            to="/studio"
+            search={{ section: "router" }}
+            className="secondary-action self-start whitespace-nowrap sm:self-center"
+          >
+            <Cpu size={16} aria-hidden="true" />
+            <span>Launch Ops Studio</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-4 border-t border-border pt-3 text-xs">
+          {[
+            { section: "prompts" as const, label: "Prompt Registry & Canaries" },
+            { section: "router" as const, label: "Gateway & Router Lab" },
+            { section: "replay" as const, label: "Shadow Replay Lab" },
+            { section: "audit" as const, label: "Token Waste Audit" },
+          ].map((item) => (
+            <Link
+              key={item.section}
+              to="/studio"
+              search={{ section: item.section }}
+              className="font-medium text-money-text underline-offset-4 hover:underline"
+            >
+              {item.label} →
+            </Link>
+          ))}
+        </div>
       </div>
 
       <div className="toolkit-panel">

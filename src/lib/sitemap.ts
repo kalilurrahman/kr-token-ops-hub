@@ -29,6 +29,7 @@ export const STATIC_PAGES: readonly SitemapEntry[] = [
   { path: "/prompt-templates", changefreq: "monthly", priority: "0.7" },
   { path: "/patterns", changefreq: "monthly", priority: "0.7" },
   { path: "/models", changefreq: "weekly", priority: "0.8" },
+  { path: "/studio", changefreq: "weekly", priority: "0.9" },
   { path: "/toolkit", changefreq: "monthly", priority: "0.7" },
   { path: "/calculator", changefreq: "monthly", priority: "0.7" },
   { path: "/dashboard", changefreq: "monthly", priority: "0.6" },

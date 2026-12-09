@@ -216,18 +216,37 @@ const SECTION_BREADCRUMBS: Record<NavSection, string> = {
   roadmap: 'Commercial / Pricing & 24-Week Roadmap',
 };
 
-function AppWorkspace() {
+export interface TokenOpsStudioProps {
+  initialSection?: NavSection;
+  onSectionChange?: (section: NavSection) => void;
+  embedded?: boolean;
+}
+
+function AppWorkspace({
+  initialSection,
+  onSectionChange,
+  embedded = false,
+}: TokenOpsStudioProps) {
   const { trackNavigation } = useGlobalTelemetry();
   const { recordAuditEvent } = useGlobalAuditLog();
-  const [activeSection, setActiveSectionState] = useState<NavSection>('overview');
+  const [activeSection, setActiveSectionState] = useState<NavSection>(
+    initialSection ?? 'overview'
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
 
   const [scenarioId, setScenarioId] = useState(SCENARIO_PRESETS[0].id);
 
+  useEffect(() => {
+    if (initialSection && initialSection !== activeSection) {
+      setActiveSectionState(initialSection);
+    }
+  }, [initialSection]);
+
   const setActiveSection = (nextSection: NavSection) => {
     const start = performance.now();
     setActiveSectionState(nextSection);
+    onSectionChange?.(nextSection);
     requestAnimationFrame(() => {
       trackNavigation(nextSection, performance.now() - start);
     });
@@ -235,14 +254,17 @@ function AppWorkspace() {
 
   useEffect(() => {
     const handleGlobalKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const wantsJump = embedded
+        ? (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k'
+        : (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+      if (wantsJump) {
         e.preventDefault();
         setCommandOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
-  }, []);
+  }, [embedded]);
 
   const flatNavItems = useMemo(
     () =>
@@ -460,7 +482,7 @@ function AppWorkspace() {
           }}
           className="block text-base font-bold tracking-tight text-slate-900 whitespace-nowrap"
         >
-          TokenOps Atlas
+          {embedded ? 'Ops Studio' : 'TokenOps Atlas'}
         </a>
         <button
           type="button"
@@ -474,7 +496,9 @@ function AppWorkspace() {
             <Search className="h-3.5 w-3.5" />
             Quick jump...
           </span>
-          <span className="font-mono text-[10px] text-slate-400">⌘K</span>
+          <span className="font-mono text-[10px] text-slate-400">
+            {embedded ? '⇧⌘K' : '⌘K'}
+          </span>
         </button>
       </div>
 
@@ -543,17 +567,25 @@ function AppWorkspace() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div
+      className={`flex ${embedded ? 'min-h-[calc(100vh-4rem)]' : 'min-h-screen'} bg-slate-50 text-slate-900`}
+    >
       {/* Desktop Sidebar (248px) */}
       <aside className="hidden w-[248px] shrink-0 border-r border-slate-200 bg-white lg:block">
-        <div className="sticky top-0 h-screen">{renderSidebarContent()}</div>
+        <div
+          className={
+            embedded ? 'sticky top-16 h-[calc(100vh-4rem)]' : 'sticky top-0 h-screen'
+          }
+        >
+          {renderSidebarContent()}
+        </div>
       </aside>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
           <aside className="relative z-10 w-64 bg-white shadow-lg">
@@ -573,7 +605,9 @@ function AppWorkspace() {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Header Contract: Breadcrumbs left, max 2 primary actions right */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-6 border-b border-slate-200 bg-white px-5 py-3 lg:px-8">
+        <header
+          className={`sticky ${embedded ? 'top-16' : 'top-0'} z-30 flex items-center justify-between gap-6 border-b border-slate-200 bg-white px-5 py-3 lg:px-8`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -584,7 +618,9 @@ function AppWorkspace() {
               <Menu className="h-4 w-4" />
             </button>
             <div className="truncate text-xs font-medium text-slate-500">
-              <span className="text-slate-900">TokenOps Atlas</span>{' '}
+              <span className="text-slate-900">
+                {embedded ? 'Ops Studio' : 'TokenOps Atlas'}
+              </span>{' '}
               <span aria-hidden="true">/</span>{' '}
               <span>{SECTION_BREADCRUMBS[activeSection]}</span>
             </div>
@@ -920,14 +956,14 @@ function AppWorkspace() {
   );
 }
 
-export function App() {
+export function App(props: TokenOpsStudioProps = {}) {
   return (
     <GlobalTelemetryProvider>
       <GlobalPiiShieldProvider>
         <GlobalAuditLogProvider>
           <FinOpsConnectorProvider>
             <ErrorBoundary>
-              <AppWorkspace />
+              <AppWorkspace {...props} />
             </ErrorBoundary>
           </FinOpsConnectorProvider>
         </GlobalAuditLogProvider>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 
 /** TokenOps' primary call to action: an AI cost governance review with VERITRAIL. */
 export const REVIEW_CTA_URL = "https://veritrail.kalilurrahman.com/contact";
@@ -26,11 +27,12 @@ export function ReviewCta({
   );
 }
 
-/** Secondary text link to the practice page, shown next to the primary review button. */
+/** Secondary link to the practice page, styled with theme tokens next to the primary review button. */
 export function PracticeLink() {
   return (
     <a href={PRACTICE_URL} className="to-secondary-link">
-      {PRACTICE_LABEL}
+      <span>{PRACTICE_LABEL}</span>
+      <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" />
     </a>
   );
 }

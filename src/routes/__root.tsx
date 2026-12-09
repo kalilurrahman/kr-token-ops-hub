@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useLocation,
   useRouter,
   HeadContent,
   Scripts,
@@ -183,6 +184,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { pathname } = useLocation();
+  const isStudio = pathname === "/studio";
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -191,7 +194,7 @@ function RootComponent() {
       <div className="to-bg-grid" aria-hidden="true" />
       <div className="tokenops-root flex min-h-screen flex-col">
         <SiteHeader />
-        <main className="app-shell flex-1">
+        <main className={isStudio ? "app-shell-studio flex-1" : "app-shell flex-1"}>
           <Outlet />
         </main>
         <SiteFooter />

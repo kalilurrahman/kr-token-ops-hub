@@ -7,7 +7,14 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", ".output", ".vinxi", "src/integrations/supabase/**", "src/routeTree.gen.ts"],
+    ignores: [
+      "dist",
+      ".output",
+      ".vinxi",
+      "src/integrations/supabase/**",
+      "src/routeTree.gen.ts",
+      "tokenops_v2/**",
+    ],
   },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

@@ -21,6 +21,7 @@ optimizing prompts and models, and operationalizing governance.
 - [Prompt templates](/prompt-templates): Copy-paste scaffolds and checklists.
 - [Optimization patterns](/patterns): Reusable recipes for reducing waste.
 - [Model comparison matrix](/models): Current proprietary, open-weight, and open-source models by capability, context, pricing, deployment, licence, and recommended workload.
+- [Ops Studio](/studio): Interactive 40-module commercial TokenOps workbench covering margin ledgers, waste audits, smart model routing, agent governance, shadow replay, and compliance guardrails.
 - [Toolkit](/toolkit): Interactive tools and calculators overview.
 - [Cost calculator](/calculator): Model spend calculator.
 - [Dashboard](/dashboard): Sample operational dashboard.

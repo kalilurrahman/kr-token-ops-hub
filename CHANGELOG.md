@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.14.1 — Ops Studio theme, colour & typography sync (2026-12-09)
+
+### Changed
+
+- Synced all 40 Ops Studio modules (`/studio`) with TokenOps Atlas's active theme palettes (**Ledger Dark**, **Paper Light**, and **Bright Pro**) by mapping subportal surfaces, borders, inks, semantic accents, form controls, code blocks, and Recharts/D3 visualizations directly to the `--to-*` design tokens.
+- Unified Ops Studio typography with the main site (`Space Grotesk` display headings, `IBM Plex Sans` body, and `IBM Plex Mono` tabular numerals) and refined the embedded sidebar header, breadcrumb, and command-palette scrims.
+
+## 2.14.0 — Commercial Ops Studio subportal & themed VERITRAIL link (2026-12-09)
+
+### Added
+
+- Integrated the 40-module Commercial TokenOps Workbench from `tokenops_v2` as **Ops Studio** (`/studio`), with URL deep-linking (`?section=…`), top-level navigation, command search, homepage spotlight cards, and companion launch panels on the Dashboard and Toolkit pages. All existing pages, calculators, and library artifacts remain untouched.
+
+### Changed
+
+- Synced the "AI cost governance at VERITRAIL" secondary link (`.to-secondary-link`) with the site's warm theme tokens (`--to-surface-2`, `--to-money-text`, `--to-line-2`, and `--to-money-fill` on hover) and an external arrow affordance across Ledger Dark, Paper Light, and Bright Pro palettes so it sits naturally beside the primary review CTA.
+
 ## 2.13.4 — A clean share card (2026-11-27)
 
 ### Changed

@@ -1,7 +1,7 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
-  "version": "2.13.4",
+  "version": "2.14.1",
   "sideEffects": false,
   "type": "module",
   "scripts": {
@@ -30,10 +30,12 @@
     "@tanstack/react-router": "1.170.41",
     "@tanstack/react-start": "1.168.60",
     "@tanstack/router-plugin": "1.168.42",
+    "@types/d3": "^7.4.3",
     "ai": "^7.0.107",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "d3": "^7.9.2",
     "lucide-react": "^0.575.0",
     "marked": "^18.0.4",
     "nitro": "3.0.260903-beta",

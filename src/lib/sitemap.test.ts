@@ -18,7 +18,7 @@ const routePaths = new Set(
 const store = documents as { library: Record<string, string>; templates: Record<string, string> };
 
 test("every page in the navigation is in the sitemap", () => {
-  assert.equal(navPaths.length, 23, "FULL_NAV has 23 routes");
+  assert.equal(navPaths.length, 24, "FULL_NAV has 24 routes");
   const listed = new Set(STATIC_PAGES.map((entry) => entry.path));
   assert.deepEqual(
     navPaths.filter((path) => !listed.has(path)),
