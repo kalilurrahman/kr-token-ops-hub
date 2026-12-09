@@ -1,7 +1,7 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
-  "version": "2.14.1",
+  "version": "2.15.0",
   "sideEffects": false,
   "type": "module",
   "scripts": {

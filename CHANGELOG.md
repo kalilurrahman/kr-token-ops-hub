@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.15.0 — 25 palettes from the DataViz Atlas theme library (2026-12-09)
+
+### Added
+
+- Reused all 22 curated palettes from `dataviz.kalilurrahman.com` alongside TokenOps Atlas's 3 signature palettes (**Ledger Dark**, **Paper Light**, **Bright Pro**) for 25 total themes: 6 **Dark Editions** (Bloomberg Amber, Obsidian Focus, Quantum Horizon, Aurora Prism, Night Edition, Midnight Neon), 10 **Editorial & Executive** light editions (Lavender Press, Heritage Ledger, Boardroom Navy, Nordic Slate, Electric Cobalt, Citrus Cobalt, Newsprint, Gazette Mono, Swiss Poster, Solarized Brutalist), and 6 **Botanical & Chromatic** editions (Matcha Studio, Viridian Gold, Forest Ochre, Coral Lagoon, Jaipur Indigo, Riso Pastel).
+- Upgraded the header theme picker into a grouped 25-palette menu with live CSS-token swatches while preserving zero-flash `<head>` hydration, dynamic chart theming, print-safe ink-on-paper resets, and full theme sync across all 40 Ops Studio modules (`/studio`).
+
 ## 2.14.1 — Ops Studio theme, colour & typography sync (2026-12-09)
 
 ### Changed
