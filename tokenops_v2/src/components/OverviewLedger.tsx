@@ -803,7 +803,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
 
       {/* 4-Column KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="ops-kpi-card rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Unoptimized Baseline</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {formatCurrency(totals.baseline)}
@@ -813,7 +813,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
           </p>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="ops-kpi-card rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
             Net TokenOps Spend (Est.)
           </p>
@@ -826,7 +826,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
           </p>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="ops-kpi-card rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Verified Routing &amp; Cache Savings</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-teal-700 tabular-nums">
             {formatCurrency(totals.savings)}
@@ -836,7 +836,7 @@ export const OverviewLedger: React.FC<OverviewLedgerProps> = ({
           </p>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-5">
+        <div className="ops-kpi-card rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">
             Actual Billed (Stripe + AWS)
           </p>

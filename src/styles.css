@@ -1891,5 +1891,27 @@ html[data-theme="dark"] .ops-studio-scope .recharts-tooltip-label {
   animation: to-pie-fade-scale 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Overview Ledger summary KPI cards: smooth hover scale + subtle theme-aware glowing backdrop shadow */
+.ops-kpi-card {
+  position: relative;
+  will-change: transform;
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease;
+  box-shadow:
+    0 6px 20px -12px color-mix(in srgb, var(--to-primary) 26%, transparent),
+    var(--to-shadow-1);
+}
+
+.ops-kpi-card:hover {
+  transform: translateY(-2px) scale(1.018);
+  border-color: var(--to-line-strong);
+  box-shadow:
+    0 16px 34px -12px color-mix(in srgb, var(--to-primary) 44%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--to-primary) 22%, transparent);
+}
+
+
 
 

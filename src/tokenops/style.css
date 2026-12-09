@@ -881,6 +881,37 @@ a.to-release::after { content: ""; position: absolute; inset: -12px -8px; }
 }
 
 /* Grouped 25-palette theme menu & live CSS-token swatches (ThemeToggle.tsx) */
+.theme-toggle-selector {
+  min-width: 44px;
+  cursor: pointer;
+}
+.to-theme-trigger-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--to-surface-2);
+  border: 1px solid var(--to-line-strong);
+  color: var(--to-primary);
+  flex-shrink: 0;
+}
+.to-theme-trigger-label {
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 var(--to-fs-xs)/1 var(--font-sans);
+  color: var(--to-ink);
+}
+.to-theme-trigger-chevron {
+  color: var(--to-ink-3);
+  transition: transform var(--to-dur-fast) var(--to-ease);
+  flex-shrink: 0;
+}
+.theme-toggle-selector[data-state="open"] .to-theme-trigger-chevron {
+  transform: rotate(180deg);
+}
 .to-theme-menu {
   background: var(--to-bg-1);
   border-color: var(--to-line-2);
@@ -893,7 +924,13 @@ a.to-release::after { content: ""; position: absolute; inset: -12px -8px; }
   justify-content: space-between;
   padding: 6px 8px 8px;
   border-bottom: 1px solid var(--to-line);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+}
+.to-theme-menu-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--to-money-text);
 }
 .to-theme-menu-count {
   padding: 1px 7px;
@@ -902,6 +939,37 @@ a.to-release::after { content: ""; position: absolute; inset: -12px -8px; }
   color: var(--to-ink-2);
   font: 500 11px/1.5 var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+.to-theme-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 6px;
+  border-radius: var(--to-radius-input);
+  background: var(--to-surface);
+  border: 1px solid var(--to-line);
+}
+.to-theme-filter-btn {
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--to-ink-2);
+  font: 500 11px/1.2 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--to-dur-fast) var(--to-ease), color var(--to-dur-fast) var(--to-ease);
+}
+.to-theme-filter-btn:hover {
+  color: var(--to-ink);
+  background: var(--to-surface-2);
+}
+.to-theme-filter-btn[data-active="true"] {
+  background: var(--to-primary);
+  color: var(--to-primary-ink);
 }
 .to-theme-group-label {
   display: flex;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.15.5 — KPI hover glow & header theme palette selector (2026-12-09)
+
+### Added
+
+- Added smooth hover scale animations and subtle theme-aware glowing backdrop shadows (`.ops-kpi-card`, respecting `prefers-reduced-motion`) to the four summary metric cards in the Overview Ledger dashboard (`/studio`).
+- Upgraded the main application header theme control into an explicit **Theme & Palette Selector Dropdown** showing the active palette name, live colour swatch indicator, and quick `All (25)` / `Dark (7)` / `Light (18)` mode filter tabs to browse and switch across all 25 TokenOps Atlas dark and executive light palettes.
+
 ## 2.15.4 — Pie chart entrance animation & 7d/30d/90d daily trend filter (2026-12-09)
 
 ### Added
