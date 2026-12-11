@@ -29,6 +29,7 @@ import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as SampleChapterRouteImport } from './routes/sample-chapter'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SourcesRouteImport } from './routes/sources'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as TechniquesRouteImport } from './routes/techniques'
 import { Route as TemplatesRouteImport } from './routes/templates'
 import { Route as ToolGuidesRouteImport } from './routes/tool-guides'
@@ -136,6 +137,11 @@ const SourcesRoute = SourcesRouteImport.update({
   path: '/sources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TechniquesRoute = TechniquesRouteImport.update({
   id: '/techniques',
   path: '/techniques',
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/sample-chapter': typeof SampleChapterRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
   '/tool-guides': typeof ToolGuidesRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/sample-chapter': typeof SampleChapterRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
   '/tool-guides': typeof ToolGuidesRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/sample-chapter': typeof SampleChapterRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sources': typeof SourcesRoute
+  '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
   '/tool-guides': typeof ToolGuidesRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/sample-chapter'
     | '/sitemap.xml'
     | '/sources'
+    | '/studio'
     | '/techniques'
     | '/templates'
     | '/tool-guides'
@@ -303,6 +313,7 @@ export interface FileRouteTypes {
     | '/sample-chapter'
     | '/sitemap.xml'
     | '/sources'
+    | '/studio'
     | '/techniques'
     | '/templates'
     | '/tool-guides'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/sample-chapter'
     | '/sitemap.xml'
     | '/sources'
+    | '/studio'
     | '/techniques'
     | '/templates'
     | '/tool-guides'
@@ -360,6 +372,7 @@ export interface RootRouteChildren {
   SampleChapterRoute: typeof SampleChapterRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SourcesRoute: typeof SourcesRoute
+  StudioRoute: typeof StudioRoute
   TechniquesRoute: typeof TechniquesRoute
   TemplatesRoute: typeof TemplatesRoute
   ToolGuidesRoute: typeof ToolGuidesRoute
@@ -510,6 +523,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/techniques': {
       id: '/techniques'
       path: '/techniques'
@@ -576,6 +596,7 @@ const rootRouteChildren: RootRouteChildren = {
   SampleChapterRoute: SampleChapterRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SourcesRoute: SourcesRoute,
+  StudioRoute: StudioRoute,
   TechniquesRoute: TechniquesRoute,
   TemplatesRoute: TemplatesRoute,
   ToolGuidesRoute: ToolGuidesRoute,
