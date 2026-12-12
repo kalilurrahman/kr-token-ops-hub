@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.71",
-    "@cloudflare/vite-plugin": "^1.54.7",
+    "@cloudflare/vite-plugin": "^1.72.2",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.1.16",
     "@radix-ui/react-navigation-menu": "^1.2.14",
