@@ -16,8 +16,8 @@
 
 ## This maintenance pass
 
-- [ ] Remove application-owned server console error logging.
-- [ ] Correct install-icon dimensions and add a safe-zone maskable icon and favicon.ico.
-- [ ] Exercise all three AI adviser flows with a signed-in test user and real input.
-- [ ] Split oversized route files into focused components without changing behavior.
+- [x] Remove application-owned server console error logging.
+- [x] Correct install-icon dimensions and add a safe-zone maskable icon and favicon.ico.
+- [x] Exercise all three AI adviser flows with a signed-in test user and real input.
+- [x] Split oversized route files into focused components without changing behavior.
 - [ ] Run lint, typecheck, tests, production build, and responsive end-to-end checks together.

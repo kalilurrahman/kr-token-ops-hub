@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.15.6 — AI verification, pricing review and maintainability (2026-12-12)
+
+### Changed
+
+- Split the home, Hub, calculators, and reader routes into focused modules while preserving their calculations and behavior.
+- Confirmed all three AI adviser modes with a signed-in test user and real workload and trace inputs.
+- Updated Gemini 4 Argon guidance to use only recurring $4/$20 pricing for current budgets after the introductory rate ended on 30/11/2026.
+- Removed application-owned server console error logging and reconciled the maintenance roadmap.
+
+### Fixed
+
+- Corrected the 512×512 install icon, added a safe-zone maskable icon and multi-size favicon.ico, and confirmed the share card is 1200×630.
+
 ## 2.15.5 — KPI hover glow & header theme palette selector (2026-12-09)
 
 ### Added

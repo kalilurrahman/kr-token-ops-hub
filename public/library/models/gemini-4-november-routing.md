@@ -4,11 +4,11 @@ Official model and pricing pages checked 14/11/2026; recurring-rate review updat
 
 ## Portfolio economics
 
-| Model | Standard input / output | Cached input | Budget consideration |
-|---|---|---|---|
-| Hydrogen | $1.50 / $7.50 | $0.075 | Batch/Flex $0.75 / $3.75; implicit caching only |
-| Argon, current recurring rate | $4 / $20 | $0.20 | Effective from 01/12/2026; used by every site calculator |
-| Argon, expired introductory rate | $2 / $10 | $0.10 | Ended 30/11/2026; retained only for historical invoice reconciliation |
+| Model                            | Standard input / output | Cached input | Budget consideration                                                  |
+| -------------------------------- | ----------------------- | ------------ | --------------------------------------------------------------------- |
+| Hydrogen                         | $1.50 / $7.50           | $0.075       | Batch/Flex $0.75 / $3.75; implicit caching only                       |
+| Argon, current recurring rate    | $4 / $20                | $0.20        | Effective from 01/12/2026; used by every site calculator              |
+| Argon, expired introductory rate | $2 / $10                | $0.10        | Ended 30/11/2026; retained only for historical invoice reconciliation |
 
 Both use a unified 1,048,576-token input/output context window. Default synchronous output is 65,536; long decode can extend output within the unified budget. This is not one million input tokens plus another million output tokens. Budget thinking tokens as output and account for internal tool instructions and function declarations.
 
