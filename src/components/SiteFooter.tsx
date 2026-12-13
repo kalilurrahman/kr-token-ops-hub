@@ -48,6 +48,7 @@ export function SiteFooter() {
               <Link to="/models">Models</Link>
               <Link to="/calculator">Calculator</Link>
               <Link to="/dashboard">Dashboard</Link>
+              <Link to="/token-tracker">Run Tracker</Link>
             </FooterColumn>
             <FooterColumn title="Read">
               <Link to="/library">Library</Link>

@@ -14,10 +14,19 @@
 - [x] Confirm Gemini 4 Argon calculators use recurring $4/$20 pricing after the introductory rate ended on 30/11/2026.
 - [x] Confirm the share image is 1200×630.
 
+## Token tracker
+
+- [x] Add private agent-run logging with explicit per-run token and cost baselines.
+- [x] Show savings trends, workload filters, run history, editing, deletion, and CSV export.
+- [x] Import usage and AI findings from the trace adviser without storing the raw trace.
+- [x] Add tracker navigation, metadata, arithmetic tests, and responsive end-to-end verification.
+- [x] Combine per-run, previous-similar-run, and reusable fixed workload baselines.
+
 ## This maintenance pass
 
 - [x] Remove application-owned server console error logging.
 - [x] Correct install-icon dimensions and add a safe-zone maskable icon and favicon.ico.
 - [x] Exercise all three AI adviser flows with a signed-in test user and real input.
 - [x] Split oversized route files into focused components without changing behavior.
-- [ ] Run lint, typecheck, tests, production build, and responsive end-to-end checks together.
+- [x] Run typecheck, 94 tests, production build, and responsive browser checks together.
+- [ ] Complete full-repository lint and the production smoke runner; sandbox processes stall, while scoped lint and design-token checks pass.

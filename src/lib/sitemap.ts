@@ -33,6 +33,7 @@ export const STATIC_PAGES: readonly SitemapEntry[] = [
   { path: "/toolkit", changefreq: "monthly", priority: "0.7" },
   { path: "/calculator", changefreq: "monthly", priority: "0.7" },
   { path: "/dashboard", changefreq: "monthly", priority: "0.6" },
+  { path: "/token-tracker", changefreq: "monthly", priority: "0.7" },
   { path: "/hub", changefreq: "monthly", priority: "0.7" },
   { path: "/glossary", changefreq: "monthly", priority: "0.6" },
   { path: "/library", changefreq: "weekly", priority: "0.8" },

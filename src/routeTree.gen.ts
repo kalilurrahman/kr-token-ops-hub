@@ -32,6 +32,7 @@ import { Route as SourcesRouteImport } from './routes/sources'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as TechniquesRouteImport } from './routes/techniques'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as TokenTrackerRouteImport } from './routes/token-tracker'
 import { Route as ToolGuidesRouteImport } from './routes/tool-guides'
 import { Route as ToolkitRouteImport } from './routes/toolkit'
 import { Route as TrainingRouteImport } from './routes/training'
@@ -152,6 +153,11 @@ const TemplatesRoute = TemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TokenTrackerRoute = TokenTrackerRouteImport.update({
+  id: '/token-tracker',
+  path: '/token-tracker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolGuidesRoute = ToolGuidesRouteImport.update({
   id: '/tool-guides',
   path: '/tool-guides',
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
+  '/token-tracker': typeof TokenTrackerRoute
   '/tool-guides': typeof ToolGuidesRoute
   '/toolkit': typeof ToolkitRoute
   '/training': typeof TrainingRoute
@@ -226,6 +233,7 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
+  '/token-tracker': typeof TokenTrackerRoute
   '/tool-guides': typeof ToolGuidesRoute
   '/toolkit': typeof ToolkitRoute
   '/training': typeof TrainingRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/studio': typeof StudioRoute
   '/techniques': typeof TechniquesRoute
   '/templates': typeof TemplatesRoute
+  '/token-tracker': typeof TokenTrackerRoute
   '/tool-guides': typeof ToolGuidesRoute
   '/toolkit': typeof ToolkitRoute
   '/training': typeof TrainingRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/techniques'
     | '/templates'
+    | '/token-tracker'
     | '/tool-guides'
     | '/toolkit'
     | '/training'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/techniques'
     | '/templates'
+    | '/token-tracker'
     | '/tool-guides'
     | '/toolkit'
     | '/training'
@@ -345,6 +356,7 @@ export interface FileRouteTypes {
     | '/studio'
     | '/techniques'
     | '/templates'
+    | '/token-tracker'
     | '/tool-guides'
     | '/toolkit'
     | '/training'
@@ -375,6 +387,7 @@ export interface RootRouteChildren {
   StudioRoute: typeof StudioRoute
   TechniquesRoute: typeof TechniquesRoute
   TemplatesRoute: typeof TemplatesRoute
+  TokenTrackerRoute: typeof TokenTrackerRoute
   ToolGuidesRoute: typeof ToolGuidesRoute
   ToolkitRoute: typeof ToolkitRoute
   TrainingRoute: typeof TrainingRoute
@@ -544,6 +557,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/token-tracker': {
+      id: '/token-tracker'
+      path: '/token-tracker'
+      fullPath: '/token-tracker'
+      preLoaderRoute: typeof TokenTrackerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tool-guides': {
       id: '/tool-guides'
       path: '/tool-guides'
@@ -599,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   StudioRoute: StudioRoute,
   TechniquesRoute: TechniquesRoute,
   TemplatesRoute: TemplatesRoute,
+  TokenTrackerRoute: TokenTrackerRoute,
   ToolGuidesRoute: ToolGuidesRoute,
   ToolkitRoute: ToolkitRoute,
   TrainingRoute: TrainingRoute,

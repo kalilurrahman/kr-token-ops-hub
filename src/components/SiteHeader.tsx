@@ -24,6 +24,7 @@ import {
   GraduationCap,
   CalendarCheck,
   Cpu,
+  TrendingUp,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
@@ -54,7 +55,7 @@ import {
 export const NAV_GROUPS = ["Start", "Optimize", "Models & tools", "Library", "Learn"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
-/** Every route in the app (24). Header, search, mobile "All" sheet and tab bar derive from it. */
+/** Every route in the app (25). Header, search, mobile "All" sheet and tab bar derive from it. */
 export const FULL_NAV = [
   { to: "/", label: "Home", icon: Gauge, group: "Start" },
   { to: "/hub", label: "Hub", icon: Sparkles, group: "Start" },
@@ -71,6 +72,7 @@ export const FULL_NAV = [
   { to: "/models", label: "Models", icon: Scale, group: "Models & tools" },
   { to: "/calculator", label: "Calculator", icon: Calculator, group: "Models & tools" },
   { to: "/dashboard", label: "Dashboard", icon: Gauge, group: "Models & tools" },
+  { to: "/token-tracker", label: "Run Tracker", icon: TrendingUp, group: "Models & tools" },
   { to: "/toolkit", label: "Toolkit", icon: Zap, group: "Models & tools" },
   { to: "/roadmap", label: "Roadmap", icon: MapIcon, group: "Models & tools" },
   { to: "/library", label: "Library", icon: Library, group: "Library" },
@@ -276,7 +278,7 @@ function NavSearch() {
   );
 }
 
-/** All 23 routes by group with a filter. Tablet menu (right) and mobile "All" tab (bottom). */
+/** All 25 routes by group with a filter. Tablet menu (right) and mobile "All" tab (bottom). */
 export function AllSectionsSheet({
   side,
   trigger,

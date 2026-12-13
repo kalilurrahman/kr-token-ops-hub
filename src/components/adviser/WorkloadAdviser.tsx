@@ -8,6 +8,7 @@ import { recommendWorkload } from "@/lib/workload-adviser.functions";
 import { renderAdviceMarkdown } from "@/lib/advice-markdown";
 import { AdviserSignIn, useSupabaseUser } from "./AdviserSignIn";
 import { adviserOptions } from "./adviser-options";
+import { TraceTrackerHandoff } from "./TraceTrackerHandoff";
 
 const ADVISER_SIGN_IN_ERROR =
   "Your sign-in could not be verified. Sign in again to use the adviser.";
@@ -48,6 +49,7 @@ export function WorkloadAdviser({ currentBriefing }: { currentBriefing: string }
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [trace, setTrace] = useState("");
+  const [lastMode, setLastMode] = useState<"portfolio" | "strategies" | "trace">("portfolio");
 
   const loadTrace = async (file: File | undefined) => {
     if (!file) return;
@@ -85,6 +87,7 @@ export function WorkloadAdviser({ currentBriefing }: { currentBriefing: string }
         },
       });
       setAdvice(result.advice);
+      setLastMode(mode);
     } catch (caught) {
       const message =
         caught instanceof Error ? caught.message : "The recommendation could not be generated.";
@@ -216,11 +219,21 @@ export function WorkloadAdviser({ currentBriefing }: { currentBriefing: string }
         </p>
       )}
       {advice && (
-        <div
-          className="guide advice-output mt-5 rounded-md border border-[var(--line)] p-5"
-          aria-live="polite"
-          dangerouslySetInnerHTML={{ __html: renderAdviceMarkdown(advice) }}
-        />
+        <>
+          <div
+            className="guide advice-output mt-5 rounded-md border border-[var(--line)] p-5"
+            aria-live="polite"
+            dangerouslySetInnerHTML={{ __html: renderAdviceMarkdown(advice) }}
+          />
+          {lastMode === "trace" && (
+            <TraceTrackerHandoff
+              trace={trace}
+              advice={advice}
+              workload={workload}
+              currentBriefing={currentBriefing}
+            />
+          )}
+        </>
       )}
     </AdviserSection>
   );

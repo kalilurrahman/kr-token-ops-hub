@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.16.0 — Private agent run and savings tracker (2026-12-13)
+
+### Added
+
+- Added a real agent-run tracker for actual and baseline input, cached-input and output tokens, provider costs, workload groups, controls, and measurement notes.
+- Added three auditable comparison methods: custom per-run baselines, an earlier run's actual usage and cost, and reusable fixed workload baselines saved atomically with each run.
+- Added cost and token savings charts, cumulative outcomes, date and workload filters, editing, deletion, reload persistence, and CSV export, all stored privately in device-local IndexedDB.
+- Added a signed-in trace-adviser handoff that extracts common JSON, JSONL, and text usage formats, carries AI findings into a run draft, and never stores the raw trace.
+- Added arithmetic, trace extraction, spreadsheet-export safety, navigation, canonical, and sitemap coverage for the new tracker.
+
 ## 2.15.6 — AI verification, pricing review and maintainability (2026-12-12)
 
 ### Changed
