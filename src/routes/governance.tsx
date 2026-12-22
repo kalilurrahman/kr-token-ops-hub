@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
+import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
   DEFAULT_BOARD_BRIEF_INPUT,
@@ -54,7 +56,7 @@ export const Route = createFileRoute("/governance")({
   }),
 });
 
-type HubTab = "policy" | "linter" | "compliance" | "brief";
+type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr";
 
 const ARTIFACT_FORMATS: readonly { id: PolicyArtifactFormat; label: string }[] = [
   { id: "litellm", label: "LiteLLM Proxy YAML" },
@@ -109,6 +111,8 @@ function GovernanceHubPage() {
         </a>
       </div>
 
+      <IndustryBlueprintBar compact />
+
       <div className="filter-tabs" role="tablist" aria-label="Governance workbench modules">
         <button
           type="button"
@@ -146,12 +150,22 @@ function GovernanceHubPage() {
         >
           CFO &amp; Board Brief
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "qbr"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "qbr" ? "active" : ""}`}
+          onClick={() => setActiveTab("qbr")}
+        >
+          Executive QBR Deck
+        </button>
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
       {activeTab === "linter" && <PromptLinterPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
+      {activeTab === "qbr" && <ExecutiveQbrDeck />}
     </section>
   );
 }

@@ -59,6 +59,14 @@ export interface WorkspaceProfile {
   maturityScores: MaturityScores;
   /** IDs of optimization patterns marked as adopted locally. */
   adoptedPatternIds: string[];
+  /** Best score percentage (0–100) per offline incident drill ID. */
+  drillBestScores: Record<string, number>;
+  /** Keys of interactive checklist items checked on /prompt-templates. */
+  checkedTemplateItems: string[];
+  /** Currently applied one-click Industry Blueprint ID, if any. */
+  activeBlueprintId: string | null;
+  /** Reader document keys marked as read locally on this device. */
+  readBriefingFiles: string[];
 }
 
 export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
@@ -75,6 +83,10 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   zdrRequired: true,
   maturityScores: { ...DEFAULT_MATURITY_SCORES },
   adoptedPatternIds: ["prompt-caching-prefix", "output-schema-caps"],
+  drillBestScores: {},
+  checkedTemplateItems: [],
+  activeBlueprintId: null,
+  readBriefingFiles: [],
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -160,11 +172,22 @@ export function spendToBand(monthlyUsd: number): SpendBand {
   return "over-250k";
 }
 
-function sanitizeAdoptedPatterns(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [...DEFAULT_WORKSPACE_PROFILE.adoptedPatternIds];
+function sanitizeStringList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return [...fallback];
   return Array.from(
-    new Set(raw.filter((item): item is string => typeof item === "string" && item.length <= 64)),
+    new Set(raw.filter((item): item is string => typeof item === "string" && item.length <= 96)),
   );
+}
+
+function sanitizeDrillScores(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.length <= 64 && typeof value === "number" && Number.isFinite(value)) {
+      result[key] = Math.min(100, Math.max(0, Math.round(value)));
+    }
+  }
+  return result;
 }
 
 export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
@@ -197,7 +220,17 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
           ? parsed.zdrRequired
           : DEFAULT_WORKSPACE_PROFILE.zdrRequired,
       maturityScores: sanitizeMaturityScores(parsed.maturityScores),
-      adoptedPatternIds: sanitizeAdoptedPatterns(parsed.adoptedPatternIds),
+      adoptedPatternIds: sanitizeStringList(
+        parsed.adoptedPatternIds,
+        DEFAULT_WORKSPACE_PROFILE.adoptedPatternIds,
+      ),
+      drillBestScores: sanitizeDrillScores(parsed.drillBestScores),
+      checkedTemplateItems: sanitizeStringList(parsed.checkedTemplateItems, []),
+      activeBlueprintId:
+        typeof parsed.activeBlueprintId === "string" && parsed.activeBlueprintId.length <= 64
+          ? parsed.activeBlueprintId
+          : null,
+      readBriefingFiles: sanitizeStringList(parsed.readBriefingFiles, []),
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;

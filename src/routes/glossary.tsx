@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowRight, RotateCcw, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/glossary")({
   component: GlossaryPage,
@@ -189,8 +191,26 @@ const GLOSSARY: Entry[] = [
   },
 ];
 
+function buildQuizOptions(index: number): Entry[] {
+  const total = GLOSSARY.length;
+  const indices = new Set<number>([index]);
+  let step = 3 + (index % 5);
+  while (indices.size < Math.min(4, total)) {
+    indices.add((index + step) % total);
+    step += 7;
+  }
+  return Array.from(indices)
+    .sort((a, b) => ((a * 17 + index) % 31) - ((b * 17 + index) % 31))
+    .map((idx) => GLOSSARY[idx]);
+}
+
 function GlossaryPage() {
+  const [mode, setMode] = useState<"browse" | "quiz">("browse");
   const [q, setQ] = useState("");
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [answeredCount, setAnsweredCount] = useState(0);
 
   const grouped = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -211,6 +231,28 @@ function GlossaryPage() {
     return Array.from(map.entries());
   }, [q]);
 
+  const currentQuestion = GLOSSARY[quizIndex % GLOSSARY.length];
+  const quizOptions = useMemo(() => buildQuizOptions(quizIndex % GLOSSARY.length), [quizIndex]);
+
+  const answerQuiz = (term: string) => {
+    if (selectedTerm !== null) return;
+    setSelectedTerm(term);
+    setAnsweredCount((c) => c + 1);
+    if (term === currentQuestion.term) setCorrectCount((c) => c + 1);
+  };
+
+  const nextQuestion = () => {
+    setSelectedTerm(null);
+    setQuizIndex((idx) => (idx + 5) % GLOSSARY.length);
+  };
+
+  const restartQuiz = () => {
+    setSelectedTerm(null);
+    setQuizIndex(0);
+    setCorrectCount(0);
+    setAnsweredCount(0);
+  };
+
   return (
     <section className="stack">
       <div className="page-heading">
@@ -223,35 +265,129 @@ function GlossaryPage() {
         </p>
       </div>
 
-      <div style={{ position: "relative" }}>
-        <Search
-          size={16}
-          style={{ position: "absolute", left: 14, top: 16, color: "var(--muted)" }}
-        />
-        <input
-          className="glossary-search"
-          style={{ paddingLeft: 40 }}
-          placeholder={`Search ${GLOSSARY.length} terms (e.g. caching, RAG, gateway, chargeback)…`}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="filter-tabs" role="tablist" aria-label="Glossary view mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "browse"}
+            className={`filter-tab ${mode === "browse" ? "active" : ""}`}
+            onClick={() => setMode("browse")}
+          >
+            Browse terms ({GLOSSARY.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "quiz"}
+            className={`filter-tab ${mode === "quiz" ? "active" : ""}`}
+            onClick={() => setMode("quiz")}
+          >
+            Quiz mode
+          </button>
+        </div>
+        {mode === "quiz" && (
+          <p className="m-0 text-xs text-muted-foreground tabular-nums">
+            Score: {correctCount} / {answeredCount} answered
+          </p>
+        )}
       </div>
 
-      {grouped.length === 0 && <p style={{ color: "var(--muted)" }}>No terms match "{q}".</p>}
-
-      {grouped.map(([letter, items]) => (
-        <div key={letter}>
-          <div className="glossary-letter">{letter}</div>
-          <div className="glossary-grid">
-            {items.map((e) => (
-              <article key={e.term} className="glossary-item">
-                <h3>{e.term}</h3>
-                <p>{e.def}</p>
-              </article>
-            ))}
+      {mode === "quiz" ? (
+        <article className="rounded-xl border border-border bg-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <p className="eyebrow mb-0">Definition Recall</p>
+            <Button type="button" variant="outline" size="sm" onClick={restartQuiz}>
+              <RotateCcw className="h-3.5 w-3.5" /> Restart quiz
+            </Button>
           </div>
-        </div>
-      ))}
+          <h2 className="mt-4 text-lg font-semibold leading-snug">
+            Which TokenOps term matches this definition?
+          </h2>
+          <p className="mt-2 rounded-lg border border-border bg-surface-1 p-4 text-sm leading-relaxed text-foreground">
+            {currentQuestion.def}
+          </p>
+
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {quizOptions.map((option) => {
+              const isPicked = selectedTerm === option.term;
+              const isCorrect = option.term === currentQuestion.term;
+              const showOutcome = selectedTerm !== null;
+              return (
+                <button
+                  key={option.term}
+                  type="button"
+                  disabled={showOutcome}
+                  onClick={() => answerQuiz(option.term)}
+                  className={cn(
+                    "rounded-lg border px-4 py-3 text-left text-sm font-medium transition",
+                    !showOutcome &&
+                      "border-border bg-surface-1 hover:border-primary/60 hover:bg-surface-2",
+                    showOutcome && isCorrect && "border-saving bg-saving-fill text-saving",
+                    showOutcome && isPicked && !isCorrect && "border-risk bg-card text-risk",
+                    showOutcome &&
+                      !isCorrect &&
+                      !isPicked &&
+                      "border-border bg-card text-muted-foreground opacity-70",
+                  )}
+                >
+                  {option.term}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedTerm !== null && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <p className="m-0 text-sm">
+                {selectedTerm === currentQuestion.term ? (
+                  <span className="font-semibold text-saving">
+                    Correct — {currentQuestion.term}.
+                  </span>
+                ) : (
+                  <span>
+                    <span className="font-semibold text-risk">Not quite.</span> Correct answer:{" "}
+                    <strong className="text-foreground">{currentQuestion.term}</strong>.
+                  </span>
+                )}
+              </p>
+              <Button type="button" size="sm" onClick={nextQuestion}>
+                Next term <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
+        </article>
+      ) : (
+        <>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              className="glossary-search pl-10"
+              placeholder={`Search ${GLOSSARY.length} terms (e.g. caching, RAG, gateway, chargeback)…`}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+
+          {grouped.length === 0 && (
+            <p className="text-sm text-muted-foreground">No terms match &ldquo;{q}&rdquo;.</p>
+          )}
+
+          {grouped.map(([letter, items]) => (
+            <div key={letter}>
+              <div className="glossary-letter">{letter}</div>
+              <div className="glossary-grid">
+                {items.map((e) => (
+                  <article key={e.term} className="glossary-item">
+                    <h3>{e.term}</h3>
+                    <p>{e.def}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
     </section>
   );
 }

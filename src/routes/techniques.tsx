@@ -44,11 +44,11 @@ const categories = [
   "FinOps & Governance",
 ] as const;
 
-const impactColor: Record<Technique["impact"], string> = {
-  "Very High": "bg-saving-fill text-saving",
-  High: "bg-info-fill text-info",
-  Medium: "bg-money-fill text-money-text",
-  Low: "bg-surface-3 text-foreground",
+const impactTextColor: Record<Technique["impact"], string> = {
+  "Very High": "text-saving font-semibold",
+  High: "text-info font-semibold",
+  Medium: "text-money-text font-semibold",
+  Low: "text-muted-foreground font-medium",
 };
 
 const essentialControls = [
@@ -114,8 +114,8 @@ function TechniquesPage() {
                 href={`#${control.techniqueId}`}
                 className="group flex min-h-10 items-center gap-3 rounded-md px-1 text-sm text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-xs font-semibold text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                  {index + 1}
+                <span className="w-5 shrink-0 font-mono text-xs font-semibold tabular-nums text-muted-foreground group-hover:text-primary">
+                  {String(index + 1).padStart(2, "0")}
                 </span>
                 {control.label}
               </a>
@@ -126,10 +126,10 @@ function TechniquesPage() {
 
       {/* ── Technique briefings grid (quick links to each article) ── */}
       <section className="mt-10">
-        <div className="flex items-center justify-between gap-4 mb-4">
+        <div className="mb-4 flex items-center justify-between gap-4">
           <div>
             <p className="eyebrow mb-1">Briefings</p>
-            <h2 className="m-0 text-2xl font-semibold">
+            <h2 className="m-0 text-2xl font-semibold tabular-nums">
               {techniqueBriefings.length} technique briefings
             </h2>
           </div>
@@ -144,14 +144,14 @@ function TechniquesPage() {
               key={item.file}
               to="/read/$"
               params={{ _splat: `library/${item.file}` }}
-              className="group flex flex-col rounded-lg border border-border bg-card p-5 transition hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex flex-col rounded-xl border border-border bg-card p-5 transition hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="flex items-center gap-2 text-primary">
-                <FileText className="h-5 w-5" />
-                <span className="text-xs font-semibold uppercase tracking-wider">Briefing</span>
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <FileText className="h-4 w-4 text-primary" />
+                <span>Briefing</span>
               </div>
               <h3 className="mt-2 font-semibold leading-snug">{item.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground line-clamp-3">{item.desc}</p>
+              <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{item.desc}</p>
               <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
                 Read <ArrowRight className="h-4 w-4 transition-all group-hover:translate-x-0.5" />
               </span>
@@ -165,12 +165,13 @@ function TechniquesPage() {
         <div className="mb-4">
           <p className="eyebrow mb-1">Catalog</p>
           <h2 className="m-0 text-2xl font-semibold">Full techniques catalog</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Every technique with typical savings, effort, and where it applies.
+          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+            Showing {list.length} of {techniques.length} techniques with typical savings, effort,
+            and impact.
           </p>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
           {categories.map((c) => (
             <Button
               key={c}
@@ -179,7 +180,7 @@ function TechniquesPage() {
               variant={cat === c ? "default" : "outline"}
               onClick={() => setCat(c)}
               aria-pressed={cat === c}
-              className="rounded-full"
+              className="rounded-lg"
             >
               {c}
             </Button>
@@ -191,23 +192,17 @@ function TechniquesPage() {
             <article
               key={t.id}
               id={t.id}
-              className="scroll-mt-24 rounded-lg border border-border bg-card p-5 sm:p-6"
+              className="scroll-mt-24 rounded-xl border border-border bg-card p-5 sm:p-6"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-xl font-semibold">{t.name}</h3>
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                    {t.category}
-                  </span>
-                  <span
-                    className={cn("rounded-full px-2.5 py-1 font-medium", impactColor[t.impact])}
-                  >
-                    {t.impact} impact
-                  </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                    {t.effort} effort
-                  </span>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  <span>{t.category}</span>
+                  {" · "}
+                  <span className={cn(impactTextColor[t.impact])}>{t.impact} impact</span>
+                  {" · "}
+                  <span>{t.effort} effort</span>
+                </p>
               </div>
 
               <p className="mt-2 text-muted-foreground">{t.summary}</p>
@@ -222,8 +217,9 @@ function TechniquesPage() {
                 <div className="rounded-lg bg-saving-fill px-3 py-2 text-saving">
                   <span className="font-semibold">Typical savings:</span> {t.typicalSavings}
                 </div>
-                <div className="rounded-lg bg-muted px-3 py-2 text-muted-foreground">
-                  <span className="font-semibold">Applies to:</span> {t.appliesTo.join(", ")}
+                <div className="rounded-lg bg-surface-1 px-3 py-2 text-muted-foreground">
+                  <span className="font-semibold text-foreground">Applies to:</span>{" "}
+                  {t.appliesTo.join(", ")}
                 </div>
               </div>
 

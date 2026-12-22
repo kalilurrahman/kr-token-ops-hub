@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ComponentType } from "react";
 import { ArrowLeft, Calculator, BookOpen, Compass, SlidersHorizontal, X } from "lucide-react";
 import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
+import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import type { NavSection } from "../../tokenops_v2/src/types/tokenops";
 import type { StudioRolePreset, TokenOpsStudioProps } from "../../tokenops_v2/src/App";
 
@@ -208,7 +209,8 @@ function OpsStudioPage() {
 
       {wizardOpen && (
         <div className="border-b border-border bg-surface-2 px-4 py-5 lg:px-8">
-          <div className="mx-auto max-w-[1528px]">
+          <div className="mx-auto grid max-w-[1528px] gap-4">
+            <IndustryBlueprintBar compact />
             <ArchitectureIntakeWizard
               compact
               onLaunchStudioSection={(targetSection) => {

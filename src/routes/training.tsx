@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, ExternalLink, GraduationCap } from "lucide-react";
+import { IncidentDrillsLab } from "@/components/training/IncidentDrillsLab";
 import {
   COURSE_SITE,
   fetchCourses,
@@ -97,29 +98,42 @@ function TrainingPage() {
   return (
     <section className="stack">
       <div className="page-heading">
-        <p className="eyebrow">Training</p>
-        <h1>{course ? course.title : "Interactive TokenOps courses"}</h1>
+        <p className="eyebrow">Training &amp; incident readiness</p>
+        <h1>{course ? course.title : "Interactive TokenOps Training & Incident Drills"}</h1>
         <p>
           {course && module
             ? `Module ${module.sequence}: ${module.title}${module.durationMinutes ? ` · about ${module.durationMinutes} min` : ""}`
-            : "Short, practical modules with one decision simulation, one knowledge check and a template you leave with. Each plays in the browser and can be downloaded as a single file for offline use."}
+            : "Practice diagnosing real 2026 cost incidents completely offline with telemetry snapshots and instant rationales. Scores persist locally inside your Workspace JSON backup."}
         </p>
       </div>
 
-      {state.kind === "loading" && <p role="status">Loading courses…</p>}
-      {state.kind === "error" && (
-        <p role="alert" className="hero-copy text-[var(--muted)]">
-          The course service did not answer ({state.message}). The rest of TokenOps Atlas is
-          unaffected; try again in a minute.
+      {!course && <IncidentDrillsLab />}
+
+      <div className="border-t border-border pt-6">
+        <h2 className="text-lg font-semibold text-foreground">External interactive courses</h2>
+        <p className="mt-1 mb-4 text-xs text-muted-foreground">
+          Optional self-contained HTML courseware hosted externally. Offline incident drills above
+          always work with zero network access.
         </p>
-      )}
-      {state.kind === "ready" && !course && <CourseList courses={state.courses} onOpen={open} />}
-      {state.kind === "ready" && course && module && (
-        <Player course={course} module={module} onBack={back} />
-      )}
-      {state.kind === "ready" && (
-        <p className="text-xs text-[var(--muted)]">Site key {COURSE_SITE}</p>
-      )}
+        {state.kind === "loading" && (
+          <p role="status" className="text-sm text-muted-foreground">
+            Checking external course catalog…
+          </p>
+        )}
+        {state.kind === "error" && (
+          <p role="alert" className="text-sm text-muted-foreground">
+            External course catalog is currently unreachable ({state.message}). All built-in offline
+            incident drills above remain fully available.
+          </p>
+        )}
+        {state.kind === "ready" && !course && <CourseList courses={state.courses} onOpen={open} />}
+        {state.kind === "ready" && course && module && (
+          <Player course={course} module={module} onBack={back} />
+        )}
+        {state.kind === "ready" && (
+          <p className="mt-3 text-xs text-muted-foreground">Site key {COURSE_SITE}</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -160,12 +174,10 @@ function CourseList({ courses, onOpen }: { courses: Course[]; onOpen: (slug: str
               </p>
             )}
             <div className="resource-card-footer">
-              <span className="badge badge-guide">{badge(availability)}</span>
-              {first?.durationMinutes ? (
-                <span className="text-xs text-[var(--muted)]">
-                  about {first.durationMinutes} min
-                </span>
-              ) : null}
+              <span className="text-xs text-muted-foreground">
+                {badge(availability)}
+                {first?.durationMinutes ? ` · about ${first.durationMinutes} min` : ""}
+              </span>
               <button
                 type="button"
                 className="to-btn-gold ml-auto inline-flex items-center gap-1.5 text-xs"

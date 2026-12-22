@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowRight, Clock3, Coins, Layers3, Ruler, Scale } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { MigrationAndEdpPanel } from "@/components/models/MigrationAndEdpPanel";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
 import {
   embeddingsCatalogue,
@@ -43,9 +44,9 @@ const columns = [
 
 function ModelsPage() {
   const { profile, formatMoney, formatRate } = useWorkspace();
-  const [viewMode, setViewMode] = useState<"guide" | "billing" | "ecosystem" | "multimodal">(
-    "guide",
-  );
+  const [viewMode, setViewMode] = useState<
+    "guide" | "billing" | "ecosystem" | "multimodal" | "migration"
+  >("guide");
   const [accessFilter, setAccessFilter] = useState("All");
   const entries =
     accessFilter === "All"
@@ -122,9 +123,18 @@ function ModelsPage() {
           >
             Multimodal (Voice, Vision &amp; Media)
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "migration"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "migration" ? "active" : ""}`}
+            onClick={() => setViewMode("migration")}
+          >
+            Migration &amp; EDP/PTU
+          </button>
         </div>
 
-        {viewMode !== "ecosystem" && viewMode !== "multimodal" && (
+        {viewMode !== "ecosystem" && viewMode !== "multimodal" && viewMode !== "migration" && (
           <div className="filter-tabs" aria-label="Filter model access">
             {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
               <button
@@ -140,7 +150,9 @@ function ModelsPage() {
         )}
       </div>
 
-      {viewMode === "multimodal" ? (
+      {viewMode === "migration" ? (
+        <MigrationAndEdpPanel />
+      ) : viewMode === "multimodal" ? (
         <div className="stack">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
             <span>

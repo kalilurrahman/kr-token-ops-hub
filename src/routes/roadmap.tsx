@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
 import { MaturityScorecard } from "@/components/MaturityScorecard";
+import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
@@ -156,6 +157,12 @@ function RoadmapPage() {
           </div>
         </div>
       </section>
+
+      <IndustryBlueprintBar
+        onApplied={() => {
+          setMaturityLevelOverride(null);
+        }}
+      />
 
       <MaturityScorecard
         onApplyMaturityLevel={(level) => {

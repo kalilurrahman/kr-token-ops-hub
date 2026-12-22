@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Check, X, Lightbulb } from "lucide-react";
-import { toolGuides, comparison } from "../data/tokenopsContent";
+import { toolGuides } from "../data/tokenopsContent";
+import { hostedModelOptions, pricingReviewedDate } from "@/tokenops/data";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/tool-guides")({
@@ -12,13 +14,13 @@ export const Route = createFileRoute("/tool-guides")({
       {
         name: "description",
         content:
-          "Provider-specific guidance for reducing token, credit, character, request, and media-generation costs across major AI tools.",
+          "Provider-specific guidance for reducing token, credit, character, request, and media-generation costs across major AI tools, with live pricing.json caching rates.",
       },
       { property: "og:title", content: "AI Tool Optimization Guides — TokenOps Atlas" },
       {
         property: "og:description",
         content:
-          "Practical optimization playbooks for leading AI platforms, including caching and batch guidance.",
+          "Practical optimization playbooks for leading AI platforms, including live caching, TTL, and long-context cliff data.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -26,21 +28,35 @@ export const Route = createFileRoute("/tool-guides")({
   }),
 });
 
+function formatDiscountPct(base: number | null, discounted: number | null): string {
+  if (base === null || discounted === null || base <= 0) return "—";
+  const pct = Math.round((1 - discounted / base) * 100);
+  return pct > 0 ? `${pct}% off` : "0% off";
+}
+
 function ToolGuidesPage() {
+  const { profile, formatRate } = useWorkspace();
   const [active, setActive] = useState(toolGuides[0].id);
   const guide = toolGuides.find((g) => g.id === active) ?? toolGuides[0];
 
   if (!guide) return null;
 
+  const hasDiscount = profile.enterpriseDiscountPct > 0;
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
+      <p className="eyebrow mb-1.5">Tool Playbooks</p>
       <h1 className="text-4xl font-bold tracking-tight">Tool-Specific Guides</h1>
       <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
         How to spend the least on each major tool. Costs are billed in different units — tokens,
         credits, characters, requests — but the moves rhyme.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div
+        className="mt-6 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="Select AI tool playbook"
+      >
         {toolGuides.map((g) => (
           <Button
             key={g.id}
@@ -49,29 +65,27 @@ function ToolGuidesPage() {
             variant={active === g.id ? "default" : "outline"}
             onClick={() => setActive(g.id)}
             aria-pressed={active === g.id}
-            className="rounded-full"
+            className="rounded-lg"
           >
             {g.name}
           </Button>
         ))}
       </div>
 
-      <section className="mt-8 rounded-2xl border border-border bg-card p-6">
+      <section className="mt-8 rounded-xl border border-border bg-card p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-2xl font-semibold">{guide.name}</h2>
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            Billed in {guide.unit}
-          </span>
+          <p className="text-xs font-medium text-muted-foreground">Billed in {guide.unit}</p>
         </div>
         <p className="mt-1 text-saving">{guide.tagline}</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          <span className="font-semibold">Best for:</span> {guide.bestFor}
+          <span className="font-semibold text-foreground">Best for:</span> {guide.bestFor}
         </p>
 
         <h3 className="mt-6 font-semibold">Key levers</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {guide.keyLevers.map((l) => (
-            <div key={l.title} className="rounded-xl border border-border bg-muted/40 p-4">
+            <div key={l.title} className="rounded-lg border border-border bg-surface-1 p-4">
               <div className="font-medium">{l.title}</div>
               <div className="mt-1 text-sm text-muted-foreground">{l.detail}</div>
             </div>
@@ -103,7 +117,7 @@ function ToolGuidesPage() {
           </div>
         </div>
 
-        <p className="mt-6 flex gap-2 rounded-xl border border-saving/40 bg-saving-fill p-4 text-sm">
+        <p className="mt-6 flex gap-2 rounded-lg border border-saving/40 bg-saving-fill p-4 text-sm">
           <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-saving" />
           <span>
             <span className="font-semibold">Pro tip: </span>
@@ -112,43 +126,130 @@ function ToolGuidesPage() {
         </p>
       </section>
 
-      <h2 id="caching-batch-heading" className="mt-12 text-2xl font-semibold">
-        Caching & batch at a glance
-      </h2>
+      <div className="mt-12 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="eyebrow mb-1">Live from pricing.json</p>
+          <h2 id="caching-batch-heading" className="text-2xl font-semibold">
+            Caching & long-context cliff rates
+          </h2>
+        </div>
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Currency: {profile.currency}
+          {hasDiscount ? ` · ${profile.enterpriseDiscountPct}% EDP applied` : " · List pricing"} ·
+          Verified {pricingReviewedDate}
+        </p>
+      </div>
+
       <div
-        className="mt-4 overflow-x-auto rounded-2xl border border-border"
+        className="mt-4 overflow-x-auto rounded-xl border border-border bg-card"
         role="region"
         aria-labelledby="caching-batch-heading"
         tabIndex={0}
       >
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="bg-muted/60 text-muted-foreground">
+        <table className="w-full min-w-[860px] text-left text-sm">
+          <thead className="bg-surface-2 text-xs text-muted-foreground">
             <tr>
-              <th className="p-3 font-medium">Provider</th>
+              <th className="p-3 font-medium">Model</th>
+              <th className="p-3 font-medium">Base in / out (/M)</th>
               <th className="p-3 font-medium">Cached read</th>
-              <th className="p-3 font-medium">Cache write</th>
-              <th className="p-3 font-medium">Min tokens</th>
-              <th className="p-3 font-medium">TTL</th>
-              <th className="p-3 font-medium">Batch</th>
+              <th className="p-3 font-medium">Cache write & TTL</th>
+              <th className="p-3 font-medium">Long-context cliff</th>
+              <th className="p-3 font-medium">ZDR</th>
             </tr>
           </thead>
           <tbody>
-            {comparison.map((r) => (
-              <tr key={r.provider} className="border-t border-border">
-                <td className="p-3 font-medium">{r.provider}</td>
-                <td className="p-3">{r.cachedReadDiscount}</td>
-                <td className="p-3">{r.cacheWriteCost}</td>
-                <td className="p-3">{r.cacheMinTokens}</td>
-                <td className="p-3">{r.ttl}</td>
-                <td className="p-3">{r.batchDiscount}</td>
-              </tr>
-            ))}
+            {hostedModelOptions.map((m) => {
+              const hasCacheWrite =
+                m.cacheWriteShortPrice !== null || m.cacheWriteLongPrice !== null;
+              return (
+                <tr key={m.id} className="border-t border-border">
+                  <td className="p-3">
+                    <div className="font-medium text-foreground">{m.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {m.provider} · {m.tier}
+                    </div>
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {m.inputPrice !== null ? formatRate(m.inputPrice, true) : "—"} /{" "}
+                    {m.outputPrice !== null ? formatRate(m.outputPrice, true) : "—"}
+                  </td>
+                  <td className="p-3 tabular-nums">
+                    {m.cachedInputPrice !== null ? (
+                      <div>
+                        <span className="font-medium text-saving">
+                          {formatRate(m.cachedInputPrice, true)}
+                        </span>
+                        <span className="ml-1.5 text-xs text-muted-foreground">
+                          ({formatDiscountPct(m.inputPrice, m.cachedInputPrice)})
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-xs tabular-nums">
+                    {hasCacheWrite ? (
+                      <div className="space-y-0.5">
+                        {m.cacheWriteShortPrice !== null && (
+                          <div>
+                            {formatRate(m.cacheWriteShortPrice, true)}{" "}
+                            <span className="text-muted-foreground">
+                              ({m.cacheWriteShortLabel ?? "short"})
+                            </span>
+                          </div>
+                        )}
+                        {m.cacheWriteLongPrice !== null && (
+                          <div>
+                            {formatRate(m.cacheWriteLongPrice, true)}{" "}
+                            <span className="text-muted-foreground">
+                              ({m.cacheWriteLongLabel ?? "long"})
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">No write surcharge</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-xs tabular-nums">
+                    {m.longContextThreshold ? (
+                      <div>
+                        <div className="font-medium text-money-text">
+                          &gt;{Math.round(m.longContextThreshold / 1000)}K tokens
+                        </div>
+                        <div className="text-muted-foreground">
+                          {m.longContextInputPrice !== null
+                            ? formatRate(m.longContextInputPrice, true)
+                            : "—"}{" "}
+                          /{" "}
+                          {m.longContextOutputPrice !== null
+                            ? formatRate(m.longContextOutputPrice, true)
+                            : "—"}
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground">Flat up to context</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-xs">
+                    <span
+                      className={
+                        m.zdrEligible ? "font-medium text-saving" : "text-muted-foreground"
+                      }
+                    >
+                      {m.zdrEligible ? "Eligible" : "Standard"}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        Discounts and TTLs change often — confirm against each provider's current docs before
-        budgeting.
+        Async Batch APIs across Anthropic, OpenAI, and Gemini typically offer ~50% off standard
+        input/output rates (24h SLA). Confirm negotiated enterprise terms and cache TTLs against
+        each provider&apos;s current billing docs before budgeting.
       </p>
     </div>
   );

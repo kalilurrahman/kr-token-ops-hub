@@ -1,0 +1,209 @@
+import {
+  getReadingCollections,
+  importReadingCollections,
+  parseReadingListsBackup,
+  serializeReadingListsBackup,
+} from "@/lib/reading-lists";
+import { parseStoredWorkspace, type WorkspaceProfile } from "@/lib/workspace-context";
+import type { ReadingCollection } from "@/types/reading-list.types";
+
+export interface SavedScenarioSnapshot {
+  id: string;
+  name: string;
+  calculator: string;
+  inputs: [string, string][];
+  results: [string, string][];
+}
+
+export interface UnifiedBackupPayload {
+  schema: "tokenops-full-backup/v1";
+  exportedAt: string;
+  workspace: WorkspaceProfile;
+  readingCollections: ReadingCollection[];
+  scenarioSnapshots: SavedScenarioSnapshot[];
+}
+
+const SCENARIO_DB = "tokenops-calculator-scenarios";
+const SCENARIO_STORE = "snapshots";
+
+function openScenarioDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(SCENARIO_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(SCENARIO_STORE)) {
+        request.result.createObjectStore(SCENARIO_STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function getScenarioSnapshots(): Promise<SavedScenarioSnapshot[]> {
+  if (typeof indexedDB === "undefined") return [];
+  const db = await openScenarioDb();
+  try {
+    return await new Promise<SavedScenarioSnapshot[]>((resolve, reject) => {
+      const tx = db.transaction(SCENARIO_STORE, "readonly");
+      const req = tx.objectStore(SCENARIO_STORE).getAll();
+      tx.oncomplete = () => resolve((req.result as SavedScenarioSnapshot[]) ?? []);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function importScenarioSnapshots(
+  incoming: readonly SavedScenarioSnapshot[],
+): Promise<number> {
+  if (typeof indexedDB === "undefined" || incoming.length === 0) return 0;
+  const db = await openScenarioDb();
+  try {
+    return await new Promise<number>((resolve, reject) => {
+      const tx = db.transaction(SCENARIO_STORE, "readwrite");
+      const store = tx.objectStore(SCENARIO_STORE);
+      for (const snap of incoming) {
+        store.put(snap);
+      }
+      tx.oncomplete = () => resolve(incoming.length);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export function serializeUnifiedBackup(
+  workspace: WorkspaceProfile,
+  readingCollections: readonly ReadingCollection[],
+  scenarioSnapshots: readonly SavedScenarioSnapshot[],
+): string {
+  const payload: UnifiedBackupPayload = {
+    schema: "tokenops-full-backup/v1",
+    exportedAt: new Date().toISOString(),
+    workspace,
+    readingCollections: [...readingCollections],
+    scenarioSnapshots: [...scenarioSnapshots],
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+function sanitizeSnapshots(raw: unknown): SavedScenarioSnapshot[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((entry): entry is SavedScenarioSnapshot => {
+      return (
+        Boolean(entry) &&
+        typeof entry === "object" &&
+        typeof (entry as SavedScenarioSnapshot).id === "string" &&
+        typeof (entry as SavedScenarioSnapshot).name === "string" &&
+        Array.isArray((entry as SavedScenarioSnapshot).inputs) &&
+        Array.isArray((entry as SavedScenarioSnapshot).results)
+      );
+    })
+    .map((entry) => ({
+      id: entry.id.slice(0, 80),
+      name: entry.name.slice(0, 120),
+      calculator: typeof entry.calculator === "string" ? entry.calculator.slice(0, 120) : "Saved",
+      inputs: entry.inputs
+        .filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2)
+        .map(([k, v]) => [String(k), String(v)]),
+      results: entry.results
+        .filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2)
+        .map(([k, v]) => [String(k), String(v)]),
+    }));
+}
+
+export function parseUnifiedBackup(
+  raw: string,
+): { ok: true; payload: UnifiedBackupPayload } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw) as Partial<Omit<UnifiedBackupPayload, "schema">> & {
+      schema?: string;
+      profile?: unknown;
+    } & Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, error: "File does not contain a valid JSON object." };
+    }
+    if (parsed.schema === "tokenops-full-backup/v1" && parsed.workspace) {
+      const listsCheck = parseReadingListsBackup(
+        serializeReadingListsBackup(
+          Array.isArray(parsed.readingCollections) ? parsed.readingCollections : [],
+        ),
+      );
+      return {
+        ok: true,
+        payload: {
+          schema: "tokenops-full-backup/v1",
+          exportedAt:
+            typeof parsed.exportedAt === "string" ? parsed.exportedAt : new Date().toISOString(),
+          workspace: parseStoredWorkspace(JSON.stringify(parsed.workspace)),
+          readingCollections: listsCheck.ok ? listsCheck.collections : [],
+          scenarioSnapshots: sanitizeSnapshots(parsed.scenarioSnapshots),
+        },
+      };
+    }
+    // Also gracefully accept legacy workspace-only backup files
+    const fallbackWorkspace =
+      parsed.schema === "tokenops-atlas-workspace/v1" && parsed.profile ? parsed.profile : parsed;
+    if (
+      typeof (fallbackWorkspace as WorkspaceProfile).orgName === "string" ||
+      typeof (fallbackWorkspace as WorkspaceProfile).currency === "string" ||
+      typeof (fallbackWorkspace as WorkspaceProfile).monthlyAiSpendUsd === "number"
+    ) {
+      return {
+        ok: true,
+        payload: {
+          schema: "tokenops-full-backup/v1",
+          exportedAt: new Date().toISOString(),
+          workspace: parseStoredWorkspace(JSON.stringify(fallbackWorkspace)),
+          readingCollections: [],
+          scenarioSnapshots: [],
+        },
+      };
+    }
+    return {
+      ok: false,
+      error: "Unrecognized backup format. Export a TokenOps Full or Workspace JSON backup first.",
+    };
+  } catch {
+    return { ok: false, error: "Invalid JSON syntax — unable to parse backup file." };
+  }
+}
+
+export async function exportFullBackupFile(workspace: WorkspaceProfile): Promise<{
+  collectionsCount: number;
+  snapshotsCount: number;
+}> {
+  const [collections, snapshots] = await Promise.all([
+    getReadingCollections().catch(() => []),
+    getScenarioSnapshots().catch(() => []),
+  ]);
+  const json = serializeUnifiedBackup(workspace, collections, snapshots);
+  const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `tokenops-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  return { collectionsCount: collections.length, snapshotsCount: snapshots.length };
+}
+
+export async function restoreFullBackup(payload: UnifiedBackupPayload): Promise<{
+  collectionsMerged: number;
+  snapshotsRestored: number;
+}> {
+  const [collectionsMerged, snapshotsRestored] = await Promise.all([
+    payload.readingCollections.length > 0
+      ? importReadingCollections(payload.readingCollections).catch(() => 0)
+      : Promise.resolve(0),
+    payload.scenarioSnapshots.length > 0
+      ? importScenarioSnapshots(payload.scenarioSnapshots).catch(() => 0)
+      : Promise.resolve(0),
+  ]);
+  return { collectionsMerged, snapshotsRestored };
+}

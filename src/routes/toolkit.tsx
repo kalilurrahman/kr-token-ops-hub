@@ -1,14 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowRight, Code2, Cpu, Database, Download, LineChart, Zap } from "lucide-react";
+import { ArrowRight, Code2, Cpu, Database, Download, LineChart, Ruler, Zap } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import {
+  hostedModelOptions,
   modelPricingData,
   compressPrompt,
   downloadTemplate,
   type CompressionResult,
 } from "@/tokenops/data";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/toolkit")({
   component: ToolkitPage,
@@ -41,6 +43,8 @@ function ToolkitPage() {
   const [compInputTokens, setCompInputTokens] = useState(2000);
   const [compOutputTokens, setCompOutputTokens] = useState(500);
   const [compDailyRequests, setCompDailyRequests] = useState(100_000);
+  const [fitInputTokens, setFitInputTokens] = useState(110_000);
+  const [fitOutputTokens, setFitOutputTokens] = useState(8_000);
 
   const comparisonData = useMemo(() => {
     return Object.entries(modelPricingData)
@@ -59,6 +63,40 @@ function ToolkitPage() {
       .sort((a, b) => a.monthlyCost - b.monthlyCost);
   }, [compInputTokens, compOutputTokens, compDailyRequests]);
 
+  const contextFitData = useMemo(() => {
+    const totalTokens = Math.max(0, fitInputTokens) + Math.max(0, fitOutputTokens);
+    return hostedModelOptions.map((m) => {
+      const fits = totalTokens <= m.contextTokens;
+      const cliffTriggered =
+        m.longContextThreshold !== null && fitInputTokens > m.longContextThreshold;
+      const inRate =
+        cliffTriggered && m.longContextInputPrice !== null
+          ? m.longContextInputPrice
+          : (m.inputPrice ?? 0);
+      const outRate =
+        cliffTriggered && m.longContextOutputPrice !== null
+          ? m.longContextOutputPrice
+          : (m.outputPrice ?? 0);
+      const singleCallUsd =
+        (Math.max(0, fitInputTokens) * inRate + Math.max(0, fitOutputTokens) * outRate) / 1_000_000;
+      const headroomPct =
+        m.contextTokens > 0
+          ? Math.max(0, ((m.contextTokens - totalTokens) / m.contextTokens) * 100)
+          : 0;
+      return {
+        id: m.id,
+        name: m.name,
+        provider: m.provider,
+        contextTokens: m.contextTokens,
+        fits,
+        cliffTriggered,
+        cliffThreshold: m.longContextThreshold,
+        singleCallUsd,
+        headroomPct,
+      };
+    });
+  }, [fitInputTokens, fitOutputTokens]);
+
   const cheapest = comparisonData[0];
   const mostExpensive = comparisonData[comparisonData.length - 1];
 
@@ -76,13 +114,11 @@ function ToolkitPage() {
       <div className="rounded-xl border border-money/40 bg-card p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="eyebrow" style={{ marginBottom: 4 }}>
-              Full Interactive Workbench · 40 Modules
-            </p>
-            <h2 className="text-lg font-semibold text-foreground" style={{ marginBottom: 4 }}>
+            <p className="eyebrow mb-1">Full Interactive Workbench · 40 Modules</p>
+            <h2 className="mb-1 text-lg font-semibold text-foreground">
               Need full-lifecycle FinOps, Routing &amp; Governance labs?
             </h2>
-            <p className="text-sm text-muted-foreground" style={{ margin: 0 }}>
+            <p className="m-0 text-sm text-muted-foreground">
               Launch Ops Studio for interactive Prompt Registry canaries, Gateway &amp; Smart Router
               policies, Shadow Replay benchmarks, and 30-day Token Waste Audits.
             </p>
@@ -138,15 +174,8 @@ function ToolkitPage() {
                 rows={6}
               />
             </label>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: 4,
-              }}
-            >
-              <span style={{ color: "var(--muted)", fontSize: "0.82rem" }}>
+            <div className="mt-1 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 ~{Math.ceil(promptInput.length / 4)} tokens ({promptInput.length} chars)
               </span>
               <button
@@ -304,6 +333,96 @@ function ToolkitPage() {
 
       <div className="toolkit-panel">
         <div className="toolkit-panel-header">
+          <Ruler size={20} />
+          <div>
+            <h3>Context-Window Fit &amp; Output-Budget Estimator</h3>
+            <p>
+              Check which hosted models fit your input plus output budget without truncation, spot
+              long-context cliff repricing, and estimate single-call cost ({profile.currency}
+              {profile.enterpriseDiscountPct > 0 ? ` · -${profile.enterpriseDiscountPct}% EDP` : ""}
+              ).
+            </p>
+          </div>
+        </div>
+        <div className="comparator-controls">
+          <label>
+            Input prompt + history (tokens)
+            <input
+              type="number"
+              min={0}
+              step={5_000}
+              value={fitInputTokens}
+              onChange={(e) => setFitInputTokens(Number(e.target.value) || 0)}
+            />
+          </label>
+          <label>
+            Max output reserve (tokens)
+            <input
+              type="number"
+              min={0}
+              step={1_000}
+              value={fitOutputTokens}
+              onChange={(e) => setFitOutputTokens(Number(e.target.value) || 0)}
+            />
+          </label>
+          <div className="flex flex-col justify-end text-xs text-muted-foreground tabular-nums">
+            <span>Total envelope</span>
+            <strong className="text-base font-bold text-foreground">
+              {(Math.max(0, fitInputTokens) + Math.max(0, fitOutputTokens)).toLocaleString()} tokens
+            </strong>
+          </div>
+        </div>
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="bg-surface-2 text-xs text-muted-foreground">
+              <tr>
+                <th className="p-3 font-medium">Model</th>
+                <th className="p-3 font-medium">Window</th>
+                <th className="p-3 font-medium">Fit status</th>
+                <th className="p-3 font-medium">Headroom</th>
+                <th className="p-3 font-medium">Est. call cost</th>
+              </tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {contextFitData.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="p-3">
+                    <div className="font-medium text-foreground">{row.name}</div>
+                    <div className="text-xs text-muted-foreground">{row.provider}</div>
+                  </td>
+                  <td className="p-3 text-xs">{Math.round(row.contextTokens / 1000)}K</td>
+                  <td className="p-3 text-xs">
+                    {!row.fits ? (
+                      <span className="font-semibold text-risk">Exceeds window</span>
+                    ) : row.cliffTriggered ? (
+                      <span className="font-semibold text-money-text">
+                        Fits · &gt;{Math.round((row.cliffThreshold ?? 0) / 1000)}K cliff active
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-saving">Fits (standard tier)</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-xs text-muted-foreground">
+                    {row.fits ? `${row.headroomPct.toFixed(0)}% free` : "—"}
+                  </td>
+                  <td className="p-3 font-mono text-xs">
+                    {row.fits
+                      ? formatMoney(row.singleCallUsd, {
+                          applyDiscount: true,
+                          maximumFractionDigits: 4,
+                          minimumFractionDigits: 3,
+                        })
+                      : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="toolkit-panel">
+        <div className="toolkit-panel-header">
           <Code2 size={20} />
           <div>
             <h3>Reference Implementation</h3>
@@ -331,17 +450,13 @@ function ToolkitPage() {
               format: "YAML",
             },
           ].map((item) => (
-            <article
-              className="tile"
-              key={item.title}
-              style={{ display: "flex", flexDirection: "column", gap: 10 }}
-            >
+            <article className={cn("tile flex flex-col gap-2.5")} key={item.title}>
               <Database size={20} />
               <h3>{item.title}</h3>
               <p>{item.desc}</p>
               <button
-                className="download-btn"
-                style={{ marginTop: "auto", alignSelf: "flex-start" }}
+                type="button"
+                className="download-btn mt-auto self-start"
                 onClick={() => downloadTemplate(item.file)}
               >
                 <Download size={14} /> {item.format}

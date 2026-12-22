@@ -99,3 +99,82 @@ export async function toggleBriefingInCollection(
   await saveCollection({ ...collection, items });
   return !exists;
 }
+
+export interface ReadingListsBackupPayload {
+  format: "tokenops-reading-lists-v1";
+  exportedAt: string;
+  collections: ReadingCollection[];
+}
+
+export function serializeReadingListsBackup(collections: readonly ReadingCollection[]): string {
+  const payload: ReadingListsBackupPayload = {
+    format: "tokenops-reading-lists-v1",
+    exportedAt: new Date().toISOString(),
+    collections: [...collections],
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function parseReadingListsBackup(
+  raw: string,
+): { ok: true; collections: ReadingCollection[] } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw) as Partial<ReadingListsBackupPayload>;
+    if (!parsed || !Array.isArray(parsed.collections)) {
+      return { ok: false, error: "Invalid reading lists backup file." };
+    }
+    const sanitized: ReadingCollection[] = parsed.collections
+      .filter((c): c is ReadingCollection => {
+        return (
+          Boolean(c) &&
+          typeof c.id === "string" &&
+          typeof c.name === "string" &&
+          Array.isArray(c.items)
+        );
+      })
+      .map((c) => ({
+        id: c.id.trim() || crypto.randomUUID(),
+        name: c.name.trim().slice(0, 60) || "Imported",
+        createdAt: typeof c.createdAt === "string" ? c.createdAt : new Date().toISOString(),
+        items: c.items
+          .filter(
+            (item): item is SavedBriefing =>
+              Boolean(item) && typeof item.file === "string" && typeof item.title === "string",
+          )
+          .map((item) => ({
+            file: item.file,
+            title: item.title,
+            category: typeof item.category === "string" ? item.category : "Library",
+            description: typeof item.description === "string" ? item.description : "",
+            savedAt: typeof item.savedAt === "string" ? item.savedAt : new Date().toISOString(),
+          })),
+      }));
+    return { ok: true, collections: sanitized };
+  } catch {
+    return { ok: false, error: "Could not parse JSON backup file." };
+  }
+}
+
+export async function importReadingCollections(
+  incoming: readonly ReadingCollection[],
+): Promise<number> {
+  const existing = await getReadingCollections();
+  const byId = new Map(existing.map((col) => [col.id, col]));
+  let mergedCount = 0;
+
+  for (const col of incoming) {
+    const current = byId.get(col.id);
+    if (!current) {
+      await saveCollection(col);
+      mergedCount += 1;
+      continue;
+    }
+    const seenFiles = new Set(current.items.map((item) => item.file));
+    const additions = col.items.filter((item) => !seenFiles.has(item.file));
+    if (additions.length > 0) {
+      await saveCollection({ ...current, items: [...current.items, ...additions] });
+      mergedCount += 1;
+    }
+  }
+  return mergedCount;
+}

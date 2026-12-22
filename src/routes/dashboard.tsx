@@ -19,6 +19,7 @@ import { useChartTheme } from "@/lib/chart-theme";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { ForecastAndAlertsPanel } from "@/components/dashboard/ForecastAndAlertsPanel";
 import { convertFromUsd, spendToBand } from "@/lib/workspace-context";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
@@ -556,6 +557,11 @@ function DashboardPage() {
           </div>
         ))}
       </section>
+
+      <ForecastAndAlertsPanel
+        liveMonthlySpendUsd={isLive ? undefined : profile.monthlyAiSpendUsd}
+        longContextBreachCount={isLive ? 0 : 1}
+      />
     </section>
   );
 }

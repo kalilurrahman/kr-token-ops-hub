@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, Download } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Download, Printer } from "lucide-react";
 import { renderMarkdown } from "@/lib/markdown";
 import guideRaw from "@/tokenops/guide.md?raw";
 
 const html = renderMarkdown(guideRaw);
+const wordCount = guideRaw.trim().split(/\s+/).length;
+const readTimeMin = Math.max(1, Math.round(wordCount / 220));
 
 export const Route = createFileRoute("/guide")({
   component: GuidePage,
@@ -71,9 +73,11 @@ function GuidePage() {
             <span>Operating manual</span>
           </div>
           <h1>TokenOps Operating Manual</h1>
-          <p>The complete operating manual from the source markdown.</p>
+          <p className="tabular-nums">
+            {wordCount.toLocaleString()} words · ~{readTimeMin} min read · Complete source manual
+          </p>
         </div>
-        <div className="reader-actions" aria-label="Guide controls">
+        <div className="reader-actions print:hidden" aria-label="Guide controls">
           <Link to="/" className="reader-icon-btn" title="Back home" aria-label="Back home">
             <ArrowLeft size={18} />
           </Link>
@@ -86,6 +90,16 @@ function GuidePage() {
             <ArrowDown size={18} />
           </a>
           <button
+            type="button"
+            className="reader-icon-btn"
+            onClick={() => window.print()}
+            title="Print / Save PDF"
+            aria-label="Print guide"
+          >
+            <Printer size={18} />
+          </button>
+          <button
+            type="button"
             className="reader-icon-btn"
             onClick={downloadGuide}
             title="Download guide"
@@ -96,7 +110,11 @@ function GuidePage() {
         </div>
       </header>
       <article className="guide reader-article" dangerouslySetInnerHTML={{ __html: html }} />
-      <nav className="reader-bottom-nav" id="guide-bottom" aria-label="Guide navigation">
+      <nav
+        className="reader-bottom-nav print:hidden"
+        id="guide-bottom"
+        aria-label="Guide navigation"
+      >
         <span />
         <a
           className="reader-icon-btn"

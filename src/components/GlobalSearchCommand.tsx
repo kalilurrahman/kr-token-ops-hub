@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BookOpen, Calculator, Cpu, Scale, Search } from "lucide-react";
+import {
+  BookOpen,
+  Calculator,
+  Coins,
+  Cpu,
+  Download,
+  FileText,
+  Layers,
+  Printer,
+  Scale,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,9 +34,13 @@ import {
   GLOBAL_MODELS,
   GLOBAL_STUDIO_MODULES,
 } from "@/lib/global-search-index";
+import { useWorkspace } from "@/components/WorkspaceProvider";
+import { INDUSTRY_BLUEPRINTS } from "@/lib/industry-blueprints";
+import { exportFullBackupFile } from "@/lib/unified-backup";
 import type { NavGroup, NavItem } from "@/components/SiteHeader";
+import type { WorkspaceCurrency } from "@/lib/workspace-context";
 
-/** ⌘K / Ctrl+K global launcher indexing routes, calculators, Studio modules, models, and docs. */
+/** ⌘K / Ctrl+K global launcher with quick-actions, routes, calculators, Studio, models, and docs. */
 export function GlobalSearchCommand({
   navGroups,
   navByGroup,
@@ -34,6 +50,7 @@ export function GlobalSearchCommand({
   navByGroup: (group: NavGroup) => readonly NavItem[];
   totalRoutes: number;
 }) {
+  const { profile, updateProfile } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -57,6 +74,11 @@ export function GlobalSearchCommand({
     GLOBAL_MODELS.length +
     GLOBAL_LIBRARY_DOCS.length;
 
+  const setCurrency = (currency: WorkspaceCurrency) => {
+    updateProfile({ currency });
+    setOpen(false);
+  };
+
   return (
     <Dialog
       open={open}
@@ -71,7 +93,7 @@ export function GlobalSearchCommand({
           className="to-search-trigger"
           aria-haspopup="dialog"
           aria-label="Search Atlas"
-          title="Search sections, calculators, models, Studio, and library (⌘K)"
+          title="Search actions, sections, calculators, models, Studio, and library (⌘K)"
           aria-keyshortcuts="Meta+K Control+K"
         >
           <Search size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -86,17 +108,102 @@ export function GlobalSearchCommand({
       <DialogContent className="to-command overflow-hidden p-0">
         <DialogTitle className="sr-only">Search TokenOps Atlas</DialogTitle>
         <DialogDescription className="sr-only">
-          Search across {totalIndexed} routes, calculators, Ops Studio modules, models, and library
-          guides.
+          Run quick actions or search across {totalIndexed} routes, calculators, Ops Studio modules,
+          models, and library guides.
         </DialogDescription>
         <Command>
           <CommandInput
             value={query}
             onValueChange={setQuery}
-            placeholder="Search routes, calculators, models, 40 Studio modules, docs..."
+            placeholder="Run action or search routes, calculators, models, docs..."
           />
           <CommandList>
-            <CommandEmpty>No matching route, calculator, model, or guide.</CommandEmpty>
+            <CommandEmpty>No matching action, route, calculator, model, or guide.</CommandEmpty>
+
+            <CommandGroup heading="Quick Actions">
+              <CommandItem
+                value="export full backup json workspace reading lists snapshots"
+                onSelect={() => {
+                  setOpen(false);
+                  void exportFullBackupFile(profile);
+                }}
+              >
+                <Download strokeWidth={1.75} aria-hidden="true" />
+                <span>Export full backup (Workspace + Lists + Snapshots)</span>
+              </CommandItem>
+              <CommandItem
+                value="print save pdf current page qbr report"
+                onSelect={() => {
+                  setOpen(false);
+                  setTimeout(() => window.print(), 100);
+                }}
+              >
+                <Printer strokeWidth={1.75} aria-hidden="true" />
+                <span>Print / Save current page as PDF</span>
+              </CommandItem>
+              <CommandItem
+                value="open executive qbr deck board brief governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance" });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Open Governance &amp; Executive QBR Deck</span>
+              </CommandItem>
+              <CommandItem
+                value="open model migration edp ptu burndown simulator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models" });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Open Model Migration &amp; EDP/PTU</span>
+              </CommandItem>
+              <CommandItem
+                value="open offline incident drills training certification"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/training",
+                    search: { course: undefined, module: undefined },
+                  });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Run Offline Incident Drills</span>
+              </CommandItem>
+              {(["USD", "EUR", "GBP"] as const).map((currency) => (
+                <CommandItem
+                  key={currency}
+                  value={`switch currency ${currency.toLowerCase()} fx`}
+                  onSelect={() => setCurrency(currency)}
+                >
+                  <Coins strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Switch currency to {currency}
+                    {profile.currency === currency ? " (active)" : ""}
+                  </span>
+                </CommandItem>
+              ))}
+              {INDUSTRY_BLUEPRINTS.map((bp) => (
+                <CommandItem
+                  key={bp.id}
+                  value={`apply blueprint ${bp.label} ${bp.summary}`}
+                  onSelect={() => {
+                    updateProfile({ ...bp.profilePatch, activeBlueprintId: bp.id });
+                    setOpen(false);
+                  }}
+                >
+                  <Layers strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Apply blueprint: {bp.label}
+                    {profile.activeBlueprintId === bp.id ? " (active)" : ""}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
 
             <CommandGroup heading="Calculators & Simulators">
               {GLOBAL_CALCULATORS.map((calc) => (

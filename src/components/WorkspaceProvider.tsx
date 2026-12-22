@@ -18,12 +18,11 @@ import {
   formatTokenRate,
   formatWorkspaceMoney,
   parseStoredWorkspace,
-  parseWorkspaceBackup,
-  serializeWorkspaceBackup,
   type FormatMoneyOptions,
   type WorkspaceCurrency,
   type WorkspaceProfile,
 } from "@/lib/workspace-context";
+import { exportFullBackupFile, parseUnifiedBackup, restoreFullBackup } from "@/lib/unified-backup";
 import type { PrimaryWorkload, SpendBand } from "@/lib/roadmap-wizard";
 import {
   Dialog,
@@ -127,21 +126,16 @@ export function WorkspaceSettingsButton() {
 
   const hasOverride = profile.currency !== "USD" || profile.enterpriseDiscountPct > 0;
 
-  const handleExportJson = () => {
-    const json = serializeWorkspaceBackup(profile);
-    const slug =
-      profile.orgName
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-")
-        .replace(/^-|-$/g, "") || "workspace";
-    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `tokenops-atlas-${slug}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setImportStatus({ kind: "ok", text: `Exported tokenops-atlas-${slug}.json` });
+  const handleExportJson = async () => {
+    try {
+      const counts = await exportFullBackupFile(profile);
+      setImportStatus({
+        kind: "ok",
+        text: `Exported full backup (Workspace + ${counts.collectionsCount} reading list${counts.collectionsCount === 1 ? "" : "s"} + ${counts.snapshotsCount} snapshot${counts.snapshotsCount === 1 ? "" : "s"}).`,
+      });
+    } catch {
+      setImportStatus({ kind: "error", text: "Unable to create full backup JSON." });
+    }
   };
 
   const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -150,15 +144,16 @@ export function WorkspaceSettingsButton() {
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = parseWorkspaceBackup(text);
+      const parsed = parseUnifiedBackup(text);
       if (!parsed.ok) {
         setImportStatus({ kind: "error", text: parsed.error });
         return;
       }
-      updateProfile(parsed.profile);
+      updateProfile(parsed.payload.workspace);
+      const restored = await restoreFullBackup(parsed.payload);
       setImportStatus({
         kind: "ok",
-        text: `Imported workspace "${parsed.profile.orgName}" (${parsed.profile.adoptedPatternIds.length} patterns, maturity scores synced).`,
+        text: `Restored "${parsed.payload.workspace.orgName}" (${parsed.payload.workspace.adoptedPatternIds.length} patterns, ${restored.collectionsMerged} list updates, ${restored.snapshotsRestored} snapshots).`,
       });
     } catch {
       setImportStatus({ kind: "error", text: "Unable to read the selected JSON file." });
@@ -309,22 +304,20 @@ export function WorkspaceSettingsButton() {
           <div className="rounded-lg border border-border bg-surface-1 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div>
-                <div className="font-semibold text-foreground">
-                  Portable JSON Backup &amp; Team Share
-                </div>
+                <div className="font-semibold text-foreground">Unified Local Backup (JSON)</div>
                 <div className="text-muted-foreground">
-                  Includes currency, discount, spend, 5-pillar maturity scores, and 15-pattern
-                  progress.
+                  Exports &amp; restores Workspace, maturity scores, patterns, drills, reading
+                  lists, and saved snapshots.
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleExportJson}
+                  onClick={() => void handleExportJson()}
                   className="secondary-action whitespace-nowrap text-xs"
                 >
                   <Download size={13} aria-hidden="true" />
-                  <span>Export JSON</span>
+                  <span>Export Full JSON</span>
                 </button>
                 <button
                   type="button"

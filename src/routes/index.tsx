@@ -5,6 +5,7 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { HomeDiscovery } from "@/components/home/HomeDiscovery";
 import { HomeInsights } from "@/components/home/HomeInsights";
 import { HomeTrends } from "@/components/home/HomeTrends";
+import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "FinOps for the AI Era. Verified December 2026 model pricing, 16 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
+          "FinOps for the AI Era. Verified December 2026 model pricing, 21 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
       },
       {
         property: "og:title",
@@ -42,6 +43,7 @@ function Index() {
           />
         }
       />
+      <IndustryBlueprintBar />
       <HomeDiscovery />
       <HomeInsights />
       <HomeTrends />

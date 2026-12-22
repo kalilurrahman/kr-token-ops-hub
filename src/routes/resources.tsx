@@ -77,9 +77,9 @@ function ResourcesPage() {
 
       <div className="starter-kit-banner">
         <div>
-          <h3>
-            <Package size={20} style={{ verticalAlign: "middle", marginRight: 8 }} />
-            Starter Kit — All Templates
+          <h3 className="flex items-center gap-2">
+            <Package size={20} aria-hidden="true" />
+            <span>Starter Kit — All Templates</span>
           </h3>
           <p>
             Download every template and reference document in one batch. Get your team from zero to

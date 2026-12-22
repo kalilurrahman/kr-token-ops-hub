@@ -53,6 +53,9 @@ test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scor
     enterpriseDiscountPct: 15,
     maturityScores: { visibility: 4, caching: 5, routing: 3, governance: 4, economics: 3 },
     adoptedPatternIds: ["prompt-caching-prefix", "lazy-mcp-discovery", "hybrid-ocr-vision"],
+    drillBestScores: { "cache-miss-storm": 100, "reasoning-token-spike": 50 },
+    checkedTemplateItems: ["preflight:0", "production:2"],
+    activeBlueprintId: "saas-copilot",
   });
 
   const restored = parseWorkspaceBackup(json);
@@ -66,6 +69,12 @@ test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scor
       "lazy-mcp-discovery",
       "hybrid-ocr-vision",
     ]);
+    assert.deepEqual(restored.profile.drillBestScores, {
+      "cache-miss-storm": 100,
+      "reasoning-token-spike": 50,
+    });
+    assert.deepEqual(restored.profile.checkedTemplateItems, ["preflight:0", "production:2"]);
+    assert.equal(restored.profile.activeBlueprintId, "saas-copilot");
   }
 
   const invalid = parseWorkspaceBackup("{invalid");

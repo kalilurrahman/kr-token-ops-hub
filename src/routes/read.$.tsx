@@ -1,19 +1,61 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { renderMarkdown } from "@/lib/markdown";
+import { useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Printer,
+} from "lucide-react";
+import { renderMarkdown, slugify } from "@/lib/markdown";
 import { resolveReaderLink } from "@/lib/reader-links";
 import { readerEntries, resolveReaderPath } from "@/lib/reader-catalog";
 import { LastReviewed } from "@/components/LastReviewed";
 import { WorkloadAdviser } from "@/components/adviser/WorkloadAdviser";
 import { ReaderBookmark } from "@/components/ReaderBookmark";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import documents from "@/tokenops/documents.json";
 import { downloadLibraryFile, downloadTemplate } from "@/tokenops/data";
-import type { SavedBriefing } from "@/types/reading-list.types";
+import { cn } from "@/lib/utils";
 
 const documentStore = documents as {
   library: Record<string, string>;
   templates: Record<string, string>;
 };
+
+interface TocItem {
+  level: 2 | 3;
+  text: string;
+  id: string;
+}
+
+function extractToc(markdown: string): TocItem[] {
+  const items: TocItem[] = [];
+  const seen = new Map<string, number>();
+  let inCode = false;
+  for (const line of markdown.split(/\r?\n/)) {
+    if (line.trim().startsWith("```")) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    const match = line.match(/^(#{2,3})\s+(.+?)\s*#*\s*$/);
+    if (!match) continue;
+    const level = match[1].length as 2 | 3;
+    const text = match[2].replace(/[`*_]/g, "").trim();
+    const base = slugify(text);
+    if (!text || !base) continue;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    const id = count ? `${base}-${count}` : base;
+    items.push({ level, text, id });
+  }
+  return items;
+}
 
 export const Route = createFileRoute("/read/$")({
   component: ReaderPage,
@@ -46,6 +88,9 @@ function ReaderPage() {
   const path = _splat;
   if (!path) throw notFound();
 
+  const { profile, updateProfile } = useWorkspace();
+  const [copied, setCopied] = useState(false);
+
   const resolved = resolveReaderPath(path);
   const raw =
     resolved.source === "template"
@@ -65,13 +110,37 @@ function ReaderPage() {
 
   const isMarkdown = resolved.key.toLowerCase().endsWith(".md");
   // Links between documents point at their content-pack paths; open their reader pages instead.
-  const html = isMarkdown
-    ? renderMarkdown(raw, (href) => resolveReaderLink(href, resolved, documentStore))
-    : null;
+  const html = useMemo(
+    () =>
+      isMarkdown
+        ? renderMarkdown(raw, (href) => resolveReaderLink(href, resolved, documentStore))
+        : null,
+    [isMarkdown, raw, resolved],
+  );
+  const toc = useMemo(() => (isMarkdown ? extractToc(raw) : []), [isMarkdown, raw]);
+  const wordCount = useMemo(() => raw.trim().split(/\s+/).filter(Boolean).length, [raw]);
+  const readTimeMin = Math.max(1, Math.round(wordCount / 220));
+
+  const docKey = resolved.key;
+  const isRead = profile.readBriefingFiles.includes(docKey);
+  const toggleRead = () => {
+    const nextRead = new Set(profile.readBriefingFiles);
+    if (nextRead.has(docKey)) nextRead.delete(docKey);
+    else nextRead.add(docKey);
+    updateProfile({ readBriefingFiles: Array.from(nextRead) });
+  };
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(raw);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
   const handleDownload = () => {
     if (resolved.source === "template") downloadTemplate(resolved.key);
     else downloadLibraryFile(resolved.key);
   };
+
   const bookmarkEligible = item?.category === "Models" || item?.category === "Techniques";
 
   return (
@@ -85,7 +154,7 @@ function ReaderPage() {
           <h1>{item?.title ?? resolved.key}</h1>
           {item && <p>{item.desc}</p>}
         </div>
-        <div className="reader-actions" aria-label="Reader controls">
+        <div className="reader-actions print:hidden" aria-label="Reader controls">
           {resolved.source === "template" ? (
             <Link
               to="/resources"
@@ -136,6 +205,25 @@ function ReaderPage() {
             <ArrowDown size={18} />
           </a>
           <button
+            type="button"
+            className="reader-icon-btn"
+            onClick={() => void handleCopy()}
+            title="Copy markdown source"
+            aria-label="Copy markdown source"
+          >
+            {copied ? <Check size={18} className="text-saving" /> : <Copy size={18} />}
+          </button>
+          <button
+            type="button"
+            className="reader-icon-btn"
+            onClick={() => window.print()}
+            title="Print / Save PDF"
+            aria-label="Print document"
+          >
+            <Printer size={18} />
+          </button>
+          <button
+            type="button"
             className="reader-icon-btn"
             onClick={handleDownload}
             title="Download source"
@@ -158,22 +246,68 @@ function ReaderPage() {
       </header>
 
       <article className="guide reader-article" id="reader-content">
-        {item && (
-          <div className="reader-meta-row">
-            <span className="badge">{item.format}</span>
-            <span className="category-tag">{item.category}</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 text-xs text-muted-foreground tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {item && (
+              <>
+                <span className="font-semibold text-foreground">{item.format}</span>
+                <span aria-hidden="true">·</span>
+                <span>{item.category}</span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <span>{wordCount.toLocaleString()} words</span>
+            <span aria-hidden="true">·</span>
+            <span>~{readTimeMin} min read</span>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={toggleRead}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition print:hidden",
+              isRead
+                ? "border-saving/50 bg-saving-fill text-saving"
+                : "border-border bg-surface-1 text-foreground hover:bg-surface-2",
+            )}
+          >
+            <Check size={13} aria-hidden="true" />
+            <span>{isRead ? "Marked as read" : "Mark as read"}</span>
+          </button>
+        </div>
+
         <LastReviewed page={`${resolved.source}/${resolved.key}`} />
-        {isMarkdown && html && <div dangerouslySetInnerHTML={{ __html: html }} />}
-        {!isMarkdown && (
-          <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{raw}</pre>
+
+        {toc.length >= 3 && (
+          <details className="my-4 rounded-lg border border-border bg-surface-1 p-3.5 print:hidden">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              On this page ({toc.length} sections)
+            </summary>
+            <ul className="mt-2.5 space-y-1 text-sm">
+              {toc.map((entry, idx) => (
+                <li key={`${entry.id}-${idx}`} className={cn(entry.level === 3 && "pl-4 text-xs")}>
+                  <a
+                    href={`#${entry.id}`}
+                    className="text-foreground underline-offset-4 hover:text-primary hover:underline"
+                  >
+                    {entry.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
+
+        {isMarkdown && html && <div dangerouslySetInnerHTML={{ __html: html }} />}
+        {!isMarkdown && <pre className="whitespace-pre-wrap break-words">{raw}</pre>}
       </article>
 
       {bookmarkEligible && item && <WorkloadAdviser currentBriefing={item.title} />}
 
-      <nav className="reader-bottom-nav" id="reader-bottom" aria-label="Document navigation">
+      <nav
+        className="reader-bottom-nav print:hidden"
+        id="reader-bottom"
+        aria-label="Document navigation"
+      >
         {previous ? (
           <Link
             to="/read/$"
