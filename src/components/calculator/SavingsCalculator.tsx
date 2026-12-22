@@ -8,9 +8,21 @@ import { OptimizationCalculators } from "@/components/optimization-calculators";
 import { ScenarioComparison } from "@/components/scenario-comparison";
 import { providerPresets, exportScenarioCSV, pricingReviewedDate } from "@/tokenops/data";
 import { scenarioFromSearch, scenarioShareUrl, scenarioToSearch } from "@/lib/calculator-scenario";
+import { calculateBlendedSavings } from "@/lib/billing-mechanics";
 import { RAGCalculator, RoutingCalculator } from "./RoutingCalculators";
 import { BudgetCalculator, CachingCalculator } from "./BudgetCalculators";
 import { SelfHostedCalculator, TCOCalculator } from "./InfrastructureCalculators";
+import { BillingTrapsCalculators } from "./BillingTrapsCalculators";
+
+type CalcCategory = "all" | "billing" | "agents" | "routing" | "infra";
+
+const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
+  { id: "all", label: "All calculators (16)" },
+  { id: "billing", label: "2026 Billing Mechanics" },
+  { id: "agents", label: "Agents & Quality" },
+  { id: "routing", label: "Routing, RAG & Batch" },
+  { id: "infra", label: "Infra, Budget & TCO" },
+];
 
 export function SavingsCalculator() {
   // A shared link seeds the inputs (server render included); defaults otherwise.
@@ -25,44 +37,49 @@ export function SavingsCalculator() {
   const [batchShare, setBatchShare] = useState(initial.batchShare);
   const [cheapModelShare, setCheapModelShare] = useState(initial.cheapModelShare);
   const [implementationCost, setImplementationCost] = useState(initial.implementationCost);
+  const [activeCategory, setActiveCategory] = useState<CalcCategory>("all");
   const [shareState, setShareState] = useState<{
     status: "idle" | "copied" | "manual";
     url: string;
   }>({ status: "idle", url: "" });
   const pricing = providerPresets[provider];
 
-  const summary = useMemo(() => {
-    const basePerRequest =
-      (inputTokens * pricing.premiumInput + outputTokens * pricing.premiumOutput) / 1_000_000;
-    const baselineMonthly = basePerRequest * requestsPerMonth;
-    const effectiveInput = inputTokens * (1 - cacheHitRate / 100);
-    const cheapShare = cheapModelShare / 100;
-    const premiumShare = 1 - cheapShare;
-    const premiumCost =
-      (effectiveInput * pricing.premiumInput + outputTokens * pricing.premiumOutput) / 1_000_000;
-    const cheapCost =
-      (effectiveInput * pricing.cheapInput + outputTokens * pricing.cheapOutput) / 1_000_000;
-    const batchDiscount = 1 - (batchShare / 100) * 0.5;
-    const optimizedMonthly =
-      (premiumShare * premiumCost + cheapShare * cheapCost) * requestsPerMonth * batchDiscount;
-    const savings = baselineMonthly - optimizedMonthly;
-    return {
-      baselineMonthly,
-      optimizedMonthly,
-      savings,
-      savingsPct: baselineMonthly ? (savings / baselineMonthly) * 100 : 0,
-      paybackMonths: savings > 0 ? implementationCost / savings : 0,
-    };
-  }, [
-    requestsPerMonth,
-    inputTokens,
-    outputTokens,
-    cacheHitRate,
-    batchShare,
-    cheapModelShare,
-    implementationCost,
-    pricing,
-  ]);
+  const summary = useMemo(
+    () =>
+      calculateBlendedSavings({
+        requestsPerMonth,
+        inputTokens,
+        outputTokens,
+        cacheHitRatePercent: cacheHitRate,
+        batchSharePercent: batchShare,
+        cheapModelSharePercent: cheapModelShare,
+        implementationCost,
+        premiumInput: pricing.premiumInput,
+        premiumOutput: pricing.premiumOutput,
+        premiumCachedInput: pricing.premiumCachedInput,
+        premiumCacheWrite: pricing.premiumCacheWrite,
+        premiumLongContextThreshold: pricing.premiumLongContextThreshold,
+        premiumLongContextInput: pricing.premiumLongContextInput,
+        premiumLongContextOutput: pricing.premiumLongContextOutput,
+        cheapInput: pricing.cheapInput,
+        cheapOutput: pricing.cheapOutput,
+        cheapCachedInput: pricing.cheapCachedInput,
+        cheapCacheWrite: pricing.cheapCacheWrite,
+        cheapLongContextThreshold: pricing.cheapLongContextThreshold,
+        cheapLongContextInput: pricing.cheapLongContextInput,
+        cheapLongContextOutput: pricing.cheapLongContextOutput,
+      }),
+    [
+      requestsPerMonth,
+      inputTokens,
+      outputTokens,
+      cacheHitRate,
+      batchShare,
+      cheapModelShare,
+      implementationCost,
+      pricing,
+    ],
+  );
 
   const exportCSV = () => {
     exportScenarioCSV([
@@ -107,12 +124,11 @@ export function SavingsCalculator() {
     <section className="stack">
       <div className="page-heading">
         <p className="eyebrow">Calculators</p>
-        <h1>TokenOps Savings Calculator</h1>
+        <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Thirteen calculators using the model catalogue updated {pricingReviewedDate}: blended
-          savings, decision routing, maintained knowledge, agent loops, quality-adjusted retries,
-          tool-result trimming, batch processing, RAG, routing, budget, caching, self-hosted
-          economics, and total cost of ownership.
+          Sixteen calculators derived from the model catalogue verified {pricingReviewedDate} —
+          including real cached-read rates, cache-write surcharges, reasoning-token taxes,
+          long-context cliffs, agent loops, decision routing, and self-hosted GPU break-even.
         </p>
         <LastReviewed page="/calculator" />
       </div>
@@ -185,7 +201,7 @@ export function SavingsCalculator() {
             />
           </label>
         </form>
-        <div className="result-surface">
+        <div className="result-surface tabular-nums">
           <div className="metric-row">
             <span>Baseline monthly</span>
             <strong>
@@ -213,8 +229,14 @@ export function SavingsCalculator() {
             <strong>{summary.paybackMonths.toFixed(1)} months</strong>
           </div>
           <div className="executive-note">
-            At {requestsPerMonth.toLocaleString()} monthly requests, this scenario lowers run-rate
-            by {summary.savingsPct.toFixed(1)}% while preserving a clear optimization audit trail.
+            Uses verified cached-read (${pricing.premiumCachedInput}/M) and cache-write ($
+            {pricing.premiumCacheWrite}/M) rates on misses — not zero-cost cache assumptions.
+            {(summary.premiumCliffTriggered || summary.cheapCliffTriggered) && (
+              <span className="mt-1 block font-semibold text-risk">
+                Long-context cliff active: input exceeds threshold and reprices the entire request
+                (${summary.effectivePremiumInput}/${summary.effectivePremiumOutput} per MTok).
+              </span>
+            )}
           </div>
           <div className="result-actions">
             <button className="primary-action button-action" type="button" onClick={exportCSV}>
@@ -247,21 +269,41 @@ export function SavingsCalculator() {
         </div>
       </div>
 
+      <div className="filter-tabs" role="tablist" aria-label="Filter calculators by focus">
+        {CALC_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeCategory === tab.id}
+            className={`filter-tab whitespace-nowrap ${activeCategory === tab.id ? "active" : ""}`}
+            onClick={() => setActiveCategory(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       <div className="calc-stack">
         <ScenarioComparison />
-        <OptimizationCalculators />
-        <AdvancedCalculators />
-        <RAGCalculator />
-        <RoutingCalculator />
-        <BudgetCalculator />
-        <CachingCalculator />
-        <SelfHostedCalculator />
-        <TCOCalculator />
+        {(activeCategory === "all" || activeCategory === "billing") && <BillingTrapsCalculators />}
+        {(activeCategory === "all" || activeCategory === "agents") && <OptimizationCalculators />}
+        {(activeCategory === "all" || activeCategory === "agents") && <AdvancedCalculators />}
+        {(activeCategory === "all" || activeCategory === "routing") && (
+          <>
+            <RAGCalculator />
+            <RoutingCalculator />
+          </>
+        )}
+        {(activeCategory === "all" || activeCategory === "infra") && (
+          <>
+            <BudgetCalculator />
+            <CachingCalculator />
+            <SelfHostedCalculator />
+            <TCOCalculator />
+          </>
+        )}
       </div>
     </section>
   );
 }
-
-const fmt = (n: number, d = 0) =>
-  Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: d }) : "—";
-const usd = (n: number, d = 0) => "$" + fmt(n, d);

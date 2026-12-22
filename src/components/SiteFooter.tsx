@@ -34,28 +34,31 @@ export function SiteFooter() {
           </div>
 
           <nav className="site-footer-nav" aria-label="Footer">
-            <FooterColumn title="Optimize">
-              <Link to="/optimize">Optimize</Link>
+            <FooterColumn title="Benchmark">
+              <Link to="/models">Models &amp; Billing Traps</Link>
+              <Link to="/hub">Hub</Link>
+              <Link to="/guide">Operating Manual</Link>
+              <Link to="/sample-chapter">Free Chapter</Link>
+            </FooterColumn>
+            <FooterColumn title="Simulate">
+              <Link to="/calculator">Calculators (16)</Link>
+              <Link to="/optimize">Optimize Playbook</Link>
               <Link to="/techniques">Techniques</Link>
               <Link to="/tool-guides">Tool Guides</Link>
               <Link to="/caveman">Caveman</Link>
-              <Link to="/prompt-templates">Prompt Templates</Link>
             </FooterColumn>
-            <FooterColumn title="Tools">
+            <FooterColumn title="Govern">
+              <Link to="/governance">Policy &amp; Prompt Linter</Link>
+              <Link to="/roadmap">90-Day Roadmap</Link>
+              <Link to="/token-tracker">Run Tracker</Link>
               <Link to="/studio" search={{ section: undefined }}>
                 Ops Studio
               </Link>
-              <Link to="/models">Models</Link>
-              <Link to="/calculator">Calculator</Link>
-              <Link to="/dashboard">Dashboard</Link>
-              <Link to="/token-tracker">Run Tracker</Link>
             </FooterColumn>
-            <FooterColumn title="Read">
+            <FooterColumn title="Library">
               <Link to="/library">Library</Link>
               <Link to="/reading-lists">Reading Lists</Link>
-              <Link to="/sample-chapter">Free Chapter</Link>
-            </FooterColumn>
-            <FooterColumn title="Learn">
+              <Link to="/templates">Templates</Link>
               <Link to="/training" search={{ course: undefined, module: undefined }}>
                 Training
               </Link>

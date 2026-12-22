@@ -44,7 +44,7 @@ fewest tokens and credits for the best result. It contains:
   caching, routing, output control, compaction, and project memory, plus pre-flight,
   per-prompt, production, and FinOps checklists.
 
-> Pricing, discounts, and TTLs change frequently — figures are reviewed June 2026.
+> Pricing, discounts, and TTLs change frequently — figures in `data/pricing.json` are reviewed December 2026.
 > Always confirm current numbers in each provider's own docs before budgeting.
 
 ### Home

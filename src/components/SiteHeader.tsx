@@ -24,6 +24,7 @@ import {
   GraduationCap,
   CalendarCheck,
   Cpu,
+  ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
@@ -52,36 +53,37 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-export const NAV_GROUPS = ["Start", "Optimize", "Models & tools", "Library", "Learn"] as const;
+export const NAV_GROUPS = ["Benchmark", "Simulate", "Govern", "Library"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
-/** Every route in the app (25). Header, search, mobile "All" sheet and tab bar derive from it. */
+/** Every route in the app (26). Header, search, mobile "All" sheet and tab bar derive from it. */
 export const FULL_NAV = [
-  { to: "/", label: "Home", icon: Gauge, group: "Start" },
-  { to: "/hub", label: "Hub", icon: Sparkles, group: "Start" },
-  { to: "/guide", label: "Guide", icon: BookOpen, group: "Start" },
-  { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Start" },
-  { to: "/about", label: "About", icon: Info, group: "Start" },
-  { to: "/optimize", label: "Optimize", icon: Sparkles, group: "Optimize" },
-  { to: "/techniques", label: "Techniques", icon: Layers, group: "Optimize" },
-  { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Optimize" },
-  { to: "/caveman", label: "Caveman", icon: Zap, group: "Optimize" },
-  { to: "/prompt-templates", label: "Prompts", icon: ClipboardList, group: "Optimize" },
-  { to: "/patterns", label: "Patterns", icon: Layers, group: "Optimize" },
-  { to: "/studio", label: "Ops Studio", icon: Cpu, group: "Models & tools" },
-  { to: "/models", label: "Models", icon: Scale, group: "Models & tools" },
-  { to: "/calculator", label: "Calculator", icon: Calculator, group: "Models & tools" },
-  { to: "/dashboard", label: "Dashboard", icon: Gauge, group: "Models & tools" },
-  { to: "/token-tracker", label: "Run Tracker", icon: TrendingUp, group: "Models & tools" },
-  { to: "/toolkit", label: "Toolkit", icon: Zap, group: "Models & tools" },
-  { to: "/roadmap", label: "Roadmap", icon: MapIcon, group: "Models & tools" },
+  { to: "/", label: "Home", icon: Gauge, group: "Benchmark" },
+  { to: "/models", label: "Models & Traps", icon: Scale, group: "Benchmark" },
+  { to: "/hub", label: "Hub", icon: Sparkles, group: "Benchmark" },
+  { to: "/guide", label: "Operating Manual", icon: BookOpen, group: "Benchmark" },
+  { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Benchmark" },
+  { to: "/about", label: "About", icon: Info, group: "Benchmark" },
+  { to: "/calculator", label: "Calculators (16)", icon: Calculator, group: "Simulate" },
+  { to: "/optimize", label: "Optimize Playbook", icon: Sparkles, group: "Simulate" },
+  { to: "/techniques", label: "Techniques", icon: Layers, group: "Simulate" },
+  { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Simulate" },
+  { to: "/caveman", label: "Caveman Compression", icon: Zap, group: "Simulate" },
+  { to: "/prompt-templates", label: "Prompt Templates", icon: ClipboardList, group: "Simulate" },
+  { to: "/patterns", label: "Patterns", icon: Layers, group: "Simulate" },
+  { to: "/governance", label: "Policy & Prompt Linter", icon: ShieldCheck, group: "Govern" },
+  { to: "/roadmap", label: "90-Day Roadmap", icon: MapIcon, group: "Govern" },
+  { to: "/token-tracker", label: "Run Tracker", icon: TrendingUp, group: "Govern" },
+  { to: "/dashboard", label: "Dashboard", icon: Gauge, group: "Govern" },
+  { to: "/toolkit", label: "Toolkit", icon: Zap, group: "Govern" },
+  { to: "/studio", label: "Ops Studio", icon: Cpu, group: "Govern" },
   { to: "/library", label: "Library", icon: Library, group: "Library" },
   { to: "/reading-lists", label: "Reading Lists", icon: BookMarked, group: "Library" },
   { to: "/templates", label: "Templates", icon: FileText, group: "Library" },
   { to: "/resources", label: "Resources", icon: FolderDown, group: "Library" },
   { to: "/glossary", label: "Glossary", icon: BookMarked, group: "Library" },
   { to: "/sources", label: "Sources", icon: Github, group: "Library" },
-  { to: "/training", label: "Training", icon: GraduationCap, group: "Learn" },
+  { to: "/training", label: "Training", icon: GraduationCap, group: "Library" },
 ] as const satisfies readonly {
   to: string;
   label: string;
@@ -94,10 +96,10 @@ export type NavItem = (typeof FULL_NAV)[number];
 const byTo = (to: NavItem["to"]) => FULL_NAV.find((item) => item.to === to)!;
 export const navByGroup = (group: NavGroup) => FULL_NAV.filter((item) => item.group === group);
 
-/** Laptop: Home + four dropdown groups + Training. */
-const DROPDOWN_GROUPS: NavGroup[] = ["Start", "Optimize", "Models & tools", "Library"];
+/** Laptop: Benchmark, Simulate, Govern, Library dropdowns + direct Ops Studio link. */
+const DROPDOWN_GROUPS: NavGroup[] = ["Benchmark", "Simulate", "Govern", "Library"];
 /** Tablet: labelled primary links. Mobile tab bar uses the same four. */
-export const PRIMARY_LINKS = (["/", "/optimize", "/calculator", "/library"] as const).map(byTo);
+export const PRIMARY_LINKS = (["/", "/models", "/calculator", "/governance"] as const).map(byTo);
 
 /** Exact-path matching so Home is not "current" on every page; TanStack sets aria-current. */
 export const NAV_ACTIVE_OPTIONS = { exact: true, includeSearch: false } as const;
@@ -110,24 +112,16 @@ export function SiteHeader() {
       <div className="site-header-inner">
         <TokenOpsLogo size={30} showWordmark showTagline={false} className="site-header-logo" />
 
-        {/* Laptop ≥1280: grouped dropdowns */}
+        {/* Laptop ≥1280: unified Benchmark → Simulate → Govern → Library + Ops Studio */}
         <NavigationMenu.Root className="site-nav site-nav-laptop" aria-label="Primary">
           <NavigationMenu.List className="site-nav-list">
-            <NavigationMenu.Item>
-              <NavigationMenu.Link asChild active={pathname === "/"}>
-                <Link to="/" className="nav-link" activeOptions={NAV_ACTIVE_OPTIONS}>
-                  Home
-                </Link>
-              </NavigationMenu.Link>
-            </NavigationMenu.Item>
             {DROPDOWN_GROUPS.map((group) => {
               const items = navByGroup(group);
-              // Home has its own top-level link; only tint a group for its other pages.
               const containsCurrent = items.some((item) => item.to !== "/" && item.to === pathname);
               return (
                 <NavigationMenu.Item key={group} className="site-nav-item">
                   <NavigationMenu.Trigger
-                    className="nav-link site-nav-trigger"
+                    className="nav-link site-nav-trigger whitespace-nowrap"
                     data-current={containsCurrent ? "true" : undefined}
                   >
                     {group}
@@ -155,18 +149,6 @@ export function SiteHeader() {
                   activeOptions={NAV_ACTIVE_OPTIONS}
                 >
                   Ops Studio
-                </Link>
-              </NavigationMenu.Link>
-            </NavigationMenu.Item>
-            <NavigationMenu.Item>
-              <NavigationMenu.Link asChild active={pathname === "/training"}>
-                <Link
-                  to="/training"
-                  search={{ course: undefined, module: undefined }}
-                  className="nav-link"
-                  activeOptions={NAV_ACTIVE_OPTIONS}
-                >
-                  Training
                 </Link>
               </NavigationMenu.Link>
             </NavigationMenu.Item>

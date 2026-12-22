@@ -1,3 +1,4 @@
+import pricingData from '../../../data/pricing.json';
 import {
   AuditLineItem,
   EcosystemPlaybook,
@@ -7,77 +8,56 @@ import {
   ScenarioPreset,
 } from '../types/tokenops';
 
+type PricingSourceModel = {
+  display_name: string;
+  input_per_mtok: number | null;
+  output_per_mtok: number | null;
+  cached_input_per_mtok?: number;
+};
+
+const pricingProviders = pricingData.providers as Record<
+  string,
+  { label: string; models: Record<string, PricingSourceModel> }
+>;
+
+function fromPricing(
+  slotId: string,
+  providerKey: string,
+  modelKey: string,
+  providerName: ModelSpec['provider'],
+  tier: ModelSpec['tier'],
+  avgLatencyMs: number,
+): ModelSpec {
+  const provider = pricingProviders[providerKey];
+  const model = provider?.models[modelKey];
+  const inputPer1M = model?.input_per_mtok ?? 0;
+  const outputPer1M = model?.output_per_mtok ?? 0;
+  return {
+    id: slotId,
+    name: model?.display_name ?? modelKey,
+    provider: providerName,
+    tier,
+    inputPer1M,
+    outputPer1M,
+    cachedInputPer1M: model?.cached_input_per_mtok ?? inputPer1M,
+    avgLatencyMs,
+  };
+}
+
+// Derived directly from data/pricing.json (single source of truth across Atlas & Ops Studio).
+// Slot IDs remain stable for studio scenarios while names and rates stay current (Dec 2026).
 export const MODEL_CATALOG: ModelSpec[] = [
-  {
-    id: 'gpt-4o',
-    name: 'GPT-4o',
-    provider: 'OpenAI',
-    tier: 'Frontier',
-    inputPer1M: 2.5,
-    outputPer1M: 10.0,
-    cachedInputPer1M: 1.25,
-    avgLatencyMs: 920,
-  },
-  {
-    id: 'claude-sonnet',
-    name: 'Claude 3.7 Sonnet',
-    provider: 'Anthropic',
-    tier: 'Frontier',
-    inputPer1M: 3.0,
-    outputPer1M: 15.0,
-    cachedInputPer1M: 0.3,
-    avgLatencyMs: 1080,
-  },
-  {
-    id: 'gemini-pro',
-    name: 'Gemini 2.5 Pro',
-    provider: 'Google',
-    tier: 'Frontier',
-    inputPer1M: 1.25,
-    outputPer1M: 10.0,
-    cachedInputPer1M: 0.31,
-    avgLatencyMs: 890,
-  },
-  {
-    id: 'gpt-4o-mini',
-    name: 'GPT-4o Mini',
-    provider: 'OpenAI',
-    tier: 'Economy',
-    inputPer1M: 0.15,
-    outputPer1M: 0.6,
-    cachedInputPer1M: 0.075,
-    avgLatencyMs: 390,
-  },
-  {
-    id: 'claude-haiku',
-    name: 'Claude 3.5 Haiku',
-    provider: 'Anthropic',
-    tier: 'Balanced',
-    inputPer1M: 0.8,
-    outputPer1M: 4.0,
-    cachedInputPer1M: 0.08,
-    avgLatencyMs: 440,
-  },
-  {
-    id: 'gemini-flash',
-    name: 'Gemini 2.5 Flash',
-    provider: 'Google',
-    tier: 'Economy',
-    inputPer1M: 0.15,
-    outputPer1M: 0.6,
-    cachedInputPer1M: 0.0375,
-    avgLatencyMs: 320,
-  },
-  {
-    id: 'llama-70b-groq',
-    name: 'Llama 3.3 70B',
-    provider: 'Groq',
-    tier: 'Economy',
-    inputPer1M: 0.59,
-    outputPer1M: 0.79,
-    cachedInputPer1M: 0.59,
-    avgLatencyMs: 210,
-  },
+  fromPricing('gpt-4o', 'openai', 'gpt-6-2-sol', 'OpenAI', 'Frontier', 820),
+  fromPricing('claude-sonnet', 'anthropic', 'claude-sonnet-5-6', 'Anthropic', 'Frontier', 910),
+  fromPricing('gemini-pro', 'google', 'gemini-4-carbon', 'Google', 'Frontier', 860),
+  fromPricing('gpt-4o-mini', 'openai', 'gpt-6-luna', 'OpenAI', 'Economy', 310),
+  fromPricing('claude-haiku', 'anthropic', 'claude-haiku-5-5', 'Anthropic', 'Economy', 340),
+  fromPricing('gemini-flash', 'google', 'gemini-helium', 'Google', 'Balanced', 420),
+  fromPricing('llama-70b-groq', 'openai', 'gpt-6-1-terra', 'OpenAI', 'Balanced', 480),
+  fromPricing('gpt-6-3-astra', 'openai', 'gpt-6-3-astra', 'OpenAI', 'Frontier', 1180),
+  fromPricing('claude-opus-5-6', 'anthropic', 'claude-opus-5-6', 'Anthropic', 'Frontier', 1050),
+  fromPricing('claude-fable-5-2', 'anthropic', 'claude-fable-5-2', 'Anthropic', 'Frontier', 1240),
+  fromPricing('gemini-3-8-flash', 'google', 'gemini-3-8-flash', 'Google', 'Economy', 360),
 ];
 
 export const SCENARIO_PRESETS: ScenarioPreset[] = [

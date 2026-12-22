@@ -4,8 +4,18 @@ export interface ModelCatalogueEntry {
   name: string;
   inputPrice: number | null;
   cachedInputPrice: number | null;
+  cacheWriteShortPrice: number | null;
+  cacheWriteLongPrice: number | null;
+  cacheWriteShortLabel: string | null;
+  cacheWriteLongLabel: string | null;
   outputPrice: number | null;
   contextTokens: number;
+  longContextThreshold: number | null;
+  longContextInputPrice: number | null;
+  longContextOutputPrice: number | null;
+  thinkingAlwaysOn: boolean;
+  zdrEligible: boolean;
+  promoExpires: string | null;
   tier: string;
   accessModel: "proprietary" | "open-weight" | "open-source";
   deployment: string;

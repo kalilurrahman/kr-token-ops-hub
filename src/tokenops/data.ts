@@ -26,8 +26,22 @@ type PricingModel = {
   display_name: string;
   input_per_mtok: number | null;
   cached_input_per_mtok?: number;
+  cache_write_5min_per_mtok?: number;
+  cache_write_1hr_per_mtok?: number;
+  cache_write_short_per_mtok?: number;
+  cache_write_short_label?: string;
+  cache_write_long_per_mtok?: number;
+  cache_write_long_label?: string;
   output_per_mtok: number | null;
   context_tokens: number;
+  long_context_threshold_tokens?: number;
+  input_per_mtok_long_context?: number;
+  output_per_mtok_long_context?: number;
+  input_per_mtok_over_200k?: number;
+  output_per_mtok_over_200k?: number;
+  thinking_always_on?: boolean;
+  zdr_eligible?: boolean;
+  promo_expires?: string;
   tier: string;
   access_model: "proprietary" | "open-weight" | "open-source";
   deployment: string;
@@ -59,27 +73,63 @@ function requireHostedPrice(value: number | null, qualifiedId: string): number {
   return value;
 }
 
+function resolveCacheWriteShort(model: PricingModel): number | null {
+  return model.cache_write_short_per_mtok ?? model.cache_write_5min_per_mtok ?? null;
+}
+
+function resolveCacheWriteLong(model: PricingModel): number | null {
+  return model.cache_write_long_per_mtok ?? model.cache_write_1hr_per_mtok ?? null;
+}
+
 export const providerPresets: Record<
   string,
   {
     premiumInput: number;
     premiumOutput: number;
+    premiumCachedInput: number;
+    premiumCacheWrite: number;
+    premiumLongContextThreshold: number | null;
+    premiumLongContextInput: number | null;
+    premiumLongContextOutput: number | null;
     cheapInput: number;
     cheapOutput: number;
+    cheapCachedInput: number;
+    cheapCacheWrite: number;
+    cheapLongContextThreshold: number | null;
+    cheapLongContextInput: number | null;
+    cheapLongContextOutput: number | null;
     label: string;
   }
 > = Object.fromEntries(
   Object.entries(dataset.presets).map(([key, preset]) => {
     const premium = resolveModel(preset.premium_model);
     const cheap = resolveModel(preset.cheap_model);
+    const premiumInput = requireHostedPrice(premium.input_per_mtok, preset.premium_model);
+    const premiumOutput = requireHostedPrice(premium.output_per_mtok, preset.premium_model);
+    const cheapInput = requireHostedPrice(cheap.input_per_mtok, preset.cheap_model);
+    const cheapOutput = requireHostedPrice(cheap.output_per_mtok, preset.cheap_model);
     return [
       key,
       {
         label: preset.label,
-        premiumInput: requireHostedPrice(premium.input_per_mtok, preset.premium_model),
-        premiumOutput: requireHostedPrice(premium.output_per_mtok, preset.premium_model),
-        cheapInput: requireHostedPrice(cheap.input_per_mtok, preset.cheap_model),
-        cheapOutput: requireHostedPrice(cheap.output_per_mtok, preset.cheap_model),
+        premiumInput,
+        premiumOutput,
+        premiumCachedInput: premium.cached_input_per_mtok ?? premiumInput,
+        premiumCacheWrite: resolveCacheWriteShort(premium) ?? premiumInput,
+        premiumLongContextThreshold: premium.long_context_threshold_tokens ?? null,
+        premiumLongContextInput:
+          premium.input_per_mtok_long_context ?? premium.input_per_mtok_over_200k ?? null,
+        premiumLongContextOutput:
+          premium.output_per_mtok_long_context ?? premium.output_per_mtok_over_200k ?? null,
+        cheapInput,
+        cheapOutput,
+        cheapCachedInput: cheap.cached_input_per_mtok ?? cheapInput,
+        cheapCacheWrite: resolveCacheWriteShort(cheap) ?? cheapInput,
+        cheapLongContextThreshold: cheap.long_context_threshold_tokens ?? null,
+        cheapLongContextInput:
+          cheap.input_per_mtok_long_context ?? cheap.input_per_mtok_over_200k ?? null,
+        cheapLongContextOutput:
+          cheap.output_per_mtok_long_context ?? cheap.output_per_mtok_over_200k ?? null,
       },
     ];
   }),
@@ -130,8 +180,23 @@ export const modelCatalogue: ModelCatalogueEntry[] = Object.entries(dataset.prov
       name: model.display_name,
       inputPrice: model.input_per_mtok,
       cachedInputPrice: model.cached_input_per_mtok ?? null,
+      cacheWriteShortPrice: resolveCacheWriteShort(model),
+      cacheWriteLongPrice: resolveCacheWriteLong(model),
+      cacheWriteShortLabel:
+        model.cache_write_short_label ?? (model.cache_write_5min_per_mtok ? "5-min TTL" : null),
+      cacheWriteLongLabel:
+        model.cache_write_long_label ?? (model.cache_write_1hr_per_mtok ? "1-hr TTL" : null),
       outputPrice: model.output_per_mtok,
       contextTokens: model.context_tokens,
+      longContextThreshold:
+        model.long_context_threshold_tokens ?? (model.input_per_mtok_over_200k ? 200000 : null),
+      longContextInputPrice:
+        model.input_per_mtok_long_context ?? model.input_per_mtok_over_200k ?? null,
+      longContextOutputPrice:
+        model.output_per_mtok_long_context ?? model.output_per_mtok_over_200k ?? null,
+      thinkingAlwaysOn: Boolean(model.thinking_always_on),
+      zdrEligible: model.zdr_eligible ?? model.access_model !== "proprietary",
+      promoExpires: model.promo_expires ?? null,
       tier: model.tier,
       accessModel: model.access_model,
       deployment: model.deployment,

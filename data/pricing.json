@@ -29,7 +29,16 @@
           "verified_url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
           "verified_date": "2026-12-22",
           "notes": "Flagship from 11/12/2026 at GPT-6.2 Astra rates. Above 272K input the whole request reprices to $16/$60 ($0.80 cached). Cache writes are billed: $10 for 30 minutes, $20 for 12 hours. Batch is half; Fast mode is double.",
-          "cached_input_per_mtok": 0.4
+          "cached_input_per_mtok": 0.4,
+          "cache_write_short_per_mtok": 10,
+          "cache_write_short_label": "30-min TTL",
+          "cache_write_long_per_mtok": 20,
+          "cache_write_long_label": "12-hr TTL",
+          "long_context_threshold_tokens": 272000,
+          "input_per_mtok_long_context": 16,
+          "output_per_mtok_long_context": 60,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gpt-6-2-sol": {
           "display_name": "GPT-6.2 Sol",
@@ -43,7 +52,16 @@
           "verified_url": "https://developers.openai.com/api/docs/pricing",
           "verified_date": "2026-12-22",
           "notes": "Balanced professional tier. Above 272K input: $4/$15 ($0.20 cached). Cache writes $2.50 (30 minutes) or $5 (12 hours).",
-          "cached_input_per_mtok": 0.1
+          "cached_input_per_mtok": 0.1,
+          "cache_write_short_per_mtok": 2.5,
+          "cache_write_short_label": "30-min TTL",
+          "cache_write_long_per_mtok": 5,
+          "cache_write_long_label": "12-hr TTL",
+          "long_context_threshold_tokens": 272000,
+          "input_per_mtok_long_context": 4,
+          "output_per_mtok_long_context": 15,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gpt-6-1-terra": {
           "display_name": "GPT-6.1 Terra",
@@ -57,7 +75,16 @@
           "verified_url": "https://developers.openai.com/api/docs/pricing",
           "verified_date": "2026-12-22",
           "notes": "Everyday generation tier. Above 272K input: $2/$7.50 ($0.10 cached). Cache writes $1.25 (30 minutes) or $2.50 (12 hours).",
-          "cached_input_per_mtok": 0.05
+          "cached_input_per_mtok": 0.05,
+          "cache_write_short_per_mtok": 1.25,
+          "cache_write_short_label": "30-min TTL",
+          "cache_write_long_per_mtok": 2.5,
+          "cache_write_long_label": "12-hr TTL",
+          "long_context_threshold_tokens": 272000,
+          "input_per_mtok_long_context": 2,
+          "output_per_mtok_long_context": 7.5,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gpt-6-luna": {
           "display_name": "GPT-6 Luna",
@@ -71,7 +98,12 @@
           "verified_url": "https://developers.openai.com/api/docs/pricing",
           "verified_date": "2026-12-22",
           "notes": "High-volume utility, extraction and routing tier. Above 272K input: $0.20/$0.75 ($0.02 cached).",
-          "cached_input_per_mtok": 0.01
+          "cached_input_per_mtok": 0.01,
+          "long_context_threshold_tokens": 272000,
+          "input_per_mtok_long_context": 0.2,
+          "output_per_mtok_long_context": 0.75,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gpt-6-astra": {
           "display_name": "GPT-6 Astra",
@@ -178,7 +210,9 @@
           "notes": "Released 09/11/2026 at 20% below Fable 5.1. Anthropic advises starting with the latest Opus and escalating to Fable only when evaluations require it. Adaptive thinking is always on and billed as output.",
           "cached_input_per_mtok": 0.2,
           "cache_write_5min_per_mtok": 10,
-          "cache_write_1hr_per_mtok": 16
+          "cache_write_1hr_per_mtok": 16,
+          "thinking_always_on": true,
+          "zdr_eligible": true
         },
         "claude-opus-5-6": {
           "display_name": "Claude Opus 5.6",
@@ -194,7 +228,9 @@
           "notes": "Released 21/12/2026 at Opus 5.5 rates; the recommended starting model for most workloads. Requires 30-day data retention unless the organisation is eligible for zero data retention. Structured outputs no longer guarantee a schema match.",
           "cached_input_per_mtok": 0.2,
           "cache_write_5min_per_mtok": 5,
-          "cache_write_1hr_per_mtok": 8
+          "cache_write_1hr_per_mtok": 8,
+          "thinking_always_on": false,
+          "zdr_eligible": false
         },
         "claude-sonnet-5-6": {
           "display_name": "Claude Sonnet 5.6",
@@ -210,7 +246,9 @@
           "notes": "Released 21/12/2026 at Sonnet 5.5 rates. Thinking is always on and can no longer be switched off between tool calls, so budget output tokens with the effort setting.",
           "cached_input_per_mtok": 0.1,
           "cache_write_5min_per_mtok": 2.5,
-          "cache_write_1hr_per_mtok": 4
+          "cache_write_1hr_per_mtok": 4,
+          "thinking_always_on": true,
+          "zdr_eligible": true
         },
         "claude-haiku-5-5": {
           "display_name": "Claude Haiku 5.5",
@@ -226,7 +264,12 @@
           "notes": "Rates apply to prompts up to 100,000 tokens. Above that the whole prompt reprices to $0.50/$2.50 ($0.05 cache reads). Classification, extraction and routing tier.",
           "cached_input_per_mtok": 0.01,
           "cache_write_5min_per_mtok": 0.125,
-          "cache_write_1hr_per_mtok": 0.2
+          "cache_write_1hr_per_mtok": 0.2,
+          "long_context_threshold_tokens": 100000,
+          "input_per_mtok_long_context": 0.5,
+          "output_per_mtok_long_context": 2.5,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "claude-fable-5-1": {
           "display_name": "Claude Fable 5.1",
@@ -313,7 +356,11 @@
           "verified_url": "https://aistudio.google.com/docs/pricing",
           "verified_date": "2026-12-22",
           "notes": "Released 18/12/2026 as the successor to Gemini 4 Hydrogen at identical rates; Batch is half. Five thinking levels (default high); thinking is billed as output. Google reports over 40% fewer output tokens than Hydrogen, a vendor claim to verify on your own tasks.",
-          "cached_input_per_mtok": 0.075
+          "cached_input_per_mtok": 0.075,
+          "cache_write_short_per_mtok": 1.875,
+          "cache_write_short_label": "5-min TTL (from 12/01/2027)",
+          "thinking_always_on": true,
+          "zdr_eligible": true
         },
         "gemini-4-carbon": {
           "display_name": "Gemini 4 Carbon",
@@ -327,7 +374,11 @@
           "verified_url": "https://aistudio.google.com/docs/pricing",
           "verified_date": "2026-12-22",
           "notes": "Standard rates since 01/12/2026, when the $2/$10 introductory price ended. Not available on the free tier. From 12/01/2027 cache writes on Gemini 4 models cost 1.25x base input.",
-          "cached_input_per_mtok": 0.2
+          "cached_input_per_mtok": 0.2,
+          "cache_write_short_per_mtok": 5,
+          "cache_write_short_label": "5-min TTL (from 12/01/2027)",
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gemini-3-1-pro": {
           "display_name": "Gemini 3.1 Pro",
@@ -343,7 +394,12 @@
           "notes": "Frontier reasoning tier; rates increase above 200K input.",
           "cached_input_per_mtok": 0.2,
           "input_per_mtok_over_200k": 4,
-          "output_per_mtok_over_200k": 18
+          "output_per_mtok_over_200k": 18,
+          "long_context_threshold_tokens": 200000,
+          "input_per_mtok_long_context": 4,
+          "output_per_mtok_long_context": 18,
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gemini-3-8-flash": {
           "display_name": "Gemini 3.8 Flash",
@@ -357,7 +413,10 @@
           "verified_url": "https://cloud.google.com/model-garden/pricing",
           "verified_date": "2026-12-22",
           "notes": "Introductory pricing ends 31/12/2026. From 01/01/2027 the standard rate is $1.50/$7.50, the same as Gemini Helium; budget 2027 at the standard rate.",
-          "cached_input_per_mtok": 0.075
+          "cached_input_per_mtok": 0.075,
+          "promo_expires": "2026-12-31",
+          "thinking_always_on": false,
+          "zdr_eligible": true
         },
         "gemini-3-1-flash-lite": {
           "display_name": "Gemini 3.1 Flash-Lite",

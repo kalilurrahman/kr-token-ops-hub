@@ -10,12 +10,20 @@ export const Route = createFileRoute("/")({
   component: Index,
   head: () => ({
     meta: [
-      { title: "TokenOps Atlas — FinOps for LLM Tokens" },
-      { name: "description", content: "Run LLM spend like a professional operating discipline." },
-      { property: "og:title", content: "TokenOps Atlas — FinOps for LLM Tokens" },
+      { title: "TokenOps Atlas — Govern Every Token. Protect Every Margin." },
+      {
+        name: "description",
+        content:
+          "FinOps for the AI Era. Verified December 2026 model pricing, 16 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
+      },
+      {
+        property: "og:title",
+        content: "TokenOps Atlas — Govern Every Token. Protect Every Margin.",
+      },
       {
         property: "og:description",
-        content: "Run LLM spend like a professional operating discipline.",
+        content:
+          "Same intelligence, half the invoice. Verified model pricing, honest cache and reasoning math, policy-as-code guardrails, and a 40-module Ops Studio.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

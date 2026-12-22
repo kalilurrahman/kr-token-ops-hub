@@ -92,7 +92,9 @@ export function TokenOpsLogo({
             TokenOps <span className="to-gold-text">Atlas</span>
           </span>
           {showTagline && (
-            <span className="to-eyebrow block text-[10px]">FINOPS FOR LLM TOKENS</span>
+            <span className="to-eyebrow block text-[10px]">
+              FINOPS FOR THE AI ERA · GOVERN EVERY TOKEN
+            </span>
           )}
         </div>
       )}
