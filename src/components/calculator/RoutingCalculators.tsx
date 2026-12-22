@@ -79,8 +79,8 @@ export function RAGCalculator() {
 }
 
 export function RoutingCalculator() {
-  const [premiumModelId, setPremiumModelId] = useState("openai/gpt-6-astra");
-  const [economyModelId, setEconomyModelId] = useState("openai/gpt-5-6-luna");
+  const [premiumModelId, setPremiumModelId] = useState("openai/gpt-6-3-astra");
+  const [economyModelId, setEconomyModelId] = useState("openai/gpt-6-luna");
   const [calls, setCalls] = useState(3_000_000);
   const [premF, setPremF] = useState(0.3);
   const [cheapF, setCheapF] = useState(0.7);

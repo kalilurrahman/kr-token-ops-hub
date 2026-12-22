@@ -136,7 +136,7 @@ function WikiCalculator() {
   const [queries, setQueries] = useState(10000);
   const [raw, setRaw] = useState(10000);
   const [wiki, setWiki] = useState(2000);
-  const [modelId, setModelId] = useState("google/gemini-4-hydrogen");
+  const [modelId, setModelId] = useState("google/gemini-helium");
   const [maintenance, setMaintenance] = useState(100);
   const model = hostedModelOptions.find((entry) => entry.id === modelId) ?? hostedModelOptions[0];
   if (!model) return null;

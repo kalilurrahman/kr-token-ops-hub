@@ -1,5 +1,7 @@
 # Frontier model routing playbook: September 2026
 
+> **Update 22/12/2026:** The route design below still applies; the model line-up and prices have moved. Use the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md) for current tiers.
+
 > **Reviewed:** 18/09/2026 · **Scope:** GPT-6 Astra, GPT-5.6, Claude Fable 5.1 and Gemini 3.8 Flash · **Audience:** Enterprise AI platform and governance teams
 
 The September 2026 model market makes a single-model strategy economically fragile. Flagship rates differ materially, cache mechanics differ, promotional prices expire, and long-context or agentic execution introduces nonlinear costs. A resilient TokenOps design uses **policy-based routing with evaluated fallbacks**.

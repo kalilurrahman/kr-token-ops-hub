@@ -18,7 +18,7 @@ export const Route = createFileRoute("/resources")({
         content:
           "Documents, templates, and starter artifacts to implement TokenOps across your organization.",
       },
-      { property: "og:title", content: "TokenOps resources and November intelligence" },
+      { property: "og:title", content: "TokenOps resources and December intelligence" },
       {
         property: "og:description",
         content: "Verified model briefings, LLM Wiki guidance and practical economics references.",
@@ -47,11 +47,12 @@ function ResourcesPage() {
       </div>
 
       <section className="stack">
-        <h2>November intelligence update</h2>
+        <h2>December intelligence update</h2>
         <div className="section-grid two">
           {data.library
             .filter((item) =>
               [
+                "models/december-2026-model-refresh.md",
                 "models/jev-system-one-decision-economics.md",
                 "models/gemini-4-november-routing.md",
                 "techniques/llm-wiki-maintained-knowledge.md",

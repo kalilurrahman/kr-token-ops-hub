@@ -28,7 +28,7 @@ optimizing prompts and models, and operationalizing governance.
 - [Agent run tracker](/token-tracker): Private device-local logging of actual agent tokens, costs, baselines, trace-adviser findings, and savings over time.
 - [Hub](/hub): Calculators, glossary, and operating manual entry.
 - [Glossary](/glossary): TokenOps terminology.
-- [Content library](/library): 66 guides, playbooks, checklists, references, and templates, searchable by full text; each opens in the reader at /read/library/<path>.
+- [Content library](/library): 67 guides, playbooks, checklists, references, and templates, searchable by full text; each opens in the reader at /read/library/<path>.
 - [Reading lists](/reading-lists): Private collections of model and technique briefings, stored on the reader's device.
 - [Training](/training): Short interactive TokenOps courses: a cost-cutting decision simulation, a knowledge check and a template to keep.
 - [Resources](/resources): Documents and starter artifacts.

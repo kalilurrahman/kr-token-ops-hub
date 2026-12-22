@@ -108,11 +108,10 @@ Risk: ${data.risk}
 Priority: ${data.priority}
 Current briefing: ${data.currentBriefing ?? "none"}
 
-TOKENOPS EVIDENCE SNAPSHOT (reviewed 27/09/2026)
-- GPT-6 Astra: hardest reasoning, coding and research; 1.05M context; expensive; entire request reprices above 272K input; use selective escalation.
-- GPT-5.6 portfolio: Luna for high-volume utility work, Terra for balanced generation, Sol for difficult professional work; 1.05M context; tiered cascade economics.
-- Claude Fable 5.1: premium coding/knowledge agent; strongest economics when stable context is reused through low-cost cache reads; validate current context limit.
-- Gemini 3.8 Flash: cost-efficient multimodal and agentic workhorse; 1,048,576 input; introductory pricing doubles on 01/01/2027.
+TOKENOPS EVIDENCE SNAPSHOT (reviewed 22/12/2026; USD per million input/output tokens)
+- OpenAI GPT-6 ladder: GPT-6.3 Astra $8/$40 for the hardest reasoning, coding and research (entire request reprices above 272K input; persistent reasoning needs hard budgets); GPT-6.2 Sol $2/$10; GPT-6.1 Terra $1/$5; GPT-6 Luna $0.10/$0.50 for utility work. Cache writes are billed.
+- Anthropic Claude: Opus 5.6 $4/$20 is the default starting point for agentic coding and knowledge work; Sonnet 5.6 $2/$10 for well-scoped volume; Haiku 5.5 $0.10/$0.50 up to 100K-token prompts; Fable 5.2 $8/$40 only when Opus fails evaluations. Thinking is always on and billed as output; cache reads are cheap, cache writes cost extra.
+- Google Gemini: Helium $1.50/$7.50 for high-volume agents; Gemini 4 Carbon $4/$20 for demanding reasoning; Gemini 3.8 Flash doubles to $1.50/$7.50 on 01/01/2027; Gemini 4 cache writes cost 1.25x input from 12/01/2027.
 - Open models: gpt-oss is Apache-2.0 open source; DeepSeek V4, Llama 4, Qwen, and Ministral families are open weight under model-specific terms. They have no universal token price: compare measured infrastructure cost, utilisation, throughput, operations, and accepted-output quality.
 - Routing policy: measure cost per accepted outcome, use deterministic validation, cap retries/tool loops, and allow at most one premium escalation by default.
 

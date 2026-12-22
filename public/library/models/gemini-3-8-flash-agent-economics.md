@@ -1,5 +1,7 @@
 # Gemini 3.8 Flash: agent economics beyond token price
 
+> **Update 22/12/2026:** Introductory pricing ends 31/12/2026; from 01/01/2027 the rate is $1.50 / $7.50, the same as Gemini Helium. See the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 > **Reviewed:** 18/09/2026 · **Status:** Current introductory API pricing · **Audience:** AI engineering, FinOps and product operations
 
 Gemini 3.8 Flash is generally available for long-horizon software engineering, autonomous agents and complex enterprise workflows. Google lists a 1,048,576-token input limit, 65,536-token output limit, multimodal input, caching, Batch API, Flex and Priority inference, built-in tools and tunable thinking levels.

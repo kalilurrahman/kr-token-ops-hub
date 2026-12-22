@@ -1,5 +1,7 @@
 # GPT-6 Astra: TokenOps deployment and cost controls
 
+> **Update 22/12/2026:** GPT-6.3 Astra now lists at $8 / $40 with $0.40 cached input and billed cache writes; GPT-6 Astra remains at the rates below. See the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 > **Reviewed:** 18/09/2026 · **Status:** Current public API information · **Audience:** AI platform owners, architects, FinOps, security and procurement
 
 GPT-6 Astra is OpenAI's flagship for the hardest end-to-end work. Its economics are unlike a routine chat model: the list rate is high, long prompts cross a material pricing boundary, reasoning effort is configurable, and tool calls can add non-token charges. The right operating posture is therefore **selective escalation**, not fleet-wide replacement.

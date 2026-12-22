@@ -1,5 +1,7 @@
 # GPT-5.6 Sol, Terra and Luna: portfolio routing economics
 
+> **Update 22/12/2026:** GPT-5.6 Sol promotional pricing has ended; the list rate is $5 / $30. The GPT-6 ladder (Luna $0.10 / $0.50, Terra $1 / $5, Sol $2 / $10) is cheaper at every tier. See the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 > **Reviewed:** 18/09/2026 · **Status:** Current public API information · **Audience:** Platform engineering, product owners and FinOps
 
 OpenAI's GPT-5.6 family creates a clean three-tier routing ladder. Sol targets complex professional work, Terra balances intelligence and cost, and Luna targets high-volume workloads. All three list a 1.05M context window, 128K maximum output and configurable reasoning effort. The TokenOps opportunity is to treat them as a portfolio—not three isolated model choices.

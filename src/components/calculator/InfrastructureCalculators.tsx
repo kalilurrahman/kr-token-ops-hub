@@ -4,7 +4,7 @@ import { calcSelfHostedEconomics, calcTCO, openModelOptions } from "@/tokenops/d
 
 export function SelfHostedCalculator() {
   const [openModelId, setOpenModelId] = useState("openai/gpt-oss-120b");
-  const [hostedModelId, setHostedModelId] = useState("openai/gpt-5-6-terra");
+  const [hostedModelId, setHostedModelId] = useState("openai/gpt-6-1-terra");
   const [accelerators, setAccelerators] = useState(2);
   const [hourlyCost, setHourlyCost] = useState(3.5);
   const [utilization, setUtilization] = useState(55);

@@ -1,9 +1,76 @@
 import type { ModelComparisonEntry } from "@/types/model-comparison.types";
 
 export const MODEL_REVIEW_DATE =
-  "14/11/2026 (November additions; earlier briefings retain their own dates)";
+  "22/12/2026 (December additions; earlier briefings retain their own dates)";
 
 export const modelComparisonEntries: ModelComparisonEntry[] = [
+  {
+    id: "gpt-6-ladder",
+    name: "GPT-6.3 Astra and the GPT-6 ladder",
+    role: "Current OpenAI flagship and three routing tiers",
+    capabilities:
+      "Astra for the hardest coding, design and research with persistent reasoning and native audio and video input; Sol, Terra and Luna for professional, everyday and utility work.",
+    contextLimit:
+      "1.05M window · 922K maximum input · 128K output · whole request reprices above 272K input",
+    pricing:
+      "Astra $8/$40, Sol $2/$10, Terra $1/$5, Luna $0.10/$0.50 per M input/output. Cache writes are billed; Batch is half, background tiers 30–40% lower.",
+    latency:
+      "Persistent reasoning can run for up to 24 hours; set token, time and turn ceilings. Fast mode costs twice the standard rate.",
+    recommendedUses: [
+      "Selective frontier escalation",
+      "Tiered routing",
+      "High-volume utility work",
+      "Deadline-based background jobs",
+    ],
+    briefingFile: "models/december-2026-model-refresh.md",
+    accessModel: "Proprietary",
+    deployment: "Hosted API",
+    license: "Proprietary",
+  },
+  {
+    id: "claude-5-6",
+    name: "Claude Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2",
+    role: "Current Anthropic portfolio",
+    capabilities:
+      "Opus 5.6 for long-running agentic coding and knowledge work; Sonnet 5.6 for well-scoped volume; Haiku 5.5 for routing and extraction; Fable 5.2 when Opus fails evaluations.",
+    contextLimit: "1M window · 128K output; Haiku 5.5 reprices above 100K-token prompts",
+    pricing:
+      "Opus $4/$20, Sonnet $2/$10, Haiku from $0.10/$0.50, Fable $8/$40 per M input/output. Cache reads $0.01–$0.20; writes cost 1.25x or 2x input.",
+    latency:
+      "Adaptive thinking is always on and billed as output; set effort per route. Benchmark full agent runs against your SLO.",
+    recommendedUses: [
+      "Repository agents",
+      "Cached evidence packs",
+      "High-volume agent tasks",
+      "Classification and routing",
+    ],
+    briefingFile: "models/december-2026-model-refresh.md",
+    accessModel: "Proprietary",
+    deployment: "Hosted API / managed cloud",
+    license: "Proprietary",
+  },
+  {
+    id: "gemini-helium",
+    name: "Gemini Helium and Gemini 4 Carbon",
+    role: "Current Google everyday and reasoning routes",
+    capabilities:
+      "Helium for high-volume agents, parallel subagents and everyday tasks with five thinking levels; Carbon for demanding reasoning and long decode.",
+    contextLimit: "Unified 1,048,576-token window; Helium defaults to 64K output per request",
+    pricing:
+      "Helium $1.50/$7.50, Carbon $4/$20 per M input/output. Batch is half. Gemini 4 cache writes cost 1.25x input from 12/01/2027.",
+    latency:
+      "Thinking level drives both latency and output tokens. Verify the vendor's reported 40% output-token reduction on your own tasks.",
+    recommendedUses: [
+      "Coding agents",
+      "Parallel subagents",
+      "Multimodal documents",
+      "Delay-tolerant batch",
+    ],
+    briefingFile: "models/december-2026-model-refresh.md",
+    accessModel: "Proprietary",
+    deployment: "Gemini API / Google Cloud",
+    license: "Proprietary",
+  },
   {
     id: "jev-114",
     name: "Jev 1.14",
@@ -29,13 +96,13 @@ export const modelComparisonEntries: ModelComparisonEntry[] = [
   {
     id: "gemini-4",
     name: "Gemini 4 Hydrogen / Argon",
-    role: "Everyday agents and frontier reasoning",
+    role: "November generation — succeeded by Helium and Carbon",
     capabilities:
       "Hydrogen for efficient everyday coding and agentic workflows; Argon for demanding reasoning. Thinking tokens are billed.",
     contextLimit:
       "Unified 1,048,576 input/output window; 65,536 default synchronous output; long decode shares the window.",
     pricing:
-      "Hydrogen $1.50/$7.50 per M input/output. Argon $2/$10 through 30/11, $4/$20 from 01/12; calculators use recurring rates.",
+      "Hydrogen $1.50/$7.50 and Argon $4/$20 per M input/output. Helium succeeded Hydrogen on 18/12/2026; Argon requests now route to Carbon.",
     latency:
       "Evaluate p50/p95 including thinking and grounding. Batch/Flex discounts are not interactive latency guarantees.",
     recommendedUses: [
@@ -75,12 +142,12 @@ export const modelComparisonEntries: ModelComparisonEntry[] = [
   {
     id: "astra",
     name: "GPT-6 Astra",
-    role: "Frontier escalation",
+    role: "Previous flagship — still listed",
     capabilities:
       "Highest-complexity reasoning, coding, research, tool use, and end-to-end professional work.",
     contextLimit: "1.05M input · 128K output · material price boundary above 272K input",
     pricing:
-      "$10/M input · $1/M cached · $50/M output. Batch/Flex 50% lower; long context and Fast mode carry premiums.",
+      "$10/M input · $1/M cached · $50/M output. GPT-6.3 Astra is cheaper at $8/$40; migrate after evaluation.",
     latency:
       "Expect deliberate reasoning. Measure p95 with tools; reserve for high-value work where completion quality outweighs delay.",
     recommendedUses: [
@@ -97,12 +164,12 @@ export const modelComparisonEntries: ModelComparisonEntry[] = [
   {
     id: "gpt-56",
     name: "GPT-5.6 portfolio",
-    role: "Three-tier routing ladder",
+    role: "Previous routing ladder — still listed",
     capabilities:
       "Luna for utility work, Terra for balanced generation, and Sol for complex professional tasks.",
     contextLimit: "1.05M input · 128K output · long-context premium above 272K input",
     pricing:
-      "Luna $0.20/$1.20, Terra $2/$12, Sol $4/$20 per M input/output. Sol pricing is promotional.",
+      "Luna $0.20/$1.20, Terra $2/$12, Sol $5/$30 per M input/output. Sol promotion has ended; the GPT-6 ladder is cheaper at every tier.",
     latency:
       "Route for the product SLO: Luna for interactive volume, Terra for balanced work, Sol when additional reasoning is justified.",
     recommendedUses: ["Classification", "Extraction", "Drafting", "Tiered coding and analysis"],
@@ -114,12 +181,12 @@ export const modelComparisonEntries: ModelComparisonEntry[] = [
   {
     id: "fable",
     name: "Claude Fable 5.1",
-    role: "Cache-efficient premium agent",
+    role: "Previous premium agent — still listed",
     capabilities:
       "Demanding coding and knowledge work with unusually strong repeated-context cache economics and compaction.",
     contextLimit: "1M input · 128K output; verify endpoint availability and regional terms",
     pricing:
-      "$10/M input · $50/M output · $0.25/M cache reads. Cache writes break even after roughly 2–3 uses within TTL.",
+      "$10/M input · $50/M output · $0.25/M cache reads. Fable 5.2 lists at $8/$40; the cache break-even method is unchanged.",
     latency:
       "No stable public figure in the briefing. Benchmark full agent runs, including tools and compaction, against your SLO.",
     recommendedUses: [
@@ -141,7 +208,7 @@ export const modelComparisonEntries: ModelComparisonEntry[] = [
       "Long-horizon coding and agents, multimodal input, built-in tools, tunable thinking, caching, Batch and priority tiers.",
     contextLimit: "1,048,576 input · 65,536 output",
     pricing:
-      "Introductory $0.75/M input and $3.75/M output through 31/12/2026; listed rates double on 01/01/2027.",
+      "Introductory $0.75/M input and $3.75/M output through 31/12/2026; $1.50/$7.50 from 01/01/2027, the same as Gemini Helium.",
     latency:
       "Designed for efficient work, but validate p50/p95 including thinking and tools. Use Batch only for delay-tolerant jobs.",
     recommendedUses: [

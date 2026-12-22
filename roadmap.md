@@ -14,6 +14,12 @@
 - [x] Confirm Gemini 4 Argon calculators use recurring $4/$20 pricing after the introductory rate ended on 30/11/2026.
 - [x] Confirm the share image is 1200×630.
 
+## December 2026 content refresh
+
+- [x] Verify and add December flagship models, prices and billing-rule changes to the dataset, comparison matrix, calculators and adviser snapshot.
+- [x] Publish the December 2026 model refresh briefing and date-stamp superseded briefings.
+- [ ] Verify December open-weight releases (Qwen4, Mistral 5, Amazon Ergo) against official pages before adding them.
+
 ## Token tracker
 
 - [x] Add private agent-run logging with explicit per-run token and cost baselines.

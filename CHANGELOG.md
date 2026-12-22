@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.17.0 — December 2026 models, prices and billing rules (2026-12-22)
+
+### Added
+
+- Added the December 2026 model refresh briefing: current prices for GPT-6.3 Astra and the GPT-6 ladder, Claude Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2, and Gemini Helium and Gemini 4 Carbon, with five billing rule changes and migration notes that affect cost.
+- Added ten verified hosted models to the pricing dataset (v2026.12) and three current-generation rows to the model comparison matrix.
+
+### Changed
+
+- Updated GPT-5.6 Sol to its $5/$30 list price after the promotion ended, and re-verified GPT-6 Astra, GPT-5.6 Terra and Luna, Claude Fable 5.1 and Opus 5.
+- Calculator presets and default selections now use the current flagships and utility tiers; regenerated the pricing reference and provider comparison matrix.
+- Added dated update notes to seven earlier model briefings, refreshed the AI adviser's evidence snapshot, and featured the December briefing on the home and resources pages.
+
 ## 2.16.0 — Private agent run and savings tracker (2026-12-13)
 
 ### Added

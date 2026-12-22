@@ -4,7 +4,7 @@
 
 # LLM Provider Comparison Matrix
 
-> **Snapshot of `data/pricing.json` (v2026.11) — reviewed 2026-11-14.**
+> **Snapshot of `data/pricing.json` (v2026.12) — reviewed 2026-12-22.**
 > Regenerated from the dataset; edit `data/pricing.json` to correct.
 > **Live changelog:** [data/pricing-changelog.md](https://github.com/kalilurrahman/kr-token-ops-hub/blob/main/data/pricing-changelog.md).
 
@@ -14,16 +14,26 @@
 
 | Provider | Model | Access | Input | Cached Input | Output | Context | Tier |
 |---|---|---|---|---|---|---|---|
+| **OpenAI** | GPT-6.3 Astra | Proprietary | $8 | $0.4 | $40 | 1.05M | Frontier |
+| **OpenAI** | GPT-6.2 Sol | Proprietary | $2 | $0.1 | $10 | 1.05M | Mid |
+| **OpenAI** | GPT-6.1 Terra | Proprietary | $1 | $0.05 | $5 | 1.05M | Mid |
+| **OpenAI** | GPT-6 Luna | Proprietary | $0.1 | $0.01 | $0.5 | 1.05M | Cheap |
 | **OpenAI** | GPT-6 Astra | Proprietary | $10 | $1 | $50 | 1.05M | Frontier |
-| **OpenAI** | GPT-5.6 Sol | Proprietary | $4 | $0.4 | $20 | 1.05M | Frontier |
+| **OpenAI** | GPT-5.6 Sol | Proprietary | $5 | $0.5 | $30 | 1.05M | Frontier |
 | **OpenAI** | GPT-5.6 Terra | Proprietary | $2 | $0.2 | $12 | 1.05M | Mid |
 | **OpenAI** | GPT-5.6 Luna | Proprietary | $0.2 | $0.02 | $1.2 | 1.05M | Cheap |
 | **OpenAI** | gpt-oss-120b | Open source | — | — | — | 128K | Open model |
 | **OpenAI** | gpt-oss-20b | Open source | — | — | — | 128K | Open model |
+| **Anthropic** | Claude Fable 5.2 | Proprietary | $8 | $0.2 | $40 | 1M | Frontier |
+| **Anthropic** | Claude Opus 5.6 | Proprietary | $4 | $0.2 | $20 | 1M | Frontier |
+| **Anthropic** | Claude Sonnet 5.6 | Proprietary | $2 | $0.1 | $10 | 1M | Mid |
+| **Anthropic** | Claude Haiku 5.5 | Proprietary | $0.1 | $0.01 | $0.5 | 1M | Cheap |
 | **Anthropic** | Claude Fable 5.1 | Proprietary | $10 | $0.25 | $50 | 1M | Frontier |
 | **Anthropic** | Claude Opus 5 | Proprietary | $5 | $0.5 | $25 | 1M | Frontier |
 | **Anthropic** | Claude Sonnet 5 | Proprietary | $2 | $0.2 | $10 | 1M | Mid |
 | **Anthropic** | Claude Haiku 4.5 | Proprietary | $1 | $0.1 | $5 | 200K | Cheap |
+| **Google** | Gemini Helium | Proprietary | $1.5 | $0.075 | $7.5 | 1.048576M | Mid |
+| **Google** | Gemini 4 Carbon | Proprietary | $4 | $0.2 | $20 | 1.048576M | Frontier |
 | **Google** | Gemini 3.1 Pro | Proprietary | $2 | $0.2 | $12 | 1M | Frontier |
 | **Google** | Gemini 3.8 Flash | Proprietary | $0.75 | $0.075 | $3.75 | 1.048576M | Mid |
 | **Google** | Gemini 3.1 Flash-Lite | Proprietary | $0.3 | $0.03 | $2.5 | 1.048576M | Cheap |
@@ -48,9 +58,9 @@
 
 ### Prompt caching
 
-- **OpenAI:** Automatic prefix caching; model-specific cached-input rates shown below.
+- **OpenAI:** Automatic prefix caching with model-specific cached-input rates. GPT-6.x also bills cache writes (30-minute and 12-hour retention); include them in break-even maths.
 - **Anthropic:** Explicit cache control; cache writes and reads are billed separately.
-- **Google:** Model-specific context caching and batch rates apply; verify region and long-context tiers.
+- **Google:** Cache reads are discounted 95%. From 12/01/2027 cache writes on Gemini 4 models cost 1.25x base input with a default five-minute minimum retention; verify region and tier.
 - **DeepSeek:** Hosted cache rates and availability vary by endpoint; self-hosting is compute-priced.
 - **Meta:** No universal token price; rates depend on cloud host or owned infrastructure.
 - **Qwen:** No universal token price for downloaded weights; hosted rates vary.
@@ -70,7 +80,7 @@ Open weight means model parameters are downloadable under model-specific terms. 
 | Provider | URL |
 |---|---|
 | OpenAI | https://developers.openai.com/api/docs/pricing |
-| Anthropic | https://docs.anthropic.com/en/docs/about-claude/pricing |
+| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing |
 | Google | https://ai.google.dev/gemini-api/docs/pricing |
 | DeepSeek | https://api-docs.deepseek.com/quick_start/pricing |
 | Meta | https://llama.com/llama4/license |

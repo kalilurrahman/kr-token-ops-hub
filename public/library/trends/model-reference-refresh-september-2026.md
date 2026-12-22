@@ -1,5 +1,7 @@
 # Model Reference Refresh — Data as of 27 September 2026
 
+> **Update 22/12/2026:** This is a dated September snapshot. Current prices are in the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 Purpose: source-backed dataset and editorial recommendations for updating the site's model tables/calculators beyond the current May/July 2026 baseline. All figures below are drawn from vendor-primary sources (pricing pages, model cards, official announcements) retrieved via live search; anything not independently confirmed on a vendor page is flagged **[UNVERIFIED]**.
 
 ## 1. Proprietary frontier / efficient models

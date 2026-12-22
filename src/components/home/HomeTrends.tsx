@@ -18,9 +18,9 @@ export function HomeTrends() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           {
-            file: "trends/2026-pricing-landscape.md",
-            title: "2026 Pricing Landscape",
-            desc: "GPT-5, Claude Opus 4.5, Gemini 3, DeepSeek V3.2 — and the tokenizer inflation trap.",
+            file: "models/december-2026-model-refresh.md",
+            title: "December 2026 Model Refresh",
+            desc: "GPT-6.3 Astra, Claude Opus 5.6, Gemini Helium — current prices and five billing rules that changed.",
           },
           {
             file: "trends/prompt-caching-2026.md",

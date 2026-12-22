@@ -1,5 +1,7 @@
 # Claude Fable 5.1: cache economics for long-running agents
 
+> **Update 22/12/2026:** Claude Fable 5.2 lists at $8 / $40 with $0.20 cache reads, and Opus 5.6 at $4 / $20. The break-even method below is unchanged; substitute the current rates. See the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 > **Reviewed:** 18/09/2026 · **Status:** Current public platform information · **Audience:** Agent platform owners, architects, FinOps and governance
 
 Claude Fable 5.1 is positioned for demanding coding and knowledge work. Its headline token rate is $10 per million input tokens and $50 per million output tokens, but its distinctive TokenOps lever is a $0.25 per million cache-read rate—75% below the preceding Fable 5 cache-read price according to Anthropic.

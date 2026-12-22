@@ -6,6 +6,16 @@ The site's calculators, guide tables, and every published pricing figure render 
 
 ---
 
+## 2026-12-22 · v2026.12 — December flagships and billing-rule changes
+
+Verified against official OpenAI, Anthropic and Google pricing and model pages on 22/12/2026.
+
+- **OpenAI** · Added GPT-6.3 Astra $8 / $40 (cached $0.40), GPT-6.2 Sol $2 / $10 (cached $0.10), GPT-6.1 Terra $1 / $5 (cached $0.05) and GPT-6 Luna $0.10 / $0.50 (cached $0.01). GPT-5.6 Sol **changed** from promotional $4 / $20 (cached $0.40) to list $5 / $30 (cached $0.50). GPT-6 Astra, GPT-5.6 Terra and GPT-5.6 Luna: no change, re-verified. GPT-6.x cache writes are now billed and are documented in notes.
+- **Anthropic** · Added Claude Fable 5.2 $8 / $40 (cache read $0.20), Opus 5.6 $4 / $20 (cache read $0.20), Sonnet 5.6 $2 / $10 (cache read $0.10) and Haiku 5.5 $0.10 / $0.50 up to 100K-token prompts (cache read $0.01). Fable 5.1 and Opus 5: no change, re-verified. Sonnet 5 and Haiku 4.5 were not re-verified this cycle.
+- **Google** · Added Gemini Helium $1.50 / $7.50 (cached $0.075) and Gemini 4 Carbon $4 / $20 (cached $0.20). Gemini 3.8 Flash: no change until 31/12/2026; the $1.50 / $7.50 standard rate from 01/01/2027 is documented in notes. Recorded the Gemini 4 cache-write charge of 1.25x input from 12/01/2027.
+- **Presets** · Calculator presets now use GPT-6.3 Astra + GPT-6 Luna, Opus 5.6 + Haiku 5.5, Carbon + Helium, and Opus 5.6 + GPT-6 Luna.
+- **Not added** · Qwen4, Mistral 5, Amazon Ergo and other December open-weight releases: third-party trackers disagree on hosted rates and no official page was verified.
+
 ## 2026-11-14 · v2026.11 — Specialist decisions and Gemini 4
 
 - Added Jev 1.14 from TypeSafe's official model reference: $0.042/M input, no output charge, 64K request and 32K per-question default limits.

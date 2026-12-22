@@ -1,5 +1,7 @@
 # Gemini 4: Hydrogen and Argon routing
 
+> **Update 22/12/2026:** Gemini Helium succeeded Hydrogen on 18/12/2026 at the same rates, Argon requests are reported to route to Gemini 4 Carbon, and Gemini 4 cache writes cost 1.25x input from 12/01/2027. See the [December 2026 model refresh](/read/library/models/december-2026-model-refresh.md).
+
 Official model and pricing pages checked 14/11/2026; recurring-rate review updated 12/12/2026. Prices below are USD per million tokens; subscription credits are not equivalent to API token rates.
 
 ## Portfolio economics

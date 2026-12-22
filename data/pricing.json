@@ -1,13 +1,13 @@
 {
   "$schema": "./pricing.schema.json",
   "meta": {
-    "version": "2026.11",
-    "reviewed_date": "2026-11-14",
+    "version": "2026.12",
+    "reviewed_date": "2026-12-22",
     "sla": "Reviewed monthly. Provider pricing changes reflected within 7 days. Every figure carries a verification date and a source link.",
     "unit": "USD per 1,000,000 tokens",
     "upstream_feed": "https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json",
     "changelog": "./pricing-changelog.md",
-    "coverage": "November additions verified against official sources; older rows retain their original verification dates. Standard USD API rates exclude tools, regional premiums, subscriptions, and self-hosted infrastructure."
+    "coverage": "December additions and every re-dated row verified against official provider pages on 22/12/2026; other rows retain their original verification dates. Standard USD API rates exclude tools, regional premiums, long-context tiers, subscriptions, and self-hosted infrastructure."
   },
   "providers": {
     "openai": {
@@ -15,8 +15,64 @@
       "pricing_url": "https://developers.openai.com/api/docs/pricing",
       "batch_discount_percent": 50,
       "batch_sla_hours": 24,
-      "prompt_caching_notes": "Automatic prefix caching; model-specific cached-input rates shown below.",
+      "prompt_caching_notes": "Automatic prefix caching with model-specific cached-input rates. GPT-6.x also bills cache writes (30-minute and 12-hour retention); include them in break-even maths.",
       "models": {
+        "gpt-6-3-astra": {
+          "display_name": "GPT-6.3 Astra",
+          "input_per_mtok": 8,
+          "output_per_mtok": 40,
+          "context_tokens": 1050000,
+          "tier": "frontier",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+          "verified_date": "2026-12-22",
+          "notes": "Flagship from 11/12/2026 at GPT-6.2 Astra rates. Above 272K input the whole request reprices to $16/$60 ($0.80 cached). Cache writes are billed: $10 for 30 minutes, $20 for 12 hours. Batch is half; Fast mode is double.",
+          "cached_input_per_mtok": 0.4
+        },
+        "gpt-6-2-sol": {
+          "display_name": "GPT-6.2 Sol",
+          "input_per_mtok": 2,
+          "output_per_mtok": 10,
+          "context_tokens": 1050000,
+          "tier": "mid",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Balanced professional tier. Above 272K input: $4/$15 ($0.20 cached). Cache writes $2.50 (30 minutes) or $5 (12 hours).",
+          "cached_input_per_mtok": 0.1
+        },
+        "gpt-6-1-terra": {
+          "display_name": "GPT-6.1 Terra",
+          "input_per_mtok": 1,
+          "output_per_mtok": 5,
+          "context_tokens": 1050000,
+          "tier": "mid",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Everyday generation tier. Above 272K input: $2/$7.50 ($0.10 cached). Cache writes $1.25 (30 minutes) or $2.50 (12 hours).",
+          "cached_input_per_mtok": 0.05
+        },
+        "gpt-6-luna": {
+          "display_name": "GPT-6 Luna",
+          "input_per_mtok": 0.1,
+          "output_per_mtok": 0.5,
+          "context_tokens": 1050000,
+          "tier": "cheap",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "High-volume utility, extraction and routing tier. Above 272K input: $0.20/$0.75 ($0.02 cached).",
+          "cached_input_per_mtok": 0.01
+        },
         "gpt-6-astra": {
           "display_name": "GPT-6 Astra",
           "input_per_mtok": 10,
@@ -27,23 +83,23 @@
           "deployment": "Hosted API",
           "license": "Proprietary",
           "verified_url": "https://developers.openai.com/api/docs/pricing",
-          "verified_date": "2026-09-27",
-          "notes": "Frontier reasoning and agent model. Inputs above 272K carry long-context premiums; validate current tier rules.",
+          "verified_date": "2026-12-22",
+          "notes": "Previous flagship, still listed at its launch rates. GPT-6.3 Astra is 20% cheaper on input and output and 60% cheaper on cached input; migrate after evaluation. Long-context premiums apply above 272K input.",
           "cached_input_per_mtok": 1
         },
         "gpt-5-6-sol": {
           "display_name": "GPT-5.6 Sol",
-          "input_per_mtok": 4,
-          "output_per_mtok": 20,
+          "input_per_mtok": 5,
+          "output_per_mtok": 30,
           "context_tokens": 1050000,
           "tier": "frontier",
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
-          "verified_date": "2026-09-27",
-          "notes": "Complex professional work; promotional pricing may expire. Inputs above 272K carry premiums.",
-          "cached_input_per_mtok": 0.4
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Promotional $4/$20 pricing has ended; the list rate is $5/$30 ($0.50 cached). GPT-6.2 Sol is cheaper at $2/$10. Inputs above 272K carry premiums.",
+          "cached_input_per_mtok": 0.5
         },
         "gpt-5-6-terra": {
           "display_name": "GPT-5.6 Terra",
@@ -54,9 +110,9 @@
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://openai.com/index/advancing-the-price-performance-frontier-with-gpt-5-6/",
-          "verified_date": "2026-09-27",
-          "notes": "Balanced generation and analysis; verify serving-tier premiums.",
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Unchanged at $2/$12. GPT-6.1 Terra lists at $1/$5; re-evaluate before renewing budgets.",
           "cached_input_per_mtok": 0.2
         },
         "gpt-5-6-luna": {
@@ -68,9 +124,9 @@
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://openai.com/index/advancing-the-price-performance-frontier-with-gpt-5-6/",
-          "verified_date": "2026-09-27",
-          "notes": "High-volume utility, extraction, and routing tier.",
+          "verified_url": "https://developers.openai.com/api/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Unchanged at $0.20/$1.20. GPT-6 Luna lists at $0.10/$0.50.",
           "cached_input_per_mtok": 0.02
         },
         "gpt-oss-120b": {
@@ -103,11 +159,75 @@
     },
     "anthropic": {
       "label": "Anthropic",
-      "pricing_url": "https://docs.anthropic.com/en/docs/about-claude/pricing",
+      "pricing_url": "https://platform.claude.com/docs/en/about-claude/pricing",
       "batch_discount_percent": 50,
       "batch_sla_hours": 24,
       "prompt_caching_notes": "Explicit cache control; cache writes and reads are billed separately.",
       "models": {
+        "claude-fable-5-2": {
+          "display_name": "Claude Fable 5.2",
+          "input_per_mtok": 8,
+          "output_per_mtok": 40,
+          "context_tokens": 1000000,
+          "tier": "frontier",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Released 09/11/2026 at 20% below Fable 5.1. Anthropic advises starting with the latest Opus and escalating to Fable only when evaluations require it. Adaptive thinking is always on and billed as output.",
+          "cached_input_per_mtok": 0.2,
+          "cache_write_5min_per_mtok": 10,
+          "cache_write_1hr_per_mtok": 16
+        },
+        "claude-opus-5-6": {
+          "display_name": "Claude Opus 5.6",
+          "input_per_mtok": 4,
+          "output_per_mtok": 20,
+          "context_tokens": 1000000,
+          "tier": "frontier",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+          "verified_date": "2026-12-22",
+          "notes": "Released 21/12/2026 at Opus 5.5 rates; the recommended starting model for most workloads. Requires 30-day data retention unless the organisation is eligible for zero data retention. Structured outputs no longer guarantee a schema match.",
+          "cached_input_per_mtok": 0.2,
+          "cache_write_5min_per_mtok": 5,
+          "cache_write_1hr_per_mtok": 8
+        },
+        "claude-sonnet-5-6": {
+          "display_name": "Claude Sonnet 5.6",
+          "input_per_mtok": 2,
+          "output_per_mtok": 10,
+          "context_tokens": 1000000,
+          "tier": "mid",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+          "verified_date": "2026-12-22",
+          "notes": "Released 21/12/2026 at Sonnet 5.5 rates. Thinking is always on and can no longer be switched off between tool calls, so budget output tokens with the effort setting.",
+          "cached_input_per_mtok": 0.1,
+          "cache_write_5min_per_mtok": 2.5,
+          "cache_write_1hr_per_mtok": 4
+        },
+        "claude-haiku-5-5": {
+          "display_name": "Claude Haiku 5.5",
+          "input_per_mtok": 0.1,
+          "output_per_mtok": 0.5,
+          "context_tokens": 1000000,
+          "tier": "cheap",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Rates apply to prompts up to 100,000 tokens. Above that the whole prompt reprices to $0.50/$2.50 ($0.05 cache reads). Classification, extraction and routing tier.",
+          "cached_input_per_mtok": 0.01,
+          "cache_write_5min_per_mtok": 0.125,
+          "cache_write_1hr_per_mtok": 0.2
+        },
         "claude-fable-5-1": {
           "display_name": "Claude Fable 5.1",
           "input_per_mtok": 10,
@@ -117,9 +237,9 @@
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://docs.anthropic.com/en/docs/about-claude/pricing",
-          "verified_date": "2026-09-27",
-          "notes": "Premium agentic coding and knowledge work; strong repeated-context cache economics.",
+          "verified_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Superseded by Fable 5.2 ($8/$40) on 09/11/2026 but still listed at $10/$50. Retained for invoice reconciliation and existing deployments.",
           "cached_input_per_mtok": 0.25,
           "cache_write_5min_per_mtok": 12.5,
           "cache_write_1hr_per_mtok": 20
@@ -133,9 +253,9 @@
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://www.anthropic.com/news/claude-opus-5",
-          "verified_date": "2026-09-27",
-          "notes": "High-value coding and agentic work at a lower rate than Fable.",
+          "verified_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Still listed at $5/$25. Opus 5.6 is cheaper at $4/$20 with $0.20 cache reads; re-evaluate before renewing budgets.",
           "cached_input_per_mtok": 0.5,
           "cache_write_5min_per_mtok": 6.25,
           "cache_write_1hr_per_mtok": 10
@@ -179,8 +299,36 @@
       "pricing_url": "https://ai.google.dev/gemini-api/docs/pricing",
       "batch_discount_percent": 50,
       "batch_sla_hours": 24,
-      "prompt_caching_notes": "Model-specific context caching and batch rates apply; verify region and long-context tiers.",
+      "prompt_caching_notes": "Cache reads are discounted 95%. From 12/01/2027 cache writes on Gemini 4 models cost 1.25x base input with a default five-minute minimum retention; verify region and tier.",
       "models": {
+        "gemini-helium": {
+          "display_name": "Gemini Helium",
+          "input_per_mtok": 1.5,
+          "output_per_mtok": 7.5,
+          "context_tokens": 1048576,
+          "tier": "mid",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://aistudio.google.com/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Released 18/12/2026 as the successor to Gemini 4 Hydrogen at identical rates; Batch is half. Five thinking levels (default high); thinking is billed as output. Google reports over 40% fewer output tokens than Hydrogen, a vendor claim to verify on your own tasks.",
+          "cached_input_per_mtok": 0.075
+        },
+        "gemini-4-carbon": {
+          "display_name": "Gemini 4 Carbon",
+          "input_per_mtok": 4,
+          "output_per_mtok": 20,
+          "context_tokens": 1048576,
+          "tier": "frontier",
+          "access_model": "proprietary",
+          "deployment": "Hosted API",
+          "license": "Proprietary",
+          "verified_url": "https://aistudio.google.com/docs/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Standard rates since 01/12/2026, when the $2/$10 introductory price ended. Not available on the free tier. From 12/01/2027 cache writes on Gemini 4 models cost 1.25x base input.",
+          "cached_input_per_mtok": 0.2
+        },
         "gemini-3-1-pro": {
           "display_name": "Gemini 3.1 Pro",
           "input_per_mtok": 2,
@@ -206,9 +354,9 @@
           "access_model": "proprietary",
           "deployment": "Hosted API",
           "license": "Proprietary",
-          "verified_url": "https://ai.google.dev/gemini-api/docs/pricing",
-          "verified_date": "2026-09-27",
-          "notes": "Introductory pricing through 31/12/2026; published rates double on 01/01/2027.",
+          "verified_url": "https://cloud.google.com/model-garden/pricing",
+          "verified_date": "2026-12-22",
+          "notes": "Introductory pricing ends 31/12/2026. From 01/01/2027 the standard rate is $1.50/$7.50, the same as Gemini Helium; budget 2027 at the standard rate.",
           "cached_input_per_mtok": 0.075
         },
         "gemini-3-1-flash-lite": {
@@ -236,7 +384,7 @@
           "license": "Proprietary",
           "verified_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen",
           "verified_date": "2026-11-14",
-          "notes": "Unified input/output context. Thinking is billed as output. Implicit caching only; Batch/Flex $0.75/$3.75. Search grounding is billed separately.",
+          "notes": "Succeeded by Gemini Helium on 18/12/2026 at the same rates. Unified input/output context. Thinking is billed as output. Implicit caching only; Batch/Flex $0.75/$3.75. Search grounding is billed separately.",
           "cached_input_per_mtok": 0.075
         },
         "gemini-4-argon": {
@@ -250,7 +398,7 @@
           "license": "Proprietary",
           "verified_url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon",
           "verified_date": "2026-11-14",
-          "notes": "Conservative standard rates effective 01/12/2026. Through 30/11/2026 introductory input/output is $2/$10 and cached input $0.10. Calculator uses post-promotion rates to avoid understated recurring budgets. Unified context; thinking and grounding costs apply.",
+          "notes": "Conservative standard rates effective 01/12/2026. Through 30/11/2026 introductory input/output is $2/$10 and cached input $0.10. Calculator uses post-promotion rates to avoid understated recurring budgets. Unified context; thinking and grounding costs apply. The December API change log reports gemini-4-argon requests routing to Gemini 4 Carbon from 15/12/2026 at the same rates.",
           "cached_input_per_mtok": 0.2
         }
       }
@@ -397,24 +545,24 @@
   },
   "presets": {
     "openai": {
-      "label": "OpenAI (Astra + Luna)",
-      "premium_model": "openai/gpt-6-astra",
-      "cheap_model": "openai/gpt-5-6-luna"
+      "label": "OpenAI (GPT-6.3 Astra + GPT-6 Luna)",
+      "premium_model": "openai/gpt-6-3-astra",
+      "cheap_model": "openai/gpt-6-luna"
     },
     "anthropic": {
-      "label": "Anthropic (Fable 5.1 + Haiku 4.5)",
-      "premium_model": "anthropic/claude-fable-5-1",
-      "cheap_model": "anthropic/claude-haiku-4-5"
+      "label": "Anthropic (Opus 5.6 + Haiku 5.5)",
+      "premium_model": "anthropic/claude-opus-5-6",
+      "cheap_model": "anthropic/claude-haiku-5-5"
     },
     "google": {
-      "label": "Google (Argon recurring + Hydrogen)",
-      "premium_model": "google/gemini-4-argon",
-      "cheap_model": "google/gemini-4-hydrogen"
+      "label": "Google (Carbon + Helium)",
+      "premium_model": "google/gemini-4-carbon",
+      "cheap_model": "google/gemini-helium"
     },
     "mixed": {
-      "label": "Cross-provider (Astra + Gemini Flash-Lite)",
-      "premium_model": "openai/gpt-6-astra",
-      "cheap_model": "google/gemini-3-1-flash-lite"
+      "label": "Cross-provider (Opus 5.6 + GPT-6 Luna)",
+      "premium_model": "anthropic/claude-opus-5-6",
+      "cheap_model": "openai/gpt-6-luna"
     }
   }
 }
