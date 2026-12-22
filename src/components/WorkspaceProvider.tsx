@@ -131,7 +131,7 @@ export function WorkspaceSettingsButton() {
       const counts = await exportFullBackupFile(profile);
       setImportStatus({
         kind: "ok",
-        text: `Exported full backup (Workspace + ${counts.collectionsCount} reading list${counts.collectionsCount === 1 ? "" : "s"} + ${counts.snapshotsCount} snapshot${counts.snapshotsCount === 1 ? "" : "s"}).`,
+        text: `Exported full backup (Workspace + ${counts.collectionsCount} list${counts.collectionsCount === 1 ? "" : "s"} + ${counts.snapshotsCount} snapshot${counts.snapshotsCount === 1 ? "" : "s"} + ${counts.runsCount} tracker run${counts.runsCount === 1 ? "" : "s"}).`,
       });
     } catch {
       setImportStatus({ kind: "error", text: "Unable to create full backup JSON." });
@@ -153,7 +153,7 @@ export function WorkspaceSettingsButton() {
       const restored = await restoreFullBackup(parsed.payload);
       setImportStatus({
         kind: "ok",
-        text: `Restored "${parsed.payload.workspace.orgName}" (${parsed.payload.workspace.adoptedPatternIds.length} patterns, ${restored.collectionsMerged} list updates, ${restored.snapshotsRestored} snapshots).`,
+        text: `Restored "${parsed.payload.workspace.orgName}" (${parsed.payload.workspace.adoptedPatternIds.length} patterns, ${restored.collectionsMerged} list updates, ${restored.snapshotsRestored} snapshots, ${restored.runsRestored} tracker runs).`,
       });
     } catch {
       setImportStatus({ kind: "error", text: "Unable to read the selected JSON file." });
@@ -307,7 +307,7 @@ export function WorkspaceSettingsButton() {
                 <div className="font-semibold text-foreground">Unified Local Backup (JSON)</div>
                 <div className="text-muted-foreground">
                   Exports &amp; restores Workspace, maturity scores, patterns, drills, reading
-                  lists, and saved snapshots.
+                  lists, saved snapshots, and Token Tracker runs.
                 </div>
               </div>
               <div className="flex items-center gap-2">

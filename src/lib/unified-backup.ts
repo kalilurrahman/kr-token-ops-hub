@@ -4,8 +4,10 @@ import {
   parseReadingListsBackup,
   serializeReadingListsBackup,
 } from "@/lib/reading-lists";
+import { listTokenRuns, saveTokenRun } from "@/lib/token-tracker-storage";
 import { parseStoredWorkspace, type WorkspaceProfile } from "@/lib/workspace-context";
 import type { ReadingCollection } from "@/types/reading-list.types";
+import type { TokenRun } from "@/types/token-tracker.types";
 
 export interface SavedScenarioSnapshot {
   id: string;
@@ -21,6 +23,7 @@ export interface UnifiedBackupPayload {
   workspace: WorkspaceProfile;
   readingCollections: ReadingCollection[];
   scenarioSnapshots: SavedScenarioSnapshot[];
+  tokenRuns: TokenRun[];
 }
 
 const SCENARIO_DB = "tokenops-calculator-scenarios";
@@ -80,6 +83,7 @@ export function serializeUnifiedBackup(
   workspace: WorkspaceProfile,
   readingCollections: readonly ReadingCollection[],
   scenarioSnapshots: readonly SavedScenarioSnapshot[],
+  tokenRuns: readonly TokenRun[] = [],
 ): string {
   const payload: UnifiedBackupPayload = {
     schema: "tokenops-full-backup/v1",
@@ -87,6 +91,7 @@ export function serializeUnifiedBackup(
     workspace,
     readingCollections: [...readingCollections],
     scenarioSnapshots: [...scenarioSnapshots],
+    tokenRuns: [...tokenRuns],
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -117,6 +122,61 @@ function sanitizeSnapshots(raw: unknown): SavedScenarioSnapshot[] {
     }));
 }
 
+function sanitizeUsage(raw: unknown): TokenRun["actual"] {
+  if (!raw || typeof raw !== "object") return { input: 0, cachedInput: 0, output: 0 };
+  const u = raw as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+  return {
+    input: num(u.input),
+    cachedInput: num(u.cachedInput),
+    output: num(u.output),
+  };
+}
+
+function sanitizeTokenRuns(raw: unknown): TokenRun[] {
+  if (!Array.isArray(raw)) return [];
+  const now = new Date().toISOString();
+  return raw
+    .filter((entry): entry is Record<string, unknown> => {
+      return (
+        Boolean(entry) &&
+        typeof entry === "object" &&
+        typeof (entry as Record<string, unknown>).id === "string" &&
+        typeof (entry as Record<string, unknown>).name === "string"
+      );
+    })
+    .map((entry) => {
+      const baselineMode =
+        entry.baselineMode === "previous-run" ||
+        entry.baselineMode === "workload" ||
+        entry.baselineMode === "per-run"
+          ? entry.baselineMode
+          : "per-run";
+      const source = entry.source === "trace-adviser" ? "trace-adviser" : "manual";
+      const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0);
+      return {
+        id: String(entry.id).slice(0, 120),
+        name: String(entry.name).slice(0, 160),
+        workload: typeof entry.workload === "string" ? entry.workload.slice(0, 120) : "",
+        runDate: typeof entry.runDate === "string" ? entry.runDate.slice(0, 20) : now.slice(0, 10),
+        model: typeof entry.model === "string" ? entry.model.slice(0, 120) : "",
+        actual: sanitizeUsage(entry.actual),
+        baseline: sanitizeUsage(entry.baseline),
+        actualCostUsd: num(entry.actualCostUsd),
+        baselineCostUsd: num(entry.baselineCostUsd),
+        baselineMode,
+        ...(typeof entry.baselineReference === "string"
+          ? { baselineReference: entry.baselineReference.slice(0, 120) }
+          : {}),
+        controls: typeof entry.controls === "string" ? entry.controls.slice(0, 500) : "",
+        findings: typeof entry.findings === "string" ? entry.findings.slice(0, 2000) : "",
+        source,
+        createdAt: typeof entry.createdAt === "string" ? entry.createdAt : now,
+        updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : now,
+      };
+    });
+}
+
 export function parseUnifiedBackup(
   raw: string,
 ): { ok: true; payload: UnifiedBackupPayload } | { ok: false; error: string } {
@@ -143,6 +203,7 @@ export function parseUnifiedBackup(
           workspace: parseStoredWorkspace(JSON.stringify(parsed.workspace)),
           readingCollections: listsCheck.ok ? listsCheck.collections : [],
           scenarioSnapshots: sanitizeSnapshots(parsed.scenarioSnapshots),
+          tokenRuns: sanitizeTokenRuns(parsed.tokenRuns),
         },
       };
     }
@@ -162,6 +223,7 @@ export function parseUnifiedBackup(
           workspace: parseStoredWorkspace(JSON.stringify(fallbackWorkspace)),
           readingCollections: [],
           scenarioSnapshots: [],
+          tokenRuns: [],
         },
       };
     }
@@ -177,12 +239,14 @@ export function parseUnifiedBackup(
 export async function exportFullBackupFile(workspace: WorkspaceProfile): Promise<{
   collectionsCount: number;
   snapshotsCount: number;
+  runsCount: number;
 }> {
-  const [collections, snapshots] = await Promise.all([
+  const [collections, snapshots, runs] = await Promise.all([
     getReadingCollections().catch(() => []),
     getScenarioSnapshots().catch(() => []),
+    listTokenRuns().catch(() => []),
   ]);
-  const json = serializeUnifiedBackup(workspace, collections, snapshots);
+  const json = serializeUnifiedBackup(workspace, collections, snapshots, runs);
   const blob = new Blob([json], { type: "application/json;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -190,20 +254,39 @@ export async function exportFullBackupFile(workspace: WorkspaceProfile): Promise
   link.download = `tokenops-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   URL.revokeObjectURL(url);
-  return { collectionsCount: collections.length, snapshotsCount: snapshots.length };
+  return {
+    collectionsCount: collections.length,
+    snapshotsCount: snapshots.length,
+    runsCount: runs.length,
+  };
 }
 
 export async function restoreFullBackup(payload: UnifiedBackupPayload): Promise<{
   collectionsMerged: number;
   snapshotsRestored: number;
+  runsRestored: number;
 }> {
-  const [collectionsMerged, snapshotsRestored] = await Promise.all([
+  const restoreRuns = async () => {
+    if (typeof indexedDB === "undefined" || payload.tokenRuns.length === 0) return 0;
+    let count = 0;
+    for (const run of payload.tokenRuns) {
+      try {
+        await saveTokenRun(run);
+        count += 1;
+      } catch {
+        // Ignore individual invalid/blocked run writes
+      }
+    }
+    return count;
+  };
+  const [collectionsMerged, snapshotsRestored, runsRestored] = await Promise.all([
     payload.readingCollections.length > 0
       ? importReadingCollections(payload.readingCollections).catch(() => 0)
       : Promise.resolve(0),
     payload.scenarioSnapshots.length > 0
       ? importScenarioSnapshots(payload.scenarioSnapshots).catch(() => 0)
       : Promise.resolve(0),
+    restoreRuns(),
   ]);
-  return { collectionsMerged, snapshotsRestored };
+  return { collectionsMerged, snapshotsRestored, runsRestored };
 }

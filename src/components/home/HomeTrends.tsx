@@ -6,10 +6,8 @@ export function HomeTrends() {
     <section className="mx-auto w-full max-w-[1200px] px-4">
       <div className="flex items-center justify-between gap-4 mb-4">
         <div>
-          <p className="eyebrow" style={{ marginBottom: 4 }}>
-            What's new
-          </p>
-          <h2 style={{ margin: 0 }}>2026 TokenOps trends</h2>
+          <p className="eyebrow mb-1">What's new</p>
+          <h2 className="m-0">2026 TokenOps trends</h2>
         </div>
         <Link to="/library" className="secondary-action">
           Browse all →

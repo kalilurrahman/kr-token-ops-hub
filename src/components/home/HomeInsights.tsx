@@ -9,10 +9,8 @@ export function HomeInsights() {
       <section className="exec-summary">
         <div>
           <p className="eyebrow">Executive summary</p>
-          <h2 style={{ marginBottom: 6 }}>
-            TokenOps: operational intelligence for LLM token spend
-          </h2>
-          <p style={{ color: "var(--muted)", margin: 0 }}>
+          <h2 className="mb-1.5">TokenOps: operational intelligence for LLM token spend</h2>
+          <p className="m-0 text-muted-foreground">
             Every LLM API call has a measurable cost. TokenOps makes that cost visible, predictable,
             and optimisable — applying FinOps-style discipline to four domains: visibility,
             allocation, optimisation, and governance.
@@ -51,7 +49,7 @@ export function HomeInsights() {
           </tbody>
         </table>
         <div>
-          <h3 style={{ marginBottom: 8 }}>Typical savings profile</h3>
+          <h3 className="mb-2">Typical savings profile</h3>
           <table tabIndex={0}>
             <thead>
               <tr>
@@ -131,11 +129,9 @@ export function HomeInsights() {
 
       <section className="starter-kit-banner">
         <div>
-          <p className="eyebrow" style={{ marginBottom: 8 }}>
-            Content library
-          </p>
-          <h3 style={{ fontSize: "1.6rem", marginBottom: 10 }}>
-            <LibraryIcon size={22} style={{ verticalAlign: "middle", marginRight: 10 }} />
+          <p className="eyebrow mb-2">Content library</p>
+          <h3 className="mb-2.5 text-[1.6rem]">
+            <LibraryIcon className="mr-2.5 inline-block align-middle" size={22} />
             {libCount} long-form artifacts, ready to use
           </h3>
           <p>
@@ -151,7 +147,7 @@ export function HomeInsights() {
             ))}
           </div>
         </div>
-        <Link className="download-btn" to="/library" style={{ textDecoration: "none" }}>
+        <Link className="download-btn no-underline" to="/library">
           Browse library <ArrowRight size={16} />
         </Link>
       </section>
@@ -161,7 +157,7 @@ export function HomeInsights() {
           <article className="tile" key={label}>
             <Icon size={22} />
             <h3>
-              {label} <span style={{ color: "var(--gold)", fontSize: "0.9rem" }}>· {count}</span>
+              {label} <span className="text-sm text-money-text">· {count}</span>
             </h3>
             <p>{desc}</p>
           </article>

@@ -35,6 +35,25 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
         results: [["Monthly spend", "$42,000"]],
       },
     ],
+    [
+      {
+        id: "run-1",
+        name: "Support triage v1",
+        workload: "Support",
+        runDate: "2026-12-20",
+        model: "Claude Sonnet 4.6",
+        actual: { input: 10000, cachedInput: 6000, output: 1200 },
+        baseline: { input: 10000, cachedInput: 0, output: 1800 },
+        actualCostUsd: 0.04,
+        baselineCostUsd: 0.07,
+        baselineMode: "per-run",
+        controls: "Prompt caching",
+        findings: "Stable prefix cut input bill.",
+        source: "manual",
+        createdAt: "2026-12-20T00:00:00.000Z",
+        updatedAt: "2026-12-20T00:00:00.000Z",
+      },
+    ],
   );
 
   const parsed = parseUnifiedBackup(json);
@@ -46,6 +65,8 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
     ]);
     assert.equal(parsed.payload.readingCollections.length, 1);
     assert.equal(parsed.payload.scenarioSnapshots.length, 1);
+    assert.equal(parsed.payload.tokenRuns.length, 1);
+    assert.equal(parsed.payload.tokenRuns[0].id, "run-1");
   }
 
   const bad = parseUnifiedBackup("{broken");

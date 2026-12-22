@@ -6,6 +6,7 @@ import { TokenRunForm } from "@/components/tracker/TokenRunForm";
 import { TrackerDashboard } from "@/components/tracker/TrackerDashboard";
 import { TokenRunHistory } from "@/components/tracker/TokenRunHistory";
 import { UsageImportPanel } from "@/components/tracker/UsageImportPanel";
+import { FocusChargebackPanel } from "@/components/tracker/FocusChargebackPanel";
 import { createEmptyTokenRun, tokenRunsToCsv } from "@/lib/token-tracker";
 import {
   deleteTokenRun,
@@ -249,6 +250,8 @@ function TokenTrackerPage() {
           />
         </>
       )}
+
+      <FocusChargebackPanel runs={filteredRuns} />
     </section>
   );
 }

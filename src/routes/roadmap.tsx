@@ -178,8 +178,8 @@ function RoadmapPage() {
       <section className="exec-summary">
         <div>
           <p className="eyebrow">Phased plan</p>
-          <h2 style={{ marginBottom: 6 }}>Six phases from charter to continuous improvement</h2>
-          <p style={{ color: "var(--muted)", margin: 0 }}>
+          <h2 className="mb-1.5">Six phases from charter to continuous improvement</h2>
+          <p className="m-0 text-muted-foreground">
             Each phase has a clear goal and a concrete output. Run them in order — skipping ahead to
             optimization without ownership and measurement is the most common reason TokenOps
             programs stall.
@@ -245,8 +245,8 @@ function RoadmapPage() {
       <section className="exec-summary">
         <div>
           <p className="eyebrow">What to avoid</p>
-          <h2 style={{ marginBottom: 6 }}>Common anti-patterns</h2>
-          <p style={{ color: "var(--muted)", margin: 0 }}>
+          <h2 className="mb-1.5">Common anti-patterns</h2>
+          <p className="m-0 text-muted-foreground">
             Most failed TokenOps rollouts share the same handful of mistakes. Watch for these early.
           </p>
         </div>

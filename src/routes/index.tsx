@@ -6,6 +6,7 @@ import { HomeDiscovery } from "@/components/home/HomeDiscovery";
 import { HomeInsights } from "@/components/home/HomeInsights";
 import { HomeTrends } from "@/components/home/HomeTrends";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
+import { TokenOpsProgressStrip } from "@/components/home/TokenOpsProgressStrip";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -44,6 +45,7 @@ function Index() {
         }
       />
       <IndustryBlueprintBar />
+      <TokenOpsProgressStrip />
       <HomeDiscovery />
       <HomeInsights />
       <HomeTrends />

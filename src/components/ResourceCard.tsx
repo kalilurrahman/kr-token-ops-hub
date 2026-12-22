@@ -26,7 +26,7 @@ export function ResourceCard({ item }: { item: ResourceItem }) {
         </div>
       </div>
       <div className="resource-card-footer">
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <div className="flex items-center gap-2">
           <span className={`badge ${badgeClass}`}>{item.format}</span>
           <span className="category-tag">{item.category}</span>
         </div>
@@ -50,7 +50,7 @@ export function ResourceCard({ item }: { item: ResourceItem }) {
           </a>
         )}
         {item.file === null && (
-          <Link className="download-btn" to="/guide" style={{ textDecoration: "none" }}>
+          <Link className="download-btn no-underline" to="/guide">
             <BookOpen size={15} /> Read in Guide
           </Link>
         )}

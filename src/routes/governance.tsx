@@ -17,6 +17,7 @@ import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
+import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
   DEFAULT_BOARD_BRIEF_INPUT,
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/governance")({
   }),
 });
 
-type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr";
+type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr" | "rfq";
 
 const ARTIFACT_FORMATS: readonly { id: PolicyArtifactFormat; label: string }[] = [
   { id: "litellm", label: "LiteLLM Proxy YAML" },
@@ -159,6 +160,15 @@ function GovernanceHubPage() {
         >
           Executive QBR Deck
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "rfq"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "rfq" ? "active" : ""}`}
+          onClick={() => setActiveTab("rfq")}
+        >
+          Vendor RFQ Scorecard
+        </button>
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
@@ -166,6 +176,7 @@ function GovernanceHubPage() {
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
       {activeTab === "qbr" && <ExecutiveQbrDeck />}
+      {activeTab === "rfq" && <VendorRfqPanel />}
     </section>
   );
 }

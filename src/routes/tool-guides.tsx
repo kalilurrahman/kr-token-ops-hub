@@ -4,6 +4,7 @@ import { Check, X, Lightbulb } from "lucide-react";
 import { toolGuides } from "../data/tokenopsContent";
 import { hostedModelOptions, pricingReviewedDate } from "@/tokenops/data";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { CacheTtlBreakEvenCard } from "@/components/calculator/CacheTtlBreakEvenCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/tool-guides")({
@@ -251,6 +252,8 @@ function ToolGuidesPage() {
         input/output rates (24h SLA). Confirm negotiated enterprise terms and cache TTLs against
         each provider&apos;s current billing docs before budgeting.
       </p>
+
+      <CacheTtlBreakEvenCard />
     </div>
   );
 }
