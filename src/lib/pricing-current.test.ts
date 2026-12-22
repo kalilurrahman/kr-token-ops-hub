@@ -66,9 +66,12 @@ test("open-weight models keep null universal token prices while providing indica
   }
 });
 
-test("embeddings_and_rerankers and grounding_and_tools catalogs are populated", () => {
+test("embeddings_and_rerankers, grounding_and_tools, and multimodal_rates catalogs are populated", () => {
   assert.ok(pricing.embeddings_and_rerankers.length >= 5);
   assert.ok(pricing.grounding_and_tools.length >= 5);
+  assert.ok(pricing.multimodal_rates.length >= 8);
   assert.ok(pricing.embeddings_and_rerankers.some((entry) => entry.category === "reranker"));
   assert.ok(pricing.grounding_and_tools.some((tool) => tool.id === "google/search-grounding"));
+  assert.ok(pricing.multimodal_rates.some((m) => m.modality === "voice-realtime"));
+  assert.ok(pricing.multimodal_rates.some((m) => m.modality === "vision-pdf"));
 });

@@ -30,6 +30,21 @@ export interface GroundingToolEntry {
   notes: string;
 }
 
+export type MultimodalModality = "voice-realtime" | "speech-pipeline" | "vision-pdf" | "media-gen";
+
+export interface MultimodalRateEntry {
+  id: string;
+  provider: string;
+  name: string;
+  modality: MultimodalModality;
+  primaryRateUsd: number;
+  secondaryRateUsd: number;
+  unit: string;
+  costDriver: string;
+  verifiedDate: string;
+  notes: string;
+}
+
 export interface ModelCatalogueEntry {
   id: string;
   provider: string;

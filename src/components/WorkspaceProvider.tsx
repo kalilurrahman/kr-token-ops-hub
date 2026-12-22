@@ -4,10 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type ChangeEvent,
   type ReactNode,
 } from "react";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Download, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
 import {
   CURRENCY_CONFIGS,
   DEFAULT_WORKSPACE_PROFILE,
@@ -16,6 +18,8 @@ import {
   formatTokenRate,
   formatWorkspaceMoney,
   parseStoredWorkspace,
+  parseWorkspaceBackup,
+  serializeWorkspaceBackup,
   type FormatMoneyOptions,
   type WorkspaceCurrency,
   type WorkspaceProfile,
@@ -116,8 +120,50 @@ export function useWorkspace(): WorkspaceContextValue {
 export function WorkspaceSettingsButton() {
   const { profile, updateProfile, resetProfile } = useWorkspace();
   const [open, setOpen] = useState(false);
+  const [importStatus, setImportStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(
+    null,
+  );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const hasOverride = profile.currency !== "USD" || profile.enterpriseDiscountPct > 0;
+
+  const handleExportJson = () => {
+    const json = serializeWorkspaceBackup(profile);
+    const slug =
+      profile.orgName
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/^-|-$/g, "") || "workspace";
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tokenops-atlas-${slug}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setImportStatus({ kind: "ok", text: `Exported tokenops-atlas-${slug}.json` });
+  };
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseWorkspaceBackup(text);
+      if (!parsed.ok) {
+        setImportStatus({ kind: "error", text: parsed.error });
+        return;
+      }
+      updateProfile(parsed.profile);
+      setImportStatus({
+        kind: "ok",
+        text: `Imported workspace "${parsed.profile.orgName}" (${parsed.profile.adoptedPatternIds.length} patterns, maturity scores synced).`,
+      });
+    } catch {
+      setImportStatus({ kind: "error", text: "Unable to read the selected JSON file." });
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -260,10 +306,62 @@ export function WorkspaceSettingsButton() {
             <span>Enforce Zero Data Retention (ZDR) across wizards, policies, and briefs</span>
           </label>
 
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <div className="font-semibold text-foreground">
+                  Portable JSON Backup &amp; Team Share
+                </div>
+                <div className="text-muted-foreground">
+                  Includes currency, discount, spend, 5-pillar maturity scores, and 15-pattern
+                  progress.
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="secondary-action whitespace-nowrap text-xs"
+                >
+                  <Download size={13} aria-hidden="true" />
+                  <span>Export JSON</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="secondary-action whitespace-nowrap text-xs"
+                >
+                  <Upload size={13} aria-hidden="true" />
+                  <span>Import JSON</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={(e) => void handleImportFile(e)}
+                />
+              </div>
+            </div>
+            {importStatus && (
+              <p
+                role="status"
+                className={`mt-2 m-0 text-xs ${
+                  importStatus.kind === "error" ? "text-risk" : "text-saving"
+                }`}
+              >
+                {importStatus.text}
+              </p>
+            )}
+          </div>
+
           <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
             <button
               type="button"
-              onClick={resetProfile}
+              onClick={() => {
+                resetProfile();
+                setImportStatus({ kind: "ok", text: "Workspace reset to defaults." });
+              }}
               className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
             >
               <RotateCcw size={13} aria-hidden="true" />
@@ -272,7 +370,7 @@ export function WorkspaceSettingsButton() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="primary-action button-action !py-1.5 !px-3.5 text-xs"
+              className="primary-action button-action text-xs"
             >
               Apply across Atlas
             </button>

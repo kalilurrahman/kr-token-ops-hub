@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { ArrowRight, Code2, Cpu, Database, Download, LineChart, Zap } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import {
   modelPricingData,
   compressPrompt,
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/toolkit")({
 });
 
 function ToolkitPage() {
+  const { profile, formatMoney, formatRate } = useWorkspace();
   const [promptInput, setPromptInput] = useState(
     "Please kindly analyze the following data and could you provide a comprehensive summary. It is important that you include all relevant details. Thank you for your help, I would appreciate it if you could also just basically identify the key trends in order to support our decision making process.",
   );
@@ -206,7 +208,18 @@ function ToolkitPage() {
           <LineChart size={20} />
           <div>
             <h3>Model Cost Comparator</h3>
-            <p>Compare monthly costs across all major models for your workload parameters.</p>
+            <p>
+              Compare monthly costs across all major models for your workload parameters.
+              {(profile.currency !== "USD" || profile.enterpriseDiscountPct > 0) && (
+                <span className="ml-1.5 font-mono text-xs font-semibold text-money-text">
+                  Showing {profile.currency}
+                  {profile.enterpriseDiscountPct > 0
+                    ? ` · -${profile.enterpriseDiscountPct}% enterprise discount`
+                    : ""}
+                  .
+                </span>
+              )}
+            </p>
           </div>
         </div>
         <div className="comparator-controls">
@@ -235,13 +248,13 @@ function ToolkitPage() {
             />
           </label>
         </div>
-        <div className="comparator-table">
+        <div className="comparator-table tabular-nums">
           <div className="comparator-header">
             <span>Model</span>
             <span>Input rate</span>
             <span>Output rate</span>
             <span>Cost/request</span>
-            <span>Monthly cost</span>
+            <span>Monthly ({profile.currency})</span>
             <span>vs. cheapest</span>
           </div>
           {comparisonData.map((model, i) => {
@@ -254,26 +267,34 @@ function ToolkitPage() {
             return (
               <div className={`comparator-row ${i === 0 ? "cheapest" : ""}`} key={model.name}>
                 <span className="comparator-model">
-                  {i === 0 && "🏆 "}
                   {model.name}
+                  {i === 0 && (
+                    <span className="ml-1.5 font-mono text-xs text-saving">(Lowest)</span>
+                  )}
                 </span>
-                <span>${model.inputRate}/1M</span>
-                <span>${model.outputRate}/1M</span>
-                <span>${model.costPerRequest.toFixed(6)}</span>
-                <span className="comparator-cost">
-                  ${model.monthlyCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                <span className="font-mono">{formatRate(model.inputRate)}/1M</span>
+                <span className="font-mono">{formatRate(model.outputRate)}/1M</span>
+                <span className="font-mono">
+                  {formatMoney(model.costPerRequest, {
+                    applyDiscount: true,
+                    maximumFractionDigits: 6,
+                    minimumFractionDigits: 4,
+                  })}
+                </span>
+                <span className="comparator-cost font-mono">
+                  {formatMoney(model.monthlyCost, { applyDiscount: true })}
                   <span className="comparator-bar" style={{ width: `${barWidth}%` }} />
                 </span>
-                <span className="comparator-mult">{multiplier.toFixed(1)}x</span>
+                <span className="comparator-mult font-mono">{multiplier.toFixed(1)}x</span>
               </div>
             );
           })}
         </div>
         {cheapest && mostExpensive && cheapest.name !== mostExpensive.name && (
-          <div className="executive-note">
-            Routing from {mostExpensive.name} to {cheapest.name} would save $
-            {(mostExpensive.monthlyCost - cheapest.monthlyCost).toLocaleString(undefined, {
-              maximumFractionDigits: 0,
+          <div className="executive-note tabular-nums">
+            Routing from {mostExpensive.name} to {cheapest.name} would save{" "}
+            {formatMoney(mostExpensive.monthlyCost - cheapest.monthlyCost, {
+              applyDiscount: true,
             })}
             /month ({((1 - cheapest.monthlyCost / mostExpensive.monthlyCost) * 100).toFixed(0)}%
             reduction) at {compDailyRequests.toLocaleString()} daily requests.

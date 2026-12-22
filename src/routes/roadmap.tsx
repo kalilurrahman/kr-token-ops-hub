@@ -13,9 +13,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
+import { MaturityScorecard } from "@/components/MaturityScorecard";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
-  DEFAULT_ROADMAP_INPUT,
   generateRoadmapPlan,
   type MaturityLevel,
   type PrimaryWorkload,
@@ -125,6 +126,14 @@ const ANTIPATTERNS = [
 ];
 
 function RoadmapPage() {
+  const { profile } = useWorkspace();
+  const initialLevel = useMemo(
+    () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName).roadmapMaturityLevel,
+    [profile.maturityScores, profile.orgName],
+  );
+  const [maturityLevelOverride, setMaturityLevelOverride] = useState<MaturityLevel | null>(null);
+  const activeMaturityLevel = maturityLevelOverride ?? initialLevel;
+
   return (
     <div className="stack">
       <section className="hero-band">
@@ -132,9 +141,9 @@ function RoadmapPage() {
           <p className="eyebrow">Implementation roadmap</p>
           <h1>TokenOps roadmap: discover, measure, govern, optimize, scale.</h1>
           <p className="hero-copy">
-            Build TokenOps in phases. Establish visibility first, then define allocation and
-            governance, then optimize usage, then operationalize continuous improvement. A
-            FinOps-style operating model — not a one-off reporting project.
+            Score your five TokenOps pillars first, then generate a phased 30/60/90-day rollout plan
+            with named owners, exit KPIs, and Policy-as-Code milestones. A FinOps-style operating
+            model — not a one-off reporting project.
           </p>
           <div className="hero-actions">
             <ReviewCta
@@ -148,7 +157,16 @@ function RoadmapPage() {
         </div>
       </section>
 
-      <InteractiveRoadmapBuilder />
+      <MaturityScorecard
+        onApplyMaturityLevel={(level) => {
+          setMaturityLevelOverride(level);
+        }}
+      />
+
+      <InteractiveRoadmapBuilder
+        maturityLevel={activeMaturityLevel}
+        onMaturityLevelChange={setMaturityLevelOverride}
+      />
 
       <section className="exec-summary">
         <div>
@@ -235,11 +253,14 @@ function RoadmapPage() {
   );
 }
 
-function InteractiveRoadmapBuilder() {
+function InteractiveRoadmapBuilder({
+  maturityLevel,
+  onMaturityLevelChange,
+}: {
+  maturityLevel: MaturityLevel;
+  onMaturityLevelChange: (level: MaturityLevel) => void;
+}) {
   const { profile, updateProfile } = useWorkspace();
-  const [maturityLevel, setMaturityLevel] = useState<MaturityLevel>(
-    DEFAULT_ROADMAP_INPUT.maturityLevel,
-  );
   const [copied, setCopied] = useState(false);
 
   const input = useMemo<RoadmapBuilderInput>(
@@ -262,7 +283,7 @@ function InteractiveRoadmapBuilder() {
   const plan = useMemo(() => generateRoadmapPlan(input), [input]);
 
   const update = <K extends keyof RoadmapBuilderInput>(key: K, value: RoadmapBuilderInput[K]) => {
-    if (key === "maturityLevel") setMaturityLevel(value as MaturityLevel);
+    if (key === "maturityLevel") onMaturityLevelChange(value as MaturityLevel);
     else if (key === "teamName") updateProfile({ orgName: String(value) });
     else if (key === "monthlySpendBand") updateProfile({ spendBand: value as SpendBand });
     else if (key === "primaryWorkload")

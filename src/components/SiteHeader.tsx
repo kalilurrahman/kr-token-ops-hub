@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 import * as NavigationMenu from "@radix-ui/react-navigation-menu";
 import {
   Menu,
@@ -31,21 +31,7 @@ import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WorkspaceSettingsButton } from "@/components/WorkspaceProvider";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { GlobalSearchCommand } from "@/components/GlobalSearchCommand";
 import {
   Sheet,
   SheetContent,
@@ -65,7 +51,7 @@ export const FULL_NAV = [
   { to: "/guide", label: "Operating Manual", icon: BookOpen, group: "Benchmark" },
   { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Benchmark" },
   { to: "/about", label: "About", icon: Info, group: "Benchmark" },
-  { to: "/calculator", label: "Calculators (19)", icon: Calculator, group: "Simulate" },
+  { to: "/calculator", label: "Calculators (21)", icon: Calculator, group: "Simulate" },
   { to: "/optimize", label: "Optimize Playbook", icon: Sparkles, group: "Simulate" },
   { to: "/techniques", label: "Techniques", icon: Layers, group: "Simulate" },
   { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Simulate" },
@@ -171,7 +157,11 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header-actions">
-          <NavSearch />
+          <GlobalSearchCommand
+            navGroups={NAV_GROUPS}
+            navByGroup={navByGroup}
+            totalRoutes={FULL_NAV.length}
+          />
           <WorkspaceSettingsButton />
           <ThemeToggle />
           <ReviewCta
@@ -193,76 +183,7 @@ export function SiteHeader() {
   );
 }
 
-/** ⌘K / Ctrl+K command palette listing every route. */
-function NavSearch() {
-  const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setOpen((value) => !value);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          className="to-search-trigger"
-          aria-haspopup="dialog"
-          aria-label="Search sections"
-          title="Search sections (⌘K)"
-          aria-keyshortcuts="Meta+K Control+K"
-        >
-          <Search size={16} strokeWidth={1.75} aria-hidden="true" />
-          <span className="to-search-label" aria-hidden="true">
-            Search sections
-          </span>
-          <kbd className="to-kbd" aria-hidden="true">
-            ⌘K
-          </kbd>
-        </button>
-      </DialogTrigger>
-      <DialogContent className="to-command overflow-hidden p-0">
-        <DialogTitle className="sr-only">Search sections</DialogTitle>
-        <DialogDescription className="sr-only">
-          Type to filter all {FULL_NAV.length} sections, then press Enter to open one.
-        </DialogDescription>
-        <Command>
-          <CommandInput placeholder={`Search ${FULL_NAV.length} sections`} />
-          <CommandList>
-            <CommandEmpty>No matching section.</CommandEmpty>
-            {NAV_GROUPS.map((group) => (
-              <CommandGroup key={group} heading={group}>
-                {navByGroup(group).map((item) => (
-                  <CommandItem
-                    key={item.to}
-                    value={`${item.label} ${group}`}
-                    onSelect={() => {
-                      setOpen(false);
-                      void navigate({ to: item.to });
-                    }}
-                  >
-                    <item.icon strokeWidth={1.75} aria-hidden="true" />
-                    {item.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** All 25 routes by group with a filter. Tablet menu (right) and mobile "All" tab (bottom). */
+/** All 26 routes by group with a filter. Tablet menu (right) and mobile "All" tab (bottom). */
 export function AllSectionsSheet({
   side,
   trigger,

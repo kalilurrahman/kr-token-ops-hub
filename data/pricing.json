@@ -775,6 +775,104 @@
       "notes": "Set vector store expiry policies so orphaned per-tenant upload stores do not accrue silent daily storage fees."
     }
   ],
+  "multimodal_rates": [
+    {
+      "id": "openai/gpt-realtime-audio",
+      "provider": "OpenAI",
+      "name": "GPT Realtime Audio (Flagship)",
+      "modality": "voice-realtime",
+      "primary_rate_usd": 32.0,
+      "secondary_rate_usd": 64.0,
+      "unit": "$/1M audio input / output tokens (~600 in / ~1,200 out tok/min)",
+      "cost_driver": "Uncompacted multi-turn audio history + silence frames without VAD",
+      "verified_date": "2026-12-22",
+      "notes": "Sub-500ms native speech-to-speech. Enable server VAD and sliding context truncation or 15-minute calls compound quadratic audio history costs."
+    },
+    {
+      "id": "openai/gpt-realtime-mini-audio",
+      "provider": "OpenAI",
+      "name": "GPT Realtime Mini Audio",
+      "modality": "voice-realtime",
+      "primary_rate_usd": 10.0,
+      "secondary_rate_usd": 20.0,
+      "unit": "$/1M audio input / output tokens",
+      "cost_driver": "Default tier for voice triage, booking, and support IVR",
+      "verified_date": "2026-12-22",
+      "notes": "3x cheaper than flagship realtime audio while retaining native barge-in and low-latency turn taking."
+    },
+    {
+      "id": "google/gemini-live-audio",
+      "provider": "Google",
+      "name": "Gemini Live Native Audio",
+      "modality": "voice-realtime",
+      "primary_rate_usd": 3.0,
+      "secondary_rate_usd": 12.0,
+      "unit": "$/1M audio input / output tokens (~32 tok/sec stream)",
+      "cost_driver": "Continuous bidirectional stream duration + screen/camera frames",
+      "verified_date": "2026-12-22",
+      "notes": "Aggressive per-minute audio economics; watch screen-share frames (1 fps adds ~15.5K input tok/min) if vision is enabled alongside voice."
+    },
+    {
+      "id": "pipeline/stt-llm-tts-cascade",
+      "provider": "Multi-vendor",
+      "name": "Cascaded Voice (STT + Text LLM + TTS)",
+      "modality": "speech-pipeline",
+      "primary_rate_usd": 0.0043,
+      "secondary_rate_usd": 0.02,
+      "unit": "$/min STT + $/1K chars Neural TTS (+ text LLM tokens)",
+      "cost_driver": "TTS character volume and text LLM prompt prefix caching",
+      "verified_date": "2026-12-22",
+      "notes": "Typically 4-8x cheaper than flagship native audio for deterministic call centers where 700-1,100ms turn latency is acceptable."
+    },
+    {
+      "id": "vision/high-detail-pdf-tiles",
+      "provider": "OpenAI / Anthropic",
+      "name": "Vision High-Detail Tiles (PDF & Screenshots)",
+      "modality": "vision-pdf",
+      "primary_rate_usd": 1500,
+      "secondary_rate_usd": 258,
+      "unit": "tokens/page high-res (~1,500) vs low-res (~258)",
+      "cost_driver": "Sending text-heavy PDF pages as high-res PNG tiles instead of OCR text",
+      "verified_date": "2026-12-22",
+      "notes": "High-res tiling burns 3-6x more input tokens than OCR text extraction (~450 tok/page). Use hybrid routing: OCR text pages, Vision only for charts/tables."
+    },
+    {
+      "id": "google/gemini-video-frames",
+      "provider": "Google",
+      "name": "Gemini Vision & Video Frame Stream",
+      "modality": "vision-pdf",
+      "primary_rate_usd": 258,
+      "secondary_rate_usd": 66,
+      "unit": "tokens/frame standard (258) vs low-res (66) at 1 fps",
+      "cost_driver": "Frame sampling rate (1 fps = 15,480 tok/min before audio)",
+      "verified_date": "2026-12-22",
+      "notes": "Drop frame sampling from 1 fps to 0.25 fps or keyframe-change detection to cut video ingestion token spend by 75%+."
+    },
+    {
+      "id": "media/image-generation",
+      "provider": "OpenAI / Google",
+      "name": "Image Generation (GPT Image / Imagen 4)",
+      "modality": "media-gen",
+      "primary_rate_usd": 0.015,
+      "secondary_rate_usd": 0.04,
+      "unit": "$/image (standard vs high-detail 1024x1024)",
+      "cost_driver": "High-detail drafts & uncached retries per user prompt",
+      "verified_date": "2026-12-22",
+      "notes": "Render fast low-cost previews for user iteration and invoke high-detail generation only on final export."
+    },
+    {
+      "id": "media/video-generation",
+      "provider": "Google / OpenAI",
+      "name": "Video Generation (Veo 3 / Sora 2)",
+      "modality": "media-gen",
+      "primary_rate_usd": 0.15,
+      "secondary_rate_usd": 0.5,
+      "unit": "$/second generated (720p fast vs 1080p w/ native audio)",
+      "cost_driver": "Clip duration, 1080p upscale, and multi-take regeneration loops",
+      "verified_date": "2026-12-22",
+      "notes": "A single 10-second 1080p clip with 3 regenerations costs $15-$20. Always enforce credit-based metering and storyboard preview gates."
+    }
+  ],
   "presets": {
     "openai": {
       "label": "OpenAI (GPT-6.3 Astra + GPT-6 Luna)",

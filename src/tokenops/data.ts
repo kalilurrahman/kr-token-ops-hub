@@ -15,6 +15,8 @@ import type {
   EmbeddingCatalogueEntry,
   GroundingToolEntry,
   ModelCatalogueEntry,
+  MultimodalModality,
+  MultimodalRateEntry,
   SelfHostedEconomicsInput,
   SelfHostedEconomicsResult,
 } from "@/types/model-economics.types";
@@ -81,12 +83,25 @@ type PricingGroundingTool = {
   verified_date: string;
   notes: string;
 };
+type PricingMultimodalRate = {
+  id: string;
+  provider: string;
+  name: string;
+  modality: MultimodalModality;
+  primary_rate_usd: number;
+  secondary_rate_usd: number;
+  unit: string;
+  cost_driver: string;
+  verified_date: string;
+  notes: string;
+};
 type PricingProvider = { label: string; models: Record<string, PricingModel> };
 type PricingDataset = {
   meta: { reviewed_date: string; version: string; unit: string };
   providers: Record<string, PricingProvider>;
   embeddings_and_rerankers?: PricingEmbedding[];
   grounding_and_tools?: PricingGroundingTool[];
+  multimodal_rates?: PricingMultimodalRate[];
   presets: Record<string, { label: string; premium_model: string; cheap_model: string }>;
 };
 
@@ -276,6 +291,21 @@ export const groundingToolsCatalogue: GroundingToolEntry[] = (
   verifiedDate: entry.verified_date,
   notes: entry.notes,
 }));
+
+export const multimodalCatalogue: MultimodalRateEntry[] = (dataset.multimodal_rates ?? []).map(
+  (entry) => ({
+    id: entry.id,
+    provider: entry.provider,
+    name: entry.name,
+    modality: entry.modality,
+    primaryRateUsd: entry.primary_rate_usd,
+    secondaryRateUsd: entry.secondary_rate_usd,
+    unit: entry.unit,
+    costDriver: entry.cost_driver,
+    verifiedDate: entry.verified_date,
+    notes: entry.notes,
+  }),
+);
 
 export const hostedModelOptions = modelCatalogue.filter(
   (

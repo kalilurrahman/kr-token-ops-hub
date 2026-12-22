@@ -6,6 +6,8 @@ import {
   formatTokenRate,
   formatWorkspaceMoney,
   parseStoredWorkspace,
+  parseWorkspaceBackup,
+  serializeWorkspaceBackup,
   spendToBand,
 } from "./workspace-context";
 
@@ -41,4 +43,31 @@ test("parseStoredWorkspace safely recovers defaults on invalid JSON and preserve
   assert.equal(parsed.enterpriseDiscountPct, 18);
   assert.equal(parsed.zdrRequired, false);
   assert.equal(spendToBand(180_000), "50k-250k");
+});
+
+test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scores and adopted patterns", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    orgName: "Platform Guild",
+    currency: "EUR",
+    enterpriseDiscountPct: 15,
+    maturityScores: { visibility: 4, caching: 5, routing: 3, governance: 4, economics: 3 },
+    adoptedPatternIds: ["prompt-caching-prefix", "lazy-mcp-discovery", "hybrid-ocr-vision"],
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.equal(restored.profile.orgName, "Platform Guild");
+    assert.equal(restored.profile.currency, "EUR");
+    assert.equal(restored.profile.maturityScores.caching, 5);
+    assert.deepEqual(restored.profile.adoptedPatternIds, [
+      "prompt-caching-prefix",
+      "lazy-mcp-discovery",
+      "hybrid-ocr-vision",
+    ]);
+  }
+
+  const invalid = parseWorkspaceBackup("{invalid");
+  assert.equal(invalid.ok, false);
 });

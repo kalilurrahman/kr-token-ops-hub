@@ -16,13 +16,15 @@ import { BudgetCalculator, CachingCalculator } from "./BudgetCalculators";
 import { SelfHostedCalculator, TCOCalculator } from "./InfrastructureCalculators";
 import { BillingTrapsCalculators } from "./BillingTrapsCalculators";
 import { PlatformCalculators } from "./PlatformCalculators";
+import { MultimodalCalculators } from "./MultimodalCalculators";
 
-type CalcCategory = "all" | "billing" | "platform" | "agents" | "routing" | "infra";
+type CalcCategory = "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (19)" },
+  { id: "all", label: "All calculators (21)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
+  { id: "multimodal", label: "Voice & Vision" },
   { id: "agents", label: "Agents & Quality" },
   { id: "routing", label: "Routing, RAG & Batch" },
   { id: "infra", label: "Infra, Budget & TCO" },
@@ -132,10 +134,10 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Nineteen calculators derived from the model catalogue verified {pricingReviewedDate} —
+          Twenty-one calculators derived from the model catalogue verified {pricingReviewedDate} —
           covering cached-read rates, cache-write surcharges, reasoning-token taxes, long-context
-          cliffs, SaaS power-user margins, MCP fan-out, fine-tune break-even, and self-hosted GPU
-          economics.
+          cliffs, SaaS power-user margins, MCP fan-out, Voice/Realtime audio, Vision/PDF hybrid
+          routing, fine-tune break-even, and self-hosted GPU economics.
         </p>
         <LastReviewed page="/calculator" />
       </div>
@@ -318,6 +320,7 @@ export function SavingsCalculator() {
         <ScenarioComparison />
         {(activeCategory === "all" || activeCategory === "billing") && <BillingTrapsCalculators />}
         {(activeCategory === "all" || activeCategory === "platform") && <PlatformCalculators />}
+        {(activeCategory === "all" || activeCategory === "multimodal") && <MultimodalCalculators />}
         {(activeCategory === "all" || activeCategory === "agents") && <OptimizationCalculators />}
         {(activeCategory === "all" || activeCategory === "agents") && <AdvancedCalculators />}
         {(activeCategory === "all" || activeCategory === "routing") && (

@@ -1,4 +1,9 @@
 import type { DataSensitivity, LatencySla, PrimaryWorkload, SpendBand } from "@/lib/roadmap-wizard";
+import {
+  DEFAULT_MATURITY_SCORES,
+  sanitizeMaturityScores,
+  type MaturityScores,
+} from "@/lib/maturity-scorecard";
 
 export type WorkspaceCurrency = "USD" | "EUR" | "GBP" | "INR" | "JPY";
 
@@ -50,6 +55,10 @@ export interface WorkspaceProfile {
   latencySla: LatencySla;
   dataSensitivity: DataSensitivity;
   zdrRequired: boolean;
+  /** 5-pillar TokenOps Maturity Scorecard ratings (1–5 each). */
+  maturityScores: MaturityScores;
+  /** IDs of optimization patterns marked as adopted locally. */
+  adoptedPatternIds: string[];
 }
 
 export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
@@ -64,6 +73,8 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   latencySla: "interactive-5s",
   dataSensitivity: "zdr-enterprise",
   zdrRequired: true,
+  maturityScores: { ...DEFAULT_MATURITY_SCORES },
+  adoptedPatternIds: ["prompt-caching-prefix", "output-schema-caps"],
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -149,6 +160,13 @@ export function spendToBand(monthlyUsd: number): SpendBand {
   return "over-250k";
 }
 
+function sanitizeAdoptedPatterns(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [...DEFAULT_WORKSPACE_PROFILE.adoptedPatternIds];
+  return Array.from(
+    new Set(raw.filter((item): item is string => typeof item === "string" && item.length <= 64)),
+  );
+}
+
 export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
   if (!raw) return DEFAULT_WORKSPACE_PROFILE;
   try {
@@ -178,8 +196,51 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
         typeof parsed.zdrRequired === "boolean"
           ? parsed.zdrRequired
           : DEFAULT_WORKSPACE_PROFILE.zdrRequired,
+      maturityScores: sanitizeMaturityScores(parsed.maturityScores),
+      adoptedPatternIds: sanitizeAdoptedPatterns(parsed.adoptedPatternIds),
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;
+  }
+}
+
+export interface WorkspaceBackupEnvelope {
+  schema: "tokenops-atlas-workspace/v1";
+  exportedAt: string;
+  profile: WorkspaceProfile;
+}
+
+export function serializeWorkspaceBackup(profile: WorkspaceProfile): string {
+  const envelope: WorkspaceBackupEnvelope = {
+    schema: "tokenops-atlas-workspace/v1",
+    exportedAt: new Date().toISOString(),
+    profile,
+  };
+  return JSON.stringify(envelope, null, 2);
+}
+
+export function parseWorkspaceBackup(
+  raw: string,
+): { ok: true; profile: WorkspaceProfile } | { ok: false; error: string } {
+  try {
+    const parsed = JSON.parse(raw) as Partial<WorkspaceBackupEnvelope> & Partial<WorkspaceProfile>;
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, error: "File does not contain a valid JSON object." };
+    }
+    const candidate =
+      parsed.schema === "tokenops-atlas-workspace/v1" && parsed.profile ? parsed.profile : parsed;
+    if (
+      typeof candidate.orgName !== "string" &&
+      typeof candidate.currency !== "string" &&
+      typeof candidate.monthlyAiSpendUsd !== "number"
+    ) {
+      return {
+        ok: false,
+        error: "Unrecognized JSON format. Export a TokenOps Atlas workspace backup first.",
+      };
+    }
+    return { ok: true, profile: parseStoredWorkspace(JSON.stringify(candidate)) };
+  } catch {
+    return { ok: false, error: "Invalid JSON syntax — unable to parse workspace backup." };
   }
 }

@@ -8,6 +8,7 @@ import {
   embeddingsCatalogue,
   groundingToolsCatalogue,
   modelCatalogue,
+  multimodalCatalogue,
   openModelOptions,
 } from "@/tokenops/data";
 
@@ -41,8 +42,10 @@ const columns = [
 ] as const;
 
 function ModelsPage() {
-  const { profile, formatRate } = useWorkspace();
-  const [viewMode, setViewMode] = useState<"guide" | "billing" | "ecosystem">("guide");
+  const { profile, formatMoney, formatRate } = useWorkspace();
+  const [viewMode, setViewMode] = useState<"guide" | "billing" | "ecosystem" | "multimodal">(
+    "guide",
+  );
   const [accessFilter, setAccessFilter] = useState("All");
   const entries =
     accessFilter === "All"
@@ -110,9 +113,18 @@ function ModelsPage() {
           >
             Open hosts, embeddings &amp; grounding
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "multimodal"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "multimodal" ? "active" : ""}`}
+            onClick={() => setViewMode("multimodal")}
+          >
+            Multimodal (Voice, Vision &amp; Media)
+          </button>
         </div>
 
-        {viewMode !== "ecosystem" && (
+        {viewMode !== "ecosystem" && viewMode !== "multimodal" && (
           <div className="filter-tabs" aria-label="Filter model access">
             {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
               <button
@@ -128,7 +140,87 @@ function ModelsPage() {
         )}
       </div>
 
-      {viewMode === "ecosystem" ? (
+      {viewMode === "multimodal" ? (
+        <div className="stack">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
+            <span>
+              Voice streams, high-resolution PDF tiles, and 1 fps video frames multiply input volume
+              dramatically compared to text prompts. Simulate your exact workload before shipping.
+            </span>
+            <div className="flex flex-wrap gap-4">
+              <a
+                href="/calculator#voice-realtime"
+                className="font-semibold text-money-text underline-offset-4 hover:underline whitespace-nowrap"
+              >
+                Voice Realtime Calculator →
+              </a>
+              <a
+                href="/calculator#vision-pdf"
+                className="font-semibold text-money-text underline-offset-4 hover:underline whitespace-nowrap"
+              >
+                Vision / PDF Router Calculator →
+              </a>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <div className="border-b border-border p-4">
+              <h2 className="text-base font-semibold text-foreground">
+                Voice, Vision, PDF &amp; Media generation pricing mechanics
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Structured multimodal unit costs and tokenization benchmarks derived from{" "}
+                <code className="font-mono">data/pricing.json</code>.
+              </p>
+            </div>
+            <table className="w-full min-w-[980px] border-collapse text-left text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="p-4 font-semibold text-foreground">Modality / Endpoint</th>
+                  <th className="p-4 font-semibold text-foreground">Primary / Secondary Rate</th>
+                  <th className="p-4 font-semibold text-foreground">Billing Unit</th>
+                  <th className="p-4 font-semibold text-foreground">Primary Cost Trap</th>
+                  <th className="p-4 font-semibold text-foreground">Engineering Guidance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {multimodalCatalogue.map((item) => {
+                  const isTokenCount = item.modality === "vision-pdf";
+                  const rateDisplay = isTokenCount
+                    ? `${item.primaryRateUsd.toLocaleString()} / ${item.secondaryRateUsd.toLocaleString()} tok`
+                    : item.modality === "voice-realtime"
+                      ? `${formatRate(item.primaryRateUsd)} / ${formatRate(item.secondaryRateUsd)}`
+                      : `${formatMoney(item.primaryRateUsd, { maximumFractionDigits: 4 })} / ${formatMoney(item.secondaryRateUsd, { maximumFractionDigits: 4 })}`;
+                  const modalityLabel =
+                    item.modality === "voice-realtime"
+                      ? "Voice Realtime"
+                      : item.modality === "speech-pipeline"
+                        ? "Speech Pipeline"
+                        : item.modality === "vision-pdf"
+                          ? "Vision / Video"
+                          : "Media Gen";
+                  return (
+                    <tr key={item.id} className="border-b border-border align-top last:border-b-0">
+                      <td className="p-4">
+                        <strong className="block text-foreground">{item.name}</strong>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {item.provider} · {modalityLabel} · verified {item.verifiedDate}
+                        </span>
+                      </td>
+                      <td className="p-4 font-mono font-semibold text-money-text whitespace-nowrap">
+                        {rateDisplay}
+                      </td>
+                      <td className="p-4 text-xs text-muted-foreground">{item.unit}</td>
+                      <td className="p-4 text-xs font-medium text-foreground">{item.costDriver}</td>
+                      <td className="p-4 text-xs leading-5 text-muted-foreground">{item.notes}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : viewMode === "ecosystem" ? (
         <div className="stack">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <div className="border-b border-border p-4">

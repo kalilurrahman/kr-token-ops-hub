@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
   DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
@@ -63,7 +64,12 @@ const ARTIFACT_FORMATS: readonly { id: PolicyArtifactFormat; label: string }[] =
 ];
 
 function GovernanceHubPage() {
+  const { profile } = useWorkspace();
   const [activeTab, setActiveTab] = useState<HubTab>("policy");
+  const maturity = useMemo(
+    () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName),
+    [profile.maturityScores, profile.orgName],
+  );
 
   return (
     <section className="stack">
@@ -77,6 +83,30 @@ function GovernanceHubPage() {
           {pricingReviewedDate}).
         </p>
         <LastReviewed page="/governance" />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          <span className="font-semibold text-foreground">{profile.orgName} Maturity</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono font-semibold text-money-text">
+            {maturity.averageScore.toFixed(1)}/5.0 ({maturity.levelLabel})
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Top gap:{" "}
+            <strong className="text-foreground">
+              {maturity.topGaps[0]?.title} ({maturity.topGaps[0]?.score}/5)
+            </strong>
+          </span>
+        </div>
+        <a
+          href="/roadmap#maturity-scorecard"
+          className="inline-flex items-center gap-1 font-semibold text-money-text underline-offset-4 hover:underline whitespace-nowrap"
+        >
+          <span>Edit 5-Pillar Scorecard</span>
+          <ArrowRight size={13} aria-hidden="true" />
+        </a>
       </div>
 
       <div className="filter-tabs" role="tablist" aria-label="Governance workbench modules">
