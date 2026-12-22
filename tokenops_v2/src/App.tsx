@@ -216,16 +216,63 @@ const SECTION_BREADCRUMBS: Record<NavSection, string> = {
   roadmap: 'Commercial / Pricing & 24-Week Roadmap',
 };
 
+export type StudioRolePreset = 'all' | 'platform' | 'finops' | 'security';
+
+const ROLE_PRESET_SECTIONS: Record<Exclude<StudioRolePreset, 'all'>, ReadonlySet<NavSection>> = {
+  platform: new Set<NavSection>([
+    'router',
+    'agents',
+    'failover',
+    'incidentresponse',
+    'benchmark',
+    'shadowbenchmark',
+    'replay',
+    'prompts',
+    'finetuning',
+    'livetracing',
+    'latency',
+    'drift',
+    'providerreliability',
+  ]),
+  finops: new Set<NavSection>([
+    'overview',
+    'audit',
+    'whatifsimulator',
+    'margins',
+    'capacity',
+    'chargeback',
+    'revenueattribution',
+    'providerreconciliation',
+    'executivesummary',
+    'weeklysummary',
+    'budgetwebhooks',
+  ]),
+  security: new Set<NavSection>([
+    'policyguardrails',
+    'piishield',
+    'compliance',
+    'compliancesandbox',
+    'complianceexport',
+    'auditlog',
+    'securitykeys',
+    'enterprisesso',
+    'anomalydetection',
+    'trust',
+  ]),
+};
+
 export interface TokenOpsStudioProps {
   initialSection?: NavSection;
   onSectionChange?: (section: NavSection) => void;
   embedded?: boolean;
+  rolePreset?: StudioRolePreset;
 }
 
 function AppWorkspace({
   initialSection,
   onSectionChange,
   embedded = false,
+  rolePreset = 'all',
 }: TokenOpsStudioProps) {
   const { trackNavigation } = useGlobalTelemetry();
   const { recordAuditEvent } = useGlobalAuditLog();
@@ -265,6 +312,15 @@ function AppWorkspace({
     window.addEventListener('keydown', handleGlobalKey);
     return () => window.removeEventListener('keydown', handleGlobalKey);
   }, [embedded]);
+
+  const visibleNavGroups = useMemo(() => {
+    if (rolePreset === 'all') return NAV_GROUPS;
+    const allowed = ROLE_PRESET_SECTIONS[rolePreset];
+    return NAV_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => allowed.has(item.id)),
+    })).filter((group) => group.items.length > 0);
+  }, [rolePreset]);
 
   const flatNavItems = useMemo(
     () =>
@@ -506,7 +562,7 @@ function AppWorkspace({
         aria-label="Primary workspace navigation"
         className="flex-1 overflow-y-auto px-3 py-3 space-y-4"
       >
-        {NAV_GROUPS.map((group) => (
+        {visibleNavGroups.map((group) => (
           <div key={group.label}>
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               {group.label}

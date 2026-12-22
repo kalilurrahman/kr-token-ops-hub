@@ -172,7 +172,15 @@
           "license": "Apache 2.0",
           "verified_url": "https://github.com/openai/gpt-oss",
           "verified_date": "2026-09-27",
-          "notes": "Downloadable weights; no OpenAI API token price. Use infrastructure economics."
+          "notes": "Downloadable weights; no OpenAI API token price. Use infrastructure economics.",
+          "serverless_host_range": {
+            "input_min": 0.15,
+            "input_max": 0.45,
+            "output_min": 0.45,
+            "output_max": 1.2,
+            "hosts": ["Fireworks", "Together", "DeepInfra", "OpenRouter"],
+            "note": "Indicative third-party serverless range; verify current host rate card."
+          }
         },
         "gpt-oss-20b": {
           "display_name": "gpt-oss-20b",
@@ -185,7 +193,15 @@
           "license": "Apache 2.0",
           "verified_url": "https://github.com/openai/gpt-oss",
           "verified_date": "2026-09-27",
-          "notes": "Smaller downloadable model for local or dedicated inference."
+          "notes": "Smaller downloadable model for local or dedicated inference.",
+          "serverless_host_range": {
+            "input_min": 0.04,
+            "input_max": 0.12,
+            "output_min": 0.12,
+            "output_max": 0.35,
+            "hosts": ["Groq", "Fireworks", "DeepInfra", "Together"],
+            "note": "Indicative third-party serverless range; self-host for sustained volume."
+          }
         }
       }
     },
@@ -478,7 +494,15 @@
           "license": "DeepSeek model licence",
           "verified_url": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro",
           "verified_date": "2026-09-27",
-          "notes": "Open-weight MoE model; exact redistribution and use terms must be reviewed before deployment."
+          "notes": "Open-weight MoE model; exact redistribution and use terms must be reviewed before deployment.",
+          "serverless_host_range": {
+            "input_min": 0.25,
+            "input_max": 0.8,
+            "output_min": 0.9,
+            "output_max": 2.4,
+            "hosts": ["Fireworks", "Together", "DeepInfra", "Bedrock Marketplace"],
+            "note": "Indicative US/EU zero-retention serverless host range."
+          }
         },
         "deepseek-v4-flash": {
           "display_name": "DeepSeek V4 Flash",
@@ -491,7 +515,15 @@
           "license": "DeepSeek model licence",
           "verified_url": "https://www.deepseek.com/en/news/v4-preview/",
           "verified_date": "2026-09-27",
-          "notes": "Efficiency-oriented open-weight model; hosted rates vary by inference provider."
+          "notes": "Efficiency-oriented open-weight model; hosted rates vary by inference provider.",
+          "serverless_host_range": {
+            "input_min": 0.08,
+            "input_max": 0.25,
+            "output_min": 0.25,
+            "output_max": 0.7,
+            "hosts": ["Fireworks", "Together", "DeepInfra"],
+            "note": "Indicative third-party serverless range."
+          }
         }
       }
     },
@@ -511,7 +543,15 @@
           "license": "Llama 4 Community License",
           "verified_url": "https://github.com/meta-llama/llama-models/blob/main/models/llama4/MODEL_CARD.md",
           "verified_date": "2026-09-27",
-          "notes": "Long-context open-weight model. Commercial terms include licence conditions."
+          "notes": "Long-context open-weight model. Commercial terms include licence conditions.",
+          "serverless_host_range": {
+            "input_min": 0.11,
+            "input_max": 0.25,
+            "output_min": 0.34,
+            "output_max": 0.7,
+            "hosts": ["Groq", "Together", "Fireworks", "Vertex / Bedrock"],
+            "note": "Indicative serverless range; long-context windows >128K may carry dedicated GPU minimums."
+          }
         },
         "llama-4-maverick": {
           "display_name": "Llama 4 Maverick",
@@ -524,7 +564,15 @@
           "license": "Llama 4 Community License",
           "verified_url": "https://github.com/meta-llama/llama-models/blob/main/models/llama4/MODEL_CARD.md",
           "verified_date": "2026-09-27",
-          "notes": "Multimodal open-weight model with custom commercial licence terms."
+          "notes": "Multimodal open-weight model with custom commercial licence terms.",
+          "serverless_host_range": {
+            "input_min": 0.2,
+            "input_max": 0.5,
+            "output_min": 0.6,
+            "output_max": 1.4,
+            "hosts": ["Together", "Fireworks", "Groq", "Bedrock"],
+            "note": "Indicative serverless range."
+          }
         }
       }
     },
@@ -544,7 +592,15 @@
           "license": "Check model card",
           "verified_url": "https://huggingface.co/Qwen",
           "verified_date": "2026-09-27",
-          "notes": "Efficiency-focused open-weight model; confirm the exact model-card licence and extended-context configuration before use."
+          "notes": "Efficiency-focused open-weight model; confirm the exact model-card licence and extended-context configuration before use.",
+          "serverless_host_range": {
+            "input_min": 0.06,
+            "input_max": 0.22,
+            "output_min": 0.22,
+            "output_max": 0.65,
+            "hosts": ["Together", "Fireworks", "DeepInfra", "OpenRouter"],
+            "note": "Indicative serverless range."
+          }
         }
       }
     },
@@ -577,7 +633,15 @@
           "license": "Mistral model licence",
           "verified_url": "https://mistral.ai/news/ministraux",
           "verified_date": "2026-09-27",
-          "notes": "Compact open-weight family for edge and self-hosted inference."
+          "notes": "Compact open-weight family for edge and self-hosted inference.",
+          "serverless_host_range": {
+            "input_min": 0.04,
+            "input_max": 0.1,
+            "output_min": 0.04,
+            "output_max": 0.12,
+            "hosts": ["Mistral La Plateforme", "DeepInfra", "Together"],
+            "note": "Indicative serverless range."
+          }
         }
       }
     },
@@ -602,6 +666,115 @@
       }
     }
   },
+  "embeddings_and_rerankers": [
+    {
+      "id": "openai/text-embedding-3-small",
+      "provider": "OpenAI",
+      "name": "text-embedding-3-small",
+      "category": "embedding",
+      "rate_usd": 0.02,
+      "unit": "per 1M tokens (Batch $0.01)",
+      "dimensions": "1,536 (Matryoshka down to 512)",
+      "context_tokens": 8191,
+      "verified_date": "2026-12-22",
+      "notes": "Default low-cost dense retrieval tier; pair with hybrid BM25 before jumping to larger vectors."
+    },
+    {
+      "id": "openai/text-embedding-3-large",
+      "provider": "OpenAI",
+      "name": "text-embedding-3-large",
+      "category": "embedding",
+      "rate_usd": 0.13,
+      "unit": "per 1M tokens (Batch $0.065)",
+      "dimensions": "3,072 (shortenable to 1,024)",
+      "context_tokens": 8191,
+      "verified_date": "2026-12-22",
+      "notes": "Higher recall on technical/legal corpora; check vector DB RAM cost before storing 3,072-dim floats."
+    },
+    {
+      "id": "google/gemini-embedding-001",
+      "provider": "Google",
+      "name": "Gemini Embedding 001",
+      "category": "embedding",
+      "rate_usd": 0.15,
+      "unit": "per 1M tokens",
+      "dimensions": "3,072 (Matryoshka 768/1536)",
+      "context_tokens": 2048,
+      "verified_date": "2026-12-22",
+      "notes": "Multilingual and code-strong dense embeddings; truncate dimensions to cut vector storage 4x."
+    },
+    {
+      "id": "voyage/voyage-3-5",
+      "provider": "Voyage AI",
+      "name": "Voyage 3.5",
+      "category": "embedding",
+      "rate_usd": 0.06,
+      "unit": "per 1M tokens",
+      "dimensions": "1,024 (256–2,048 Matryoshka)",
+      "context_tokens": 32000,
+      "verified_date": "2026-12-22",
+      "notes": "Strong code and long-chunk retrieval at 32K input window; cuts chunk-splitting overhead."
+    },
+    {
+      "id": "cohere/rerank-3-5",
+      "provider": "Cohere",
+      "name": "Rerank 3.5",
+      "category": "reranker",
+      "rate_usd": 2.0,
+      "unit": "per 1,000 searches (up to 100 docs)",
+      "dimensions": "Cross-encoder scoring",
+      "context_tokens": 4096,
+      "verified_date": "2026-12-22",
+      "notes": "Cutting top-K from 20 to 5 chunks via reranking typically saves 3–6x more in LLM input tokens than rerank fees."
+    }
+  ],
+  "grounding_and_tools": [
+    {
+      "id": "google/search-grounding",
+      "provider": "Google",
+      "name": "Grounding with Google Search",
+      "rate_usd": 35.0,
+      "unit": "per 1,000 grounded requests",
+      "verified_date": "2026-12-22",
+      "notes": "Billed per grounded prompt above free quota. On cheap models, search grounding can cost 20–50x more than the tokens."
+    },
+    {
+      "id": "openai/web-search",
+      "provider": "OpenAI",
+      "name": "Built-in Web Search Tool",
+      "rate_usd": 10.0,
+      "unit": "per 1,000 tool calls (+ search context tokens)",
+      "verified_date": "2026-12-22",
+      "notes": "Tool call fee applies on top of search result context tokens injected into the prompt; cap max_tool_calls."
+    },
+    {
+      "id": "anthropic/web-search",
+      "provider": "Anthropic",
+      "name": "Server-side Web Search Tool",
+      "rate_usd": 10.0,
+      "unit": "per 1,000 searches (+ result tokens)",
+      "verified_date": "2026-12-22",
+      "notes": "Each autonomous search inside an agent loop adds both $0.01 call fee and thousands of uncached input tokens."
+    },
+    {
+      "id": "openai/code-interpreter",
+      "provider": "OpenAI",
+      "name": "Code Interpreter Container",
+      "rate_usd": 0.03,
+      "unit": "per container session",
+      "verified_date": "2026-12-22",
+      "notes": "Reuse containers across multi-turn sessions instead of spawning a fresh sandbox per tool call."
+    },
+    {
+      "id": "openai/file-search-storage",
+      "provider": "OpenAI",
+      "name": "File Search Vector Store + Calls",
+      "rate_usd": 2.5,
+      "unit": "per 1,000 tool calls ($0.10/GB-day storage)",
+      "verified_date": "2026-12-22",
+      "notes": "Set vector store expiry policies so orphaned per-tenant upload stores do not accrue silent daily storage fees."
+    }
+  ],
   "presets": {
     "openai": {
       "label": "OpenAI (GPT-6.3 Astra + GPT-6 Luna)",

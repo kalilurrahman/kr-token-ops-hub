@@ -1662,15 +1662,18 @@ html[data-theme="light"][data-palette="riso-pastel"],
   --color-gray-100: var(--to-surface-2);
   --color-gray-200: var(--to-line);
   --color-gray-300: var(--to-line-strong);
+  --color-gray-400: var(--to-ink-3);
   --color-gray-500: var(--to-ink-3);
   --color-gray-600: var(--to-ink-2);
   --color-gray-700: var(--to-ink-2);
+  --color-gray-800: var(--to-primary-hover);
   --color-gray-900: var(--to-ink);
 
   /* Primary / brand accent scale */
   --color-teal-50: color-mix(in srgb, var(--to-primary) 12%, var(--to-surface));
   --color-teal-100: color-mix(in srgb, var(--to-primary) 18%, var(--to-surface));
   --color-teal-200: color-mix(in srgb, var(--to-primary) 34%, transparent);
+  --color-teal-400: var(--to-primary);
   --color-teal-500: var(--to-primary);
   --color-teal-600: var(--to-primary);
   --color-teal-700: var(--to-primary);
@@ -1681,35 +1684,45 @@ html[data-theme="light"][data-palette="riso-pastel"],
   --color-emerald-50: var(--to-saving-fill);
   --color-emerald-100: var(--to-saving-fill);
   --color-emerald-200: color-mix(in srgb, var(--to-saving) 32%, transparent);
+  --color-emerald-400: var(--to-saving);
   --color-emerald-500: var(--to-saving);
   --color-emerald-600: var(--to-saving);
   --color-emerald-700: var(--to-saving);
   --color-emerald-800: var(--to-saving-text);
+  --color-emerald-900: var(--to-saving-text);
 
   --color-green-50: var(--to-saving-fill);
+  --color-green-100: var(--to-saving-fill);
   --color-green-200: color-mix(in srgb, var(--to-saving) 32%, transparent);
+  --color-green-500: var(--to-saving);
   --color-green-600: var(--to-saving);
   --color-green-700: var(--to-saving-text);
+  --color-green-800: var(--to-saving-text);
 
   --color-amber-50: var(--to-money-fill);
   --color-amber-100: var(--to-money-fill);
   --color-amber-200: var(--to-line-strong);
+  --color-amber-400: var(--to-money);
   --color-amber-500: var(--to-money);
   --color-amber-600: var(--to-money);
   --color-amber-700: var(--to-money-text);
   --color-amber-800: var(--to-money-text);
+  --color-amber-900: var(--to-money-text);
 
   --color-red-50: var(--to-risk-fill);
   --color-red-100: var(--to-risk-fill);
   --color-red-200: color-mix(in srgb, var(--to-risk) 62%, transparent);
+  --color-red-400: var(--to-risk);
   --color-red-500: var(--to-risk);
   --color-red-600: var(--to-risk);
   --color-red-700: var(--to-risk);
   --color-red-800: var(--to-risk-text);
+  --color-red-900: var(--to-risk-text);
 
   --color-rose-50: var(--to-risk-fill);
   --color-rose-100: var(--to-risk-fill);
   --color-rose-200: color-mix(in srgb, var(--to-risk) 62%, transparent);
+  --color-rose-500: var(--to-risk);
   --color-rose-600: var(--to-risk);
   --color-rose-700: var(--to-risk-text);
   --color-rose-800: var(--to-risk-text);
@@ -1717,12 +1730,15 @@ html[data-theme="light"][data-palette="riso-pastel"],
   --color-blue-50: var(--to-info-fill);
   --color-blue-100: var(--to-info-fill);
   --color-blue-200: color-mix(in srgb, var(--to-info) 32%, transparent);
+  --color-blue-500: var(--to-info);
   --color-blue-600: var(--to-info);
   --color-blue-700: var(--to-info-text);
   --color-blue-800: var(--to-info-text);
 
   --color-indigo-50: var(--to-info-fill);
+  --color-indigo-100: var(--to-info-fill);
   --color-indigo-200: color-mix(in srgb, var(--to-info) 32%, transparent);
+  --color-indigo-500: var(--to-info);
   --color-indigo-600: var(--to-info);
   --color-indigo-700: var(--to-info-text);
 
@@ -1731,12 +1747,18 @@ html[data-theme="light"][data-palette="riso-pastel"],
   --color-sky-700: var(--to-info-text);
 
   --color-purple-50: var(--to-violet-fill);
+  --color-purple-100: var(--to-violet-fill);
   --color-purple-200: color-mix(in srgb, var(--to-violet-text) 30%, transparent);
+  --color-purple-600: var(--to-violet-text);
   --color-purple-700: var(--to-violet-text);
 
   --color-violet-50: var(--to-violet-fill);
+  --color-violet-100: var(--to-violet-fill);
   --color-violet-200: color-mix(in srgb, var(--to-violet-text) 30%, transparent);
+  --color-violet-600: var(--to-violet-text);
   --color-violet-700: var(--to-violet-text);
+
+  scrollbar-color: var(--to-line-strong) transparent;
 }
 
 /* Paper Light fine-tuning: keep teal accent crisp on warm paper (only when no named palette is set) */

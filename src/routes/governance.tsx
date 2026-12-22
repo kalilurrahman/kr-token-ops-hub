@@ -8,17 +8,21 @@ import {
   Copy,
   Download,
   FileCode2,
+  Printer,
   Scale,
   ShieldCheck,
   Terminal,
 } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import {
+  DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
   LINTER_PRESETS,
+  generateBoardUnitEconomicsBrief,
   generatePolicyArtifact,
   getEligibleModels,
   lintPromptAndSchema,
+  type BoardBriefInput,
   type DataClassificationTier,
   type GovernancePolicyConfig,
   type PolicyArtifactFormat,
@@ -48,7 +52,7 @@ export const Route = createFileRoute("/governance")({
   }),
 });
 
-type HubTab = "policy" | "linter" | "compliance";
+type HubTab = "policy" | "linter" | "compliance" | "brief";
 
 const ARTIFACT_FORMATS: readonly { id: PolicyArtifactFormat; label: string }[] = [
   { id: "litellm", label: "LiteLLM Proxy YAML" },
@@ -64,11 +68,12 @@ function GovernanceHubPage() {
     <section className="stack">
       <div className="page-heading">
         <p className="eyebrow">Governance &amp; enforcement</p>
-        <h1>Policy-as-Code Hub &amp; Prompt Token Linter</h1>
+        <h1>Policy-as-Code Hub, Prompt Linter &amp; Board Brief</h1>
         <p>
           Move beyond static checklists. Generate enforceable gateway guardrails, audit prompt
-          cache-prefix stability and MCP schema tax locally in your browser, and filter models by
-          verified Zero Data Retention (ZDR) and billing rules ({pricingReviewedDate}).
+          cache-prefix stability and MCP schema tax locally in your browser, filter models by
+          verified Zero Data Retention (ZDR), and export a CFO unit-economics brief (
+          {pricingReviewedDate}).
         </p>
         <LastReviewed page="/governance" />
       </div>
@@ -101,11 +106,21 @@ function GovernanceHubPage() {
         >
           ZDR &amp; Retention Matrix
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "brief"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "brief" ? "active" : ""}`}
+          onClick={() => setActiveTab("brief")}
+        >
+          CFO &amp; Board Brief
+        </button>
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
       {activeTab === "linter" && <PromptLinterPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
+      {activeTab === "brief" && <BoardBriefPanel />}
     </section>
   );
 }
@@ -721,6 +736,263 @@ function ComplianceMatrixPanel() {
             ))}
           </tbody>
         </table>
+      </div>
+    </div>
+  );
+}
+
+function BoardBriefPanel() {
+  const [input, setInput] = useState<BoardBriefInput>(DEFAULT_BOARD_BRIEF_INPUT);
+  const [copied, setCopied] = useState(false);
+
+  const brief = useMemo(() => generateBoardUnitEconomicsBrief(input), [input]);
+
+  const update = <K extends keyof BoardBriefInput>(key: K, value: BoardBriefInput[K]) =>
+    setInput((prev) => ({ ...prev, [key]: value }));
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(brief.markdown);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([brief.markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = brief.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-12">
+      <form className="control-surface lg:col-span-5" onSubmit={(event) => event.preventDefault()}>
+        <div className="border-b border-border pb-3">
+          <h2 className="text-lg font-semibold text-foreground">Unit-economics inputs</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Generates a board-ready executive one-pager locally in your browser — no financial data
+            leaves your machine.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Company / platform name
+            <input
+              type="text"
+              value={input.companyName}
+              onChange={(e) => update("companyName", e.target.value)}
+            />
+          </label>
+          <label>
+            Reporting period
+            <input
+              type="text"
+              value={input.quarterLabel}
+              onChange={(e) => update("quarterLabel", e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Monthly recurring revenue ($)
+            <input
+              type="number"
+              min={1}
+              value={input.monthlyArrUsd}
+              onChange={(e) => update("monthlyArrUsd", Math.max(1, Number(e.target.value)))}
+            />
+          </label>
+          <label>
+            Monthly resolved outcomes
+            <input
+              type="number"
+              min={1}
+              value={input.monthlyResolvedOutcomes}
+              onChange={(e) =>
+                update("monthlyResolvedOutcomes", Math.max(1, Number(e.target.value)))
+              }
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>
+            Actual monthly AI spend ($)
+            <input
+              type="number"
+              min={0}
+              value={input.monthlyAiSpendUsd}
+              onChange={(e) => update("monthlyAiSpendUsd", Math.max(0, Number(e.target.value)))}
+            />
+          </label>
+          <label>
+            Planned monthly AI budget ($)
+            <input
+              type="number"
+              min={1}
+              value={input.monthlyAiBudgetUsd}
+              onChange={(e) => update("monthlyAiBudgetUsd", Math.max(1, Number(e.target.value)))}
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>
+            Cache hit rate (%)
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={input.cacheHitRatePct}
+              onChange={(e) =>
+                update("cacheHitRatePct", Math.min(100, Math.max(0, Number(e.target.value))))
+              }
+            />
+          </label>
+          <label>
+            Frontier share (%)
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={input.frontierTrafficSharePct}
+              onChange={(e) =>
+                update(
+                  "frontierTrafficSharePct",
+                  Math.min(100, Math.max(0, Number(e.target.value))),
+                )
+              }
+            />
+          </label>
+          <label>
+            Target savings (%)
+            <input
+              type="number"
+              min={0}
+              max={90}
+              value={input.projectedOptimizationSavingsPct}
+              onChange={(e) =>
+                update(
+                  "projectedOptimizationSavingsPct",
+                  Math.min(90, Math.max(0, Number(e.target.value))),
+                )
+              }
+            />
+          </label>
+        </div>
+
+        <label>
+          Headline Q+1 optimization initiative
+          <input
+            type="text"
+            value={input.topInitiative}
+            onChange={(e) => update("topInitiative", e.target.value)}
+          />
+        </label>
+
+        <label className="!flex-row items-center gap-2.5 border-t border-border pt-3 text-sm">
+          <input
+            type="checkbox"
+            className="!w-4 !h-4"
+            checked={input.zdrEnforced}
+            onChange={(e) => update("zdrEnforced", e.target.checked)}
+          />
+          <span>Zero Data Retention (ZDR) enforced on production routes</span>
+        </label>
+      </form>
+
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 lg:col-span-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div>
+            <p className="text-xs text-muted-foreground">
+              Executive summary · Ready for QBR, board deck, or Notion
+            </p>
+            <h2 className="mt-0.5 text-lg font-semibold text-foreground">
+              {input.companyName} ({input.quarterLabel})
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              className="secondary-action whitespace-nowrap !py-2 !px-3 text-xs"
+            >
+              {copied ? (
+                <Check size={15} aria-hidden="true" />
+              ) : (
+                <Copy size={15} aria-hidden="true" />
+              )}
+              <span>{copied ? "Copied" : "Copy Markdown"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="secondary-action whitespace-nowrap !py-2 !px-3 text-xs"
+            >
+              <Printer size={15} aria-hidden="true" />
+              <span>Print / PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="primary-action button-action whitespace-nowrap !py-2 !px-3 text-xs"
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>Download .md</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-1 p-4 tabular-nums sm:grid-cols-4">
+          <div>
+            <div className="text-xs text-muted-foreground">AI COGS % MRR</div>
+            <div className="mt-1 font-mono text-lg font-semibold text-foreground">
+              {brief.aiCogsPctOfMrr.toFixed(1)}%
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Cost / outcome</div>
+            <div className="mt-1 font-mono text-lg font-semibold text-foreground">
+              ${brief.costPerResolvedOutcomeUsd.toFixed(4)}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Budget variance</div>
+            <div
+              className={`mt-1 font-mono text-lg font-semibold ${
+                brief.status === "over-budget"
+                  ? "text-risk"
+                  : brief.status === "watch"
+                    ? "text-money-text"
+                    : "text-saving"
+              }`}
+            >
+              {brief.budgetVariancePct >= 0 ? "+" : ""}
+              {brief.budgetVariancePct.toFixed(1)}%
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Annualized savings</div>
+            <div className="mt-1 font-mono text-lg font-semibold text-saving">
+              $
+              {Math.round(brief.projectedAnnualSavingsUsd).toLocaleString("en-US", {
+                maximumFractionDigits: 0,
+              })}
+            </div>
+          </div>
+        </div>
+
+        <pre className="m-0 max-h-[460px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-surface-1 p-4 font-mono text-xs leading-6 text-foreground">
+          <code>{brief.markdown}</code>
+        </pre>
       </div>
     </div>
   );

@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import pricingData from "../../data/pricing.json";
 import type {
+  EmbeddingCatalogueEntry,
+  GroundingToolEntry,
   ModelCatalogueEntry,
   SelfHostedEconomicsInput,
   SelfHostedEconomicsResult,
@@ -42,6 +44,14 @@ type PricingModel = {
   thinking_always_on?: boolean;
   zdr_eligible?: boolean;
   promo_expires?: string;
+  serverless_host_range?: {
+    input_min: number;
+    input_max: number;
+    output_min: number;
+    output_max: number;
+    hosts: string[];
+    note: string;
+  };
   tier: string;
   access_model: "proprietary" | "open-weight" | "open-source";
   deployment: string;
@@ -50,10 +60,33 @@ type PricingModel = {
   verified_url: string;
   notes: string;
 };
+type PricingEmbedding = {
+  id: string;
+  provider: string;
+  name: string;
+  category: "embedding" | "reranker";
+  rate_usd: number;
+  unit: string;
+  dimensions: string;
+  context_tokens: number;
+  verified_date: string;
+  notes: string;
+};
+type PricingGroundingTool = {
+  id: string;
+  provider: string;
+  name: string;
+  rate_usd: number;
+  unit: string;
+  verified_date: string;
+  notes: string;
+};
 type PricingProvider = { label: string; models: Record<string, PricingModel> };
 type PricingDataset = {
   meta: { reviewed_date: string; version: string; unit: string };
   providers: Record<string, PricingProvider>;
+  embeddings_and_rerankers?: PricingEmbedding[];
+  grounding_and_tools?: PricingGroundingTool[];
   presets: Record<string, { label: string; premium_model: string; cheap_model: string }>;
 };
 
@@ -197,6 +230,16 @@ export const modelCatalogue: ModelCatalogueEntry[] = Object.entries(dataset.prov
       thinkingAlwaysOn: Boolean(model.thinking_always_on),
       zdrEligible: model.zdr_eligible ?? model.access_model !== "proprietary",
       promoExpires: model.promo_expires ?? null,
+      serverlessHostRange: model.serverless_host_range
+        ? {
+            inputMin: model.serverless_host_range.input_min,
+            inputMax: model.serverless_host_range.input_max,
+            outputMin: model.serverless_host_range.output_min,
+            outputMax: model.serverless_host_range.output_max,
+            hosts: model.serverless_host_range.hosts,
+            note: model.serverless_host_range.note,
+          }
+        : null,
       tier: model.tier,
       accessModel: model.access_model,
       deployment: model.deployment,
@@ -206,6 +249,33 @@ export const modelCatalogue: ModelCatalogueEntry[] = Object.entries(dataset.prov
       notes: model.notes,
     })),
 );
+
+export const embeddingsCatalogue: EmbeddingCatalogueEntry[] = (
+  dataset.embeddings_and_rerankers ?? []
+).map((entry) => ({
+  id: entry.id,
+  provider: entry.provider,
+  name: entry.name,
+  category: entry.category,
+  rateUsd: entry.rate_usd,
+  unit: entry.unit,
+  dimensions: entry.dimensions,
+  contextTokens: entry.context_tokens,
+  verifiedDate: entry.verified_date,
+  notes: entry.notes,
+}));
+
+export const groundingToolsCatalogue: GroundingToolEntry[] = (
+  dataset.grounding_and_tools ?? []
+).map((entry) => ({
+  id: entry.id,
+  provider: entry.provider,
+  name: entry.name,
+  rateUsd: entry.rate_usd,
+  unit: entry.unit,
+  verifiedDate: entry.verified_date,
+  notes: entry.notes,
+}));
 
 export const hostedModelOptions = modelCatalogue.filter(
   (

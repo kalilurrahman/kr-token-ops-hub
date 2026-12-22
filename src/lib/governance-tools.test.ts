@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { modelCatalogue } from "../tokenops/data";
 import {
+  DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
   LINTER_PRESETS,
+  generateBoardUnitEconomicsBrief,
   generatePolicyArtifact,
   getEligibleModels,
   lintPromptAndSchema,
@@ -68,4 +70,14 @@ test("lintPromptAndSchema flags dynamic variables in cache prefix head and appro
   assert.equal(clean.cachePrefixStable, true);
   assert.equal(clean.toolCount, 3);
   assert.equal(clean.schemaValid, true);
+});
+
+test("generateBoardUnitEconomicsBrief calculates AI COGS share, budget variance, and markdown brief", () => {
+  const brief = generateBoardUnitEconomicsBrief(DEFAULT_BOARD_BRIEF_INPUT);
+  assert.ok(brief.aiCogsPctOfMrr > 9 && brief.aiCogsPctOfMrr < 10);
+  assert.equal(brief.status, "watch");
+  assert.ok(brief.projectedAnnualSavingsUsd > 0);
+  assert.ok(brief.postOptimizationAiCogsPct < brief.aiCogsPctOfMrr);
+  assert.match(brief.markdown, /AI Unit-Economics & TokenOps Brief/);
+  assert.match(brief.filename, /-cfo-board-brief\.md$/);
 });

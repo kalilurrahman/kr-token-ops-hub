@@ -554,3 +554,123 @@ CONSTRAINTS:
     ),
   },
 } as const;
+
+export interface BoardBriefInput {
+  companyName: string;
+  quarterLabel: string;
+  monthlyArrUsd: number;
+  monthlyAiSpendUsd: number;
+  monthlyAiBudgetUsd: number;
+  monthlyResolvedOutcomes: number;
+  cacheHitRatePct: number;
+  frontierTrafficSharePct: number;
+  projectedOptimizationSavingsPct: number;
+  zdrEnforced: boolean;
+  topInitiative: string;
+}
+
+export interface BoardBriefResult {
+  aiCogsPctOfMrr: number;
+  annualizedAiRunRateUsd: number;
+  budgetVarianceUsd: number;
+  budgetVariancePct: number;
+  costPerResolvedOutcomeUsd: number;
+  utilityTrafficSharePct: number;
+  projectedAnnualSavingsUsd: number;
+  postOptimizationAiCogsPct: number;
+  status: "on-budget" | "watch" | "over-budget";
+  filename: string;
+  markdown: string;
+}
+
+export const DEFAULT_BOARD_BRIEF_INPUT: BoardBriefInput = {
+  companyName: "Acme AI Platform",
+  quarterLabel: "Q4 2026",
+  monthlyArrUsd: 850_000,
+  monthlyAiSpendUsd: 78_500,
+  monthlyAiBudgetUsd: 75_000,
+  monthlyResolvedOutcomes: 620_000,
+  cacheHitRatePct: 64,
+  frontierTrafficSharePct: 38,
+  projectedOptimizationSavingsPct: 32,
+  zdrEnforced: true,
+  topInitiative: "Cascade triage to utility tier + enforce 100K context compaction",
+};
+
+export function generateBoardUnitEconomicsBrief(input: BoardBriefInput): BoardBriefResult {
+  const mrr = Math.max(1, Number.isFinite(input.monthlyArrUsd) ? input.monthlyArrUsd : 1);
+  const spend = Math.max(0, Number.isFinite(input.monthlyAiSpendUsd) ? input.monthlyAiSpendUsd : 0);
+  const budget = Math.max(
+    1,
+    Number.isFinite(input.monthlyAiBudgetUsd) ? input.monthlyAiBudgetUsd : 1,
+  );
+  const outcomes = Math.max(
+    1,
+    Number.isFinite(input.monthlyResolvedOutcomes) ? input.monthlyResolvedOutcomes : 1,
+  );
+  const cacheHit = Math.min(100, Math.max(0, input.cacheHitRatePct));
+  const frontierShare = Math.min(100, Math.max(0, input.frontierTrafficSharePct));
+  const savingsPct = Math.min(90, Math.max(0, input.projectedOptimizationSavingsPct));
+
+  const aiCogsPctOfMrr = (spend / mrr) * 100;
+  const annualizedAiRunRateUsd = spend * 12;
+  const budgetVarianceUsd = spend - budget;
+  const budgetVariancePct = (budgetVarianceUsd / budget) * 100;
+  const costPerResolvedOutcomeUsd = spend / outcomes;
+  const utilityTrafficSharePct = 100 - frontierShare;
+  const projectedAnnualSavingsUsd = annualizedAiRunRateUsd * (savingsPct / 100);
+  const postOptimizationAiCogsPct = aiCogsPctOfMrr * (1 - savingsPct / 100);
+
+  const status: BoardBriefResult["status"] =
+    budgetVariancePct > 10 ? "over-budget" : budgetVariancePct > 0 ? "watch" : "on-budget";
+
+  const slug =
+    input.companyName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-|-$/g, "") || "ai-platform";
+
+  const fmtUsd = (n: number) =>
+    `$${Math.round(n).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  const varianceSign = budgetVarianceUsd >= 0 ? "+" : "-";
+
+  const markdown = `# ${input.companyName} — AI Unit-Economics & TokenOps Brief (${input.quarterLabel})
+
+## Executive Summary
+- **AI COGS Share of MRR:** ${aiCogsPctOfMrr.toFixed(1)}% (${fmtUsd(spend)}/mo · ${fmtUsd(annualizedAiRunRateUsd)} annualized run rate)
+- **Budget Variance:** ${varianceSign}${fmtUsd(Math.abs(budgetVarianceUsd))} (${varianceSign}${Math.abs(budgetVariancePct).toFixed(1)}% vs. ${fmtUsd(budget)} plan) — **Status: ${status.toUpperCase()}**
+- **Cost per Resolved Outcome:** $${costPerResolvedOutcomeUsd.toFixed(4)} across ${outcomes.toLocaleString("en-US")} monthly resolutions
+- **Efficiency Posture:** ${cacheHit.toFixed(0)}% prompt-cache hit rate · ${utilityTrafficSharePct.toFixed(0)}% utility / ${frontierShare.toFixed(0)}% frontier traffic mix
+- **Compliance & Data Posture:** ${input.zdrEnforced ? "Zero Data Retention (ZDR) enforced on production routes" : "Standard provider retention active — ZDR addendum recommended for regulated tenants"}
+
+## Key Unit-Economics Scorecard
+
+| Metric | Current Actual | Target / Post-Optimization |
+| --- | ---: | ---: |
+| Monthly AI Inference Spend | ${fmtUsd(spend)} | ${fmtUsd(spend * (1 - savingsPct / 100))} |
+| AI COGS % of MRR | ${aiCogsPctOfMrr.toFixed(1)}% | ${postOptimizationAiCogsPct.toFixed(1)}% |
+| Annualized Run Rate | ${fmtUsd(annualizedAiRunRateUsd)} | ${fmtUsd(annualizedAiRunRateUsd - projectedAnnualSavingsUsd)} |
+| Prompt Cache Hit Rate | ${cacheHit.toFixed(0)}% | ≥ 75% |
+| Utility / Mid-Tier Routing Share | ${utilityTrafficSharePct.toFixed(0)}% | ≥ 70% |
+
+## Next-Quarter Margin Protection Plan
+- **Primary Lever:** ${input.topInitiative || "Model routing cascade, cache prefix stabilization, and hard tenant caps"}
+- **Projected Annualized Savings:** **${fmtUsd(projectedAnnualSavingsUsd)}/year** (${savingsPct.toFixed(0)}% reduction), improving gross margin by **+${(aiCogsPctOfMrr - postOptimizationAiCogsPct).toFixed(1)} pts**.
+- **Governance Controls:** Enforce per-tenant monthly caps, CI prompt-cache regression checks, and OpenTelemetry GenAI + FOCUS 1.2 cost attribution by feature and customer tier.
+`;
+
+  return {
+    aiCogsPctOfMrr,
+    annualizedAiRunRateUsd,
+    budgetVarianceUsd,
+    budgetVariancePct,
+    costPerResolvedOutcomeUsd,
+    utilityTrafficSharePct,
+    projectedAnnualSavingsUsd,
+    postOptimizationAiCogsPct,
+    status,
+    filename: `${slug}-cfo-board-brief.md`,
+    markdown,
+  };
+}

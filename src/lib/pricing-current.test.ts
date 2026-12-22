@@ -44,3 +44,31 @@ test("every calculator preset points at a priced model in the dataset", () => {
     }
   }
 });
+
+test("open-weight models keep null universal token prices while providing indicative serverless host ranges", () => {
+  const openModels = [
+    pricing.providers.deepseek.models["deepseek-v4-pro"],
+    pricing.providers.deepseek.models["deepseek-v4-flash"],
+    pricing.providers.meta.models["llama-4-scout"],
+    pricing.providers.meta.models["llama-4-maverick"],
+    pricing.providers.qwen.models["qwen3-8-flash-next"],
+    pricing.providers.mistral.models["ministral-8b"],
+  ];
+
+  for (const model of openModels) {
+    assert.equal(model.input_per_mtok, null, model.display_name);
+    assert.equal(model.output_per_mtok, null, model.display_name);
+    assert.ok(model.serverless_host_range.input_min > 0, model.display_name);
+    assert.ok(
+      model.serverless_host_range.input_max >= model.serverless_host_range.input_min,
+      model.display_name,
+    );
+  }
+});
+
+test("embeddings_and_rerankers and grounding_and_tools catalogs are populated", () => {
+  assert.ok(pricing.embeddings_and_rerankers.length >= 5);
+  assert.ok(pricing.grounding_and_tools.length >= 5);
+  assert.ok(pricing.embeddings_and_rerankers.some((entry) => entry.category === "reranker"));
+  assert.ok(pricing.grounding_and_tools.some((tool) => tool.id === "google/search-grounding"));
+});

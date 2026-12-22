@@ -3,7 +3,12 @@ import { useState } from "react";
 import { ArrowRight, Clock3, Coins, Layers3, Ruler, Scale } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
-import { modelCatalogue } from "@/tokenops/data";
+import {
+  embeddingsCatalogue,
+  groundingToolsCatalogue,
+  modelCatalogue,
+  openModelOptions,
+} from "@/tokenops/data";
 
 export const Route = createFileRoute("/models")({
   component: ModelsPage,
@@ -35,7 +40,7 @@ const columns = [
 ] as const;
 
 function ModelsPage() {
-  const [viewMode, setViewMode] = useState<"guide" | "billing">("guide");
+  const [viewMode, setViewMode] = useState<"guide" | "billing" | "ecosystem">("guide");
   const [accessFilter, setAccessFilter] = useState("All");
   const entries =
     accessFilter === "All"
@@ -85,23 +90,191 @@ function ModelsPage() {
           >
             Billing traps &amp; ZDR matrix
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "ecosystem"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "ecosystem" ? "active" : ""}`}
+            onClick={() => setViewMode("ecosystem")}
+          >
+            Open hosts, embeddings &amp; grounding
+          </button>
         </div>
 
-        <div className="filter-tabs" aria-label="Filter model access">
-          {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
-            <button
-              type="button"
-              className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
-              key={filter}
-              onClick={() => setAccessFilter(filter)}
-            >
-              {filter}
-            </button>
-          ))}
-        </div>
+        {viewMode !== "ecosystem" && (
+          <div className="filter-tabs" aria-label="Filter model access">
+            {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
+              <button
+                type="button"
+                className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
+                key={filter}
+                onClick={() => setAccessFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {viewMode === "billing" ? (
+      {viewMode === "ecosystem" ? (
+        <div className="stack">
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <div className="border-b border-border p-4">
+              <h2 className="text-base font-semibold text-foreground">
+                Open-weight &amp; open-source indicative serverless host ranges
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Self-hosted open models have no universal token price (kept as null in{" "}
+                <code className="font-mono">data/pricing.json</code> and calculated from GPU
+                economics). These ranges reflect third-party serverless inference hosts for quick
+                budget scoping.
+              </p>
+            </div>
+            <table className="w-full min-w-[960px] border-collapse text-left text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="p-4 font-semibold text-foreground">Model</th>
+                  <th className="p-4 font-semibold text-foreground">
+                    Serverless Input Range ($/1M)
+                  </th>
+                  <th className="p-4 font-semibold text-foreground">
+                    Serverless Output Range ($/1M)
+                  </th>
+                  <th className="p-4 font-semibold text-foreground">Context</th>
+                  <th className="p-4 font-semibold text-foreground">Common Hosts &amp; Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {openModelOptions.map((item) => (
+                  <tr key={item.id} className="border-b border-border align-top last:border-b-0">
+                    <td className="p-4">
+                      <strong className="block text-foreground">{item.name}</strong>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {item.provider} · {item.accessModel} · {item.license}
+                      </span>
+                    </td>
+                    <td className="p-4 font-mono text-foreground">
+                      {item.serverlessHostRange
+                        ? `$${item.serverlessHostRange.inputMin.toFixed(2)} – $${item.serverlessHostRange.inputMax.toFixed(2)}`
+                        : "Self-hosted / GPU"}
+                    </td>
+                    <td className="p-4 font-mono text-foreground">
+                      {item.serverlessHostRange
+                        ? `$${item.serverlessHostRange.outputMin.toFixed(2)} – $${item.serverlessHostRange.outputMax.toFixed(2)}`
+                        : "Self-hosted / GPU"}
+                    </td>
+                    <td className="p-4 font-mono text-xs text-muted-foreground">
+                      {item.contextTokens >= 1_000_000
+                        ? `${(item.contextTokens / 1_000_000).toFixed(1)}M`
+                        : `${Math.round(item.contextTokens / 1000)}K`}
+                    </td>
+                    <td className="p-4 text-xs leading-5 text-muted-foreground">
+                      {item.serverlessHostRange ? (
+                        <>
+                          <div className="font-medium text-foreground">
+                            {item.serverlessHostRange.hosts.join(" · ")}
+                          </div>
+                          <div className="mt-0.5">{item.serverlessHostRange.note}</div>
+                        </>
+                      ) : (
+                        item.notes
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <div className="border-b border-border p-4">
+              <h2 className="text-base font-semibold text-foreground">
+                Embeddings &amp; cross-encoder rerankers
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Retrieval pipelines rarely fail on embedding token cost — they fail on storing
+                high-dimension vectors and stuffing 20 unranked chunks into frontier LLMs.
+              </p>
+            </div>
+            <table className="w-full min-w-[920px] border-collapse text-left text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="p-4 font-semibold text-foreground">Model</th>
+                  <th className="p-4 font-semibold text-foreground">Rate</th>
+                  <th className="p-4 font-semibold text-foreground">Dimensions / Scoring</th>
+                  <th className="p-4 font-semibold text-foreground">Context</th>
+                  <th className="p-4 font-semibold text-foreground">Engineering Guidance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {embeddingsCatalogue.map((item) => (
+                  <tr key={item.id} className="border-b border-border align-top last:border-b-0">
+                    <td className="p-4">
+                      <strong className="block text-foreground">{item.name}</strong>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {item.provider} · {item.category}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className="font-mono font-semibold text-foreground">
+                        ${item.rateUsd.toFixed(2)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {item.unit}
+                      </span>
+                    </td>
+                    <td className="p-4 text-xs text-muted-foreground">{item.dimensions}</td>
+                    <td className="p-4 font-mono text-xs text-muted-foreground">
+                      {item.contextTokens.toLocaleString()} tok
+                    </td>
+                    <td className="p-4 text-xs leading-5 text-muted-foreground">{item.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border bg-card">
+            <div className="border-b border-border p-4">
+              <h2 className="text-base font-semibold text-foreground">
+                Grounding &amp; built-in provider tool fees
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Hidden per-call fees sit outside $/1M token pricing. On fast utility models, a
+                single web search or grounding call can cost 20–50x more than the tokens themselves.
+              </p>
+            </div>
+            <table className="w-full min-w-[880px] border-collapse text-left text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-border text-xs text-muted-foreground">
+                  <th className="p-4 font-semibold text-foreground">Built-in Tool / Feature</th>
+                  <th className="p-4 font-semibold text-foreground">Fee</th>
+                  <th className="p-4 font-semibold text-foreground">Billing Unit</th>
+                  <th className="p-4 font-semibold text-foreground">Cost Control Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groundingToolsCatalogue.map((tool) => (
+                  <tr key={tool.id} className="border-b border-border align-top last:border-b-0">
+                    <td className="p-4">
+                      <strong className="block text-foreground">{tool.name}</strong>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">
+                        {tool.provider} · verified {tool.verifiedDate}
+                      </span>
+                    </td>
+                    <td className="p-4 font-mono font-semibold text-money-text">
+                      ${tool.rateUsd.toFixed(2)}
+                    </td>
+                    <td className="p-4 text-xs text-muted-foreground">{tool.unit}</td>
+                    <td className="p-4 text-xs leading-5 text-muted-foreground">{tool.notes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : viewMode === "billing" ? (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full min-w-[1040px] border-collapse text-left text-sm tabular-nums">
             <thead>

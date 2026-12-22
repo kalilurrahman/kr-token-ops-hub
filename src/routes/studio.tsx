@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ComponentType } from "react";
-import { ArrowLeft, Calculator, BookOpen, Compass } from "lucide-react";
+import { ArrowLeft, Calculator, BookOpen, Compass, SlidersHorizontal, X } from "lucide-react";
+import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import type { NavSection } from "../../tokenops_v2/src/types/tokenops";
-import type { TokenOpsStudioProps } from "../../tokenops_v2/src/App";
+import type { StudioRolePreset, TokenOpsStudioProps } from "../../tokenops_v2/src/App";
 
 const VALID_SECTIONS = new Set<NavSection>([
   "overview",
@@ -82,11 +83,24 @@ export const Route = createFileRoute("/studio")({
   }),
 });
 
+const ROLE_PRESETS: readonly {
+  id: StudioRolePreset;
+  label: string;
+  defaultSection: NavSection;
+}[] = [
+  { id: "all", label: "All 40", defaultSection: "overview" },
+  { id: "platform", label: "Platform / Staff Eng", defaultSection: "router" },
+  { id: "finops", label: "FinOps & Margin", defaultSection: "overview" },
+  { id: "security", label: "Security & Gov", defaultSection: "policyguardrails" },
+];
+
 function OpsStudioPage() {
   const { section } = Route.useSearch();
   const navigate = useNavigate({ from: "/studio" });
   const [StudioApp, setStudioApp] = useState<ComponentType<TokenOpsStudioProps> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [rolePreset, setRolePreset] = useState<StudioRolePreset>("all");
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -113,18 +127,60 @@ function OpsStudioPage() {
     });
   };
 
+  const handleRolePresetChange = (preset: (typeof ROLE_PRESETS)[number]) => {
+    setRolePreset(preset.id);
+    if (preset.id !== "all") {
+      handleSectionChange(preset.defaultSection);
+    }
+  };
+
   return (
     <div className="flex flex-col">
       <div className="border-b border-border bg-surface-1 px-4 py-2.5 lg:px-8">
         <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-foreground">Ops Studio</span>
-            <span aria-hidden="true">·</span>
-            <span>Interactive Commercial Workbench</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono">40 modules · 5 FinOps &amp; Product Ops pillars</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">Ops Studio</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">Dec 2026 pricing</span>
+            </div>
+            <div
+              className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-0.5"
+              role="tablist"
+              aria-label="Filter Ops Studio modules by role"
+            >
+              {ROLE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={rolePreset === preset.id}
+                  onClick={() => handleRolePresetChange(preset)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                    rolePreset === preset.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
           </div>
+
           <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setWizardOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 font-semibold text-money-text transition-colors hover:border-money/60"
+            >
+              {wizardOpen ? (
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{wizardOpen ? "Close Start Wizard" : "60-Sec Start Wizard"}</span>
+            </button>
             <Link
               to="/calculator"
               className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
@@ -150,6 +206,21 @@ function OpsStudioPage() {
         </div>
       </div>
 
+      {wizardOpen && (
+        <div className="border-b border-border bg-surface-2 px-4 py-5 lg:px-8">
+          <div className="mx-auto max-w-[1528px]">
+            <ArchitectureIntakeWizard
+              compact
+              onLaunchStudioSection={(targetSection) => {
+                setRolePreset("all");
+                handleSectionChange(targetSection);
+                setWizardOpen(false);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {loadError ? (
         <div className="mx-auto my-12 max-w-lg rounded-xl border border-risk/40 bg-card p-6 text-center">
           <p className="text-base font-semibold text-foreground">Unable to load Ops Studio</p>
@@ -166,6 +237,7 @@ function OpsStudioPage() {
         <div className="ops-studio-scope">
           <StudioApp
             embedded
+            rolePreset={rolePreset}
             initialSection={section ?? "overview"}
             onSectionChange={handleSectionChange}
           />

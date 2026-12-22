@@ -1,3 +1,35 @@
+export interface ServerlessHostRange {
+  inputMin: number;
+  inputMax: number;
+  outputMin: number;
+  outputMax: number;
+  hosts: string[];
+  note: string;
+}
+
+export interface EmbeddingCatalogueEntry {
+  id: string;
+  provider: string;
+  name: string;
+  category: "embedding" | "reranker";
+  rateUsd: number;
+  unit: string;
+  dimensions: string;
+  contextTokens: number;
+  verifiedDate: string;
+  notes: string;
+}
+
+export interface GroundingToolEntry {
+  id: string;
+  provider: string;
+  name: string;
+  rateUsd: number;
+  unit: string;
+  verifiedDate: string;
+  notes: string;
+}
+
 export interface ModelCatalogueEntry {
   id: string;
   provider: string;
@@ -16,6 +48,7 @@ export interface ModelCatalogueEntry {
   thinkingAlwaysOn: boolean;
   zdrEligible: boolean;
   promoExpires: string | null;
+  serverlessHostRange: ServerlessHostRange | null;
   tier: string;
   accessModel: "proprietary" | "open-weight" | "open-source";
   deployment: string;

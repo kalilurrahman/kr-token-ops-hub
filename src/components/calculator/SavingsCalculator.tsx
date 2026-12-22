@@ -13,12 +13,14 @@ import { RAGCalculator, RoutingCalculator } from "./RoutingCalculators";
 import { BudgetCalculator, CachingCalculator } from "./BudgetCalculators";
 import { SelfHostedCalculator, TCOCalculator } from "./InfrastructureCalculators";
 import { BillingTrapsCalculators } from "./BillingTrapsCalculators";
+import { PlatformCalculators } from "./PlatformCalculators";
 
-type CalcCategory = "all" | "billing" | "agents" | "routing" | "infra";
+type CalcCategory = "all" | "billing" | "platform" | "agents" | "routing" | "infra";
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (16)" },
+  { id: "all", label: "All calculators (19)" },
   { id: "billing", label: "2026 Billing Mechanics" },
+  { id: "platform", label: "Platform & SaaS Margin" },
   { id: "agents", label: "Agents & Quality" },
   { id: "routing", label: "Routing, RAG & Batch" },
   { id: "infra", label: "Infra, Budget & TCO" },
@@ -126,9 +128,10 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Sixteen calculators derived from the model catalogue verified {pricingReviewedDate} —
-          including real cached-read rates, cache-write surcharges, reasoning-token taxes,
-          long-context cliffs, agent loops, decision routing, and self-hosted GPU break-even.
+          Nineteen calculators derived from the model catalogue verified {pricingReviewedDate} —
+          covering cached-read rates, cache-write surcharges, reasoning-token taxes, long-context
+          cliffs, SaaS power-user margins, MCP fan-out, fine-tune break-even, and self-hosted GPU
+          economics.
         </p>
         <LastReviewed page="/calculator" />
       </div>
@@ -287,6 +290,7 @@ export function SavingsCalculator() {
       <div className="calc-stack">
         <ScenarioComparison />
         {(activeCategory === "all" || activeCategory === "billing") && <BillingTrapsCalculators />}
+        {(activeCategory === "all" || activeCategory === "platform") && <PlatformCalculators />}
         {(activeCategory === "all" || activeCategory === "agents") && <OptimizationCalculators />}
         {(activeCategory === "all" || activeCategory === "agents") && <AdvancedCalculators />}
         {(activeCategory === "all" || activeCategory === "routing") && (

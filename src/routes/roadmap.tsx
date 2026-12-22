@@ -1,7 +1,26 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, Compass, Ruler, ShieldCheck, Sparkles, Repeat, Flag } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Check,
+  Compass,
+  Copy,
+  Download,
+  Flag,
+  Repeat,
+  Ruler,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
+import {
+  DEFAULT_ROADMAP_INPUT,
+  generateRoadmapPlan,
+  type MaturityLevel,
+  type PrimaryWorkload,
+  type RoadmapBuilderInput,
+  type SpendBand,
+} from "@/lib/roadmap-wizard";
 
 export const Route = createFileRoute("/roadmap")({
   component: RoadmapPage,
@@ -121,12 +140,14 @@ function RoadmapPage() {
               className="primary-action"
               after={<ArrowRight size={17} aria-hidden="true" />}
             />
-            <Link className="secondary-action" to="/dashboard">
-              View dashboard
+            <Link className="secondary-action" to="/governance">
+              Policy-as-Code Hub
             </Link>
           </div>
         </div>
       </section>
+
+      <InteractiveRoadmapBuilder />
 
       <section className="exec-summary">
         <div>
@@ -203,12 +224,178 @@ function RoadmapPage() {
             Most failed TokenOps rollouts share the same handful of mistakes. Watch for these early.
           </p>
         </div>
-        <ul style={{ margin: 0, paddingLeft: "1.2rem", lineHeight: 1.7 }}>
+        <ul className="m-0 pl-5 leading-7">
           {ANTIPATTERNS.map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>
       </section>
     </div>
+  );
+}
+
+function InteractiveRoadmapBuilder() {
+  const [input, setInput] = useState<RoadmapBuilderInput>(DEFAULT_ROADMAP_INPUT);
+  const [copied, setCopied] = useState(false);
+
+  const plan = useMemo(() => generateRoadmapPlan(input), [input]);
+
+  const update = <K extends keyof RoadmapBuilderInput>(key: K, value: RoadmapBuilderInput[K]) =>
+    setInput((prev) => ({ ...prev, [key]: value }));
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(plan.markdown);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([plan.markdown], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = plan.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <section
+      className="rounded-2xl border border-border bg-card p-6"
+      aria-label="Interactive 30/60/90-day TokenOps Roadmap Builder"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <p className="eyebrow mb-1">Interactive 30/60/90-day builder</p>
+          <h2 className="text-2xl font-semibold text-foreground">
+            Generate your tailored rollout plan
+          </h2>
+          <p className="mt-1 m-0 text-sm text-muted-foreground">
+            Tune spend band, workload, and maturity to export a Linear/Jira/Notion-ready Markdown
+            rollout checklist with named RACI owners and exit KPIs.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className="secondary-action whitespace-nowrap !py-2 !px-3 text-xs"
+          >
+            {copied ? (
+              <Check size={15} aria-hidden="true" />
+            ) : (
+              <Copy size={15} aria-hidden="true" />
+            )}
+            <span>{copied ? "Copied Markdown" : "Copy Markdown"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="primary-action button-action whitespace-nowrap !py-2 !px-3 text-xs"
+          >
+            <Download size={15} aria-hidden="true" />
+            <span>Download .md</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Team / org label
+          <input
+            type="text"
+            value={input.teamName}
+            onChange={(e) => update("teamName", e.target.value)}
+            className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+          />
+        </label>
+
+        <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Monthly AI spend band
+          <select
+            value={input.monthlySpendBand}
+            onChange={(e) => update("monthlySpendBand", e.target.value as SpendBand)}
+            className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+          >
+            <option value="under-10k">&lt;$10K / month</option>
+            <option value="10k-50k">$10K – $50K / month</option>
+            <option value="50k-250k">$50K – $250K / month</option>
+            <option value="over-250k">$250K+ / month</option>
+          </select>
+        </label>
+
+        <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Starting maturity
+          <select
+            value={input.maturityLevel}
+            onChange={(e) => update("maturityLevel", e.target.value as MaturityLevel)}
+            className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+          >
+            <option value="ad-hoc">Ad-hoc (no gateway / tags)</option>
+            <option value="tagged">Tagged (basic dashboards)</option>
+            <option value="governed">Governed (ready to scale)</option>
+          </select>
+        </label>
+
+        <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+          Primary workload
+          <select
+            value={input.primaryWorkload}
+            onChange={(e) => update("primaryWorkload", e.target.value as PrimaryWorkload)}
+            className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+          >
+            <option value="coding-mcp-agents">Coding &amp; MCP Agents</option>
+            <option value="saas-copilot">SaaS Copilot (Seat-Priced)</option>
+            <option value="rag-retrieval">Enterprise RAG &amp; Search</option>
+            <option value="batch-extraction">Batch &amp; Document Extraction</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-xs text-muted-foreground">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-foreground">
+          <input
+            type="checkbox"
+            className="h-4 w-4"
+            checked={input.zdrRequired}
+            onChange={(e) => update("zdrRequired", e.target.checked)}
+          />
+          <span>Require Zero Data Retention (ZDR) &amp; PII redaction milestones</span>
+        </label>
+        <div className="tabular-nums">
+          Target impact: <strong className="text-saving">{plan.expectedSavingsBand}</strong> ·{" "}
+          <span>{plan.recommendedCadence}</span>
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-4 lg:grid-cols-3">
+        {plan.phases.map((phase) => (
+          <article
+            key={phase.window}
+            className="flex flex-col justify-between rounded-xl border border-border bg-surface-1 p-4"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="font-mono font-semibold text-money-text">{phase.window}</span>
+                <span>{phase.owner}</span>
+              </div>
+              <h3 className="mt-1.5 text-base font-semibold text-foreground">{phase.theme}</h3>
+              <ul className="mt-3 m-0 grid gap-2 pl-4 text-xs leading-5 text-muted-foreground">
+                {phase.deliverables.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="mt-4 border-t border-border pt-2.5 text-xs text-muted-foreground">
+              <strong className="text-foreground">Exit KPI:</strong> {phase.targetKpi}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

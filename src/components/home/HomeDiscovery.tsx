@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Wrench,
 } from "lucide-react";
+import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 
 const OPERATING_FLOW = [
   {
@@ -28,8 +29,8 @@ const OPERATING_FLOW = [
     step: "02. Simulate",
     to: "/calculator" as const,
     icon: Calculator,
-    title: "16 Economics Calculators",
-    desc: "Model reasoning-token taxes, long-context cliffs, Poisson cache-write break-even, agent loops, and self-hosted GPU TCO.",
+    title: "19 Economics Calculators",
+    desc: "Model reasoning taxes, context cliffs, SaaS power-user margins, MCP fan-out, fine-tune break-even, and self-hosted GPU TCO.",
   },
   {
     step: "03. Govern",
@@ -90,6 +91,10 @@ export function HomeDiscovery() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1200px] px-4">
+        <ArchitectureIntakeWizard />
       </section>
 
       <section className="mx-auto w-full max-w-[1200px] px-4">
