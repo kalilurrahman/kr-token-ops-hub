@@ -30,6 +30,7 @@ import {
 import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WorkspaceSettingsButton } from "@/components/WorkspaceProvider";
 import {
   Dialog,
   DialogContent,
@@ -64,7 +65,7 @@ export const FULL_NAV = [
   { to: "/guide", label: "Operating Manual", icon: BookOpen, group: "Benchmark" },
   { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Benchmark" },
   { to: "/about", label: "About", icon: Info, group: "Benchmark" },
-  { to: "/calculator", label: "Calculators (16)", icon: Calculator, group: "Simulate" },
+  { to: "/calculator", label: "Calculators (19)", icon: Calculator, group: "Simulate" },
   { to: "/optimize", label: "Optimize Playbook", icon: Sparkles, group: "Simulate" },
   { to: "/techniques", label: "Techniques", icon: Layers, group: "Simulate" },
   { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Simulate" },
@@ -171,6 +172,7 @@ export function SiteHeader() {
 
         <div className="site-header-actions">
           <NavSearch />
+          <WorkspaceSettingsButton />
           <ThemeToggle />
           <ReviewCta
             className="to-btn-gold site-header-cta"

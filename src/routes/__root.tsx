@@ -16,6 +16,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { EmailLinkCompletion } from "@/components/EmailLinkCompletion";
+import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { DEFAULT_THEME, THEME_COLOR, THEME_HEAD_SCRIPT } from "@/lib/theme";
 import { RELEASE_VERSION } from "@/lib/release";
 import { canonicalLink, SITE_ORIGIN } from "@/lib/canonical";
@@ -190,17 +191,19 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <EmailLinkCompletion />
-      <div className="to-bg-glow" aria-hidden="true" />
-      <div className="to-bg-grid" aria-hidden="true" />
-      <div className="tokenops-root flex min-h-screen flex-col">
-        <SiteHeader />
-        <main className={isStudio ? "app-shell-studio flex-1" : "app-shell flex-1"}>
-          <Outlet />
-        </main>
-        <SiteFooter />
-        <MobileTabBar />
-      </div>
+      <WorkspaceProvider>
+        <EmailLinkCompletion />
+        <div className="to-bg-glow" aria-hidden="true" />
+        <div className="to-bg-grid" aria-hidden="true" />
+        <div className="tokenops-root flex min-h-screen flex-col">
+          <SiteHeader />
+          <main className={isStudio ? "app-shell-studio flex-1" : "app-shell flex-1"}>
+            <Outlet />
+          </main>
+          <SiteFooter />
+          <MobileTabBar />
+        </div>
+      </WorkspaceProvider>
     </QueryClientProvider>
   );
 }

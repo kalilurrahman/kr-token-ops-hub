@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, Clock3, Coins, Layers3, Ruler, Scale } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
 import {
   embeddingsCatalogue,
@@ -40,6 +41,7 @@ const columns = [
 ] as const;
 
 function ModelsPage() {
+  const { profile, formatRate } = useWorkspace();
   const [viewMode, setViewMode] = useState<"guide" | "billing" | "ecosystem">("guide");
   const [accessFilter, setAccessFilter] = useState("All");
   const entries =
@@ -66,6 +68,15 @@ function ModelsPage() {
           Compare proprietary, open-weight, and open-source routes alongside structured 2026 billing
           rules — cache-write TTLs, long-context cliffs, always-on thinking, and zero-data-retention
           eligibility. Reviewed {MODEL_REVIEW_DATE}.
+          {(profile.currency !== "USD" || profile.enterpriseDiscountPct > 0) && (
+            <span className="ml-1.5 font-mono text-xs font-semibold text-money-text">
+              Showing {profile.currency}
+              {profile.enterpriseDiscountPct > 0
+                ? ` · -${profile.enterpriseDiscountPct}% enterprise discount applied`
+                : ""}
+              .
+            </span>
+          )}
         </p>
         <LastReviewed page="/models" />
       </div>
@@ -299,7 +310,7 @@ function ModelsPage() {
                   <td className="p-4 font-mono text-foreground">
                     {item.inputPrice !== null && item.outputPrice !== null ? (
                       <>
-                        ${item.inputPrice} / ${item.outputPrice}
+                        {formatRate(item.inputPrice)} / {formatRate(item.outputPrice)}
                       </>
                     ) : (
                       <span className="text-muted-foreground">Self-hosted / infra</span>
@@ -314,14 +325,16 @@ function ModelsPage() {
                     <div>
                       Read:{" "}
                       <span className="font-mono text-foreground">
-                        {item.cachedInputPrice !== null ? `$${item.cachedInputPrice}/M` : "—"}
+                        {item.cachedInputPrice !== null
+                          ? `${formatRate(item.cachedInputPrice)}/M`
+                          : "—"}
                       </span>
                     </div>
                     {item.cacheWriteShortPrice !== null && (
                       <div>
                         Write ({item.cacheWriteShortLabel ?? "Short"}):{" "}
                         <span className="font-mono text-foreground">
-                          ${item.cacheWriteShortPrice}/M
+                          {formatRate(item.cacheWriteShortPrice)}/M
                         </span>
                       </div>
                     )}
@@ -329,7 +342,7 @@ function ModelsPage() {
                       <div>
                         Write ({item.cacheWriteLongLabel ?? "Long"}):{" "}
                         <span className="font-mono text-foreground">
-                          ${item.cacheWriteLongPrice}/M
+                          {formatRate(item.cacheWriteLongPrice)}/M
                         </span>
                       </div>
                     )}
@@ -341,7 +354,14 @@ function ModelsPage() {
                           &gt;{Math.round(item.longContextThreshold / 1000)}K tokens
                         </span>
                         <div>
-                          Reprices to ${item.longContextInputPrice}/${item.longContextOutputPrice}
+                          Reprices to{" "}
+                          {item.longContextInputPrice !== null
+                            ? formatRate(item.longContextInputPrice)
+                            : "—"}
+                          /
+                          {item.longContextOutputPrice !== null
+                            ? formatRate(item.longContextOutputPrice)
+                            : "—"}
                         </div>
                       </>
                     ) : (

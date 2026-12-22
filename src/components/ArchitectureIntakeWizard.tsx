@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Calculator, Compass, Cpu, ShieldCheck } from "lucide-react";
 import {
-  DEFAULT_INTAKE_INPUT,
   generateArchitecturePrescription,
   type ArchitectureIntakeInput,
   type DataSensitivity,
@@ -10,6 +9,7 @@ import {
   type PrimaryWorkload,
   type SpendBand,
 } from "@/lib/roadmap-wizard";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { modelCatalogue } from "@/tokenops/data";
 import type { NavSection } from "../../tokenops_v2/src/types/tokenops";
 
@@ -22,7 +22,17 @@ export function ArchitectureIntakeWizard({
   compact = false,
   onLaunchStudioSection,
 }: ArchitectureIntakeWizardProps) {
-  const [input, setInput] = useState<ArchitectureIntakeInput>(DEFAULT_INTAKE_INPUT);
+  const { profile, updateProfile } = useWorkspace();
+
+  const input: ArchitectureIntakeInput = useMemo(
+    () => ({
+      workload: profile.primaryWorkload,
+      spendBand: profile.spendBand,
+      latencySla: profile.latencySla,
+      dataSensitivity: profile.dataSensitivity,
+    }),
+    [profile.primaryWorkload, profile.spendBand, profile.latencySla, profile.dataSensitivity],
+  );
 
   const prescription = useMemo(
     () => generateArchitecturePrescription(input, modelCatalogue),
@@ -32,7 +42,18 @@ export function ArchitectureIntakeWizard({
   const update = <K extends keyof ArchitectureIntakeInput>(
     key: K,
     value: ArchitectureIntakeInput[K],
-  ) => setInput((prev) => ({ ...prev, [key]: value }));
+  ) => {
+    if (key === "workload") updateProfile({ primaryWorkload: value as PrimaryWorkload });
+    else if (key === "spendBand") updateProfile({ spendBand: value as SpendBand });
+    else if (key === "latencySla") updateProfile({ latencySla: value as LatencySla });
+    else if (key === "dataSensitivity") {
+      const next = value as DataSensitivity;
+      updateProfile({
+        dataSensitivity: next,
+        zdrRequired: next !== "standard",
+      });
+    }
+  };
 
   return (
     <div

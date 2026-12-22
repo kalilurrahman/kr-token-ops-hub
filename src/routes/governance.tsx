@@ -14,6 +14,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import {
   DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
@@ -126,14 +127,33 @@ function GovernanceHubPage() {
 }
 
 function PolicyAsCodePanel() {
-  const [config, setConfig] = useState<GovernancePolicyConfig>(DEFAULT_GOVERNANCE_CONFIG);
+  const { profile, updateProfile } = useWorkspace();
+  const [config, setConfig] = useState<GovernancePolicyConfig>(() => ({
+    ...DEFAULT_GOVERNANCE_CONFIG,
+    orgName: profile.orgName,
+    monthlyHardCapUsd: profile.monthlyAiBudgetUsd,
+    requireZdr: profile.zdrRequired,
+  }));
   const [format, setFormat] = useState<PolicyArtifactFormat>("litellm");
   const [copied, setCopied] = useState(false);
 
-  const eligibleModels = useMemo(() => getEligibleModels(config, modelCatalogue), [config]);
+  const syncedConfig = useMemo<GovernancePolicyConfig>(
+    () => ({
+      ...config,
+      orgName: profile.orgName,
+      monthlyHardCapUsd: profile.monthlyAiBudgetUsd,
+      requireZdr: profile.zdrRequired,
+    }),
+    [config, profile.orgName, profile.monthlyAiBudgetUsd, profile.zdrRequired],
+  );
+
+  const eligibleModels = useMemo(
+    () => getEligibleModels(syncedConfig, modelCatalogue),
+    [syncedConfig],
+  );
   const artifact = useMemo(
-    () => generatePolicyArtifact(config, format, eligibleModels),
-    [config, format, eligibleModels],
+    () => generatePolicyArtifact(syncedConfig, format, eligibleModels),
+    [syncedConfig, format, eligibleModels],
   );
 
   const handleCopy = async () => {
@@ -159,7 +179,12 @@ function PolicyAsCodePanel() {
   const update = <K extends keyof GovernancePolicyConfig>(
     key: K,
     value: GovernancePolicyConfig[K],
-  ) => setConfig((prev) => ({ ...prev, [key]: value }));
+  ) => {
+    setConfig((prev) => ({ ...prev, [key]: value }));
+    if (key === "orgName") updateProfile({ orgName: String(value) });
+    else if (key === "monthlyHardCapUsd") updateProfile({ monthlyAiBudgetUsd: Number(value) });
+    else if (key === "requireZdr") updateProfile({ zdrRequired: Boolean(value) });
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-12">
@@ -175,7 +200,7 @@ function PolicyAsCodePanel() {
           Organization / service slug
           <input
             type="text"
-            value={config.orgName}
+            value={syncedConfig.orgName}
             onChange={(e) => update("orgName", e.target.value)}
           />
         </label>
@@ -184,7 +209,7 @@ function PolicyAsCodePanel() {
           <label>
             Environment
             <select
-              value={config.environment}
+              value={syncedConfig.environment}
               onChange={(e) =>
                 update("environment", e.target.value === "staging" ? "staging" : "production")
               }
@@ -197,7 +222,7 @@ function PolicyAsCodePanel() {
           <label>
             Data classification
             <select
-              value={config.dataTier}
+              value={syncedConfig.dataTier}
               onChange={(e) => update("dataTier", e.target.value as DataClassificationTier)}
             >
               <option value="public">Public</option>
@@ -214,7 +239,7 @@ function PolicyAsCodePanel() {
             <input
               type="number"
               min={100}
-              value={config.monthlyHardCapUsd}
+              value={syncedConfig.monthlyHardCapUsd}
               onChange={(e) => update("monthlyHardCapUsd", Math.max(0, Number(e.target.value)))}
             />
           </label>
@@ -223,7 +248,7 @@ function PolicyAsCodePanel() {
             <input
               type="number"
               min={10}
-              value={config.perTenantCapUsd}
+              value={syncedConfig.perTenantCapUsd}
               onChange={(e) => update("perTenantCapUsd", Math.max(0, Number(e.target.value)))}
             />
           </label>
@@ -274,7 +299,7 @@ function PolicyAsCodePanel() {
             <input
               type="checkbox"
               className="!w-4 !h-4"
-              checked={config.requireZdr}
+              checked={syncedConfig.requireZdr}
               onChange={(e) => update("requireZdr", e.target.checked)}
             />
             <span>Enforce Zero Data Retention (ZDR) eligible routes only</span>
@@ -742,13 +767,39 @@ function ComplianceMatrixPanel() {
 }
 
 function BoardBriefPanel() {
-  const [input, setInput] = useState<BoardBriefInput>(DEFAULT_BOARD_BRIEF_INPUT);
+  const { profile, updateProfile, formatMoney } = useWorkspace();
+  const [localInput, setLocalInput] = useState<BoardBriefInput>(DEFAULT_BOARD_BRIEF_INPUT);
   const [copied, setCopied] = useState(false);
+
+  const input = useMemo<BoardBriefInput>(
+    () => ({
+      ...localInput,
+      companyName: profile.orgName,
+      monthlyAiSpendUsd: profile.monthlyAiSpendUsd,
+      monthlyAiBudgetUsd: profile.monthlyAiBudgetUsd,
+      cacheHitRatePct: profile.cacheHitRatePct,
+      zdrEnforced: profile.zdrRequired,
+    }),
+    [
+      localInput,
+      profile.orgName,
+      profile.monthlyAiSpendUsd,
+      profile.monthlyAiBudgetUsd,
+      profile.cacheHitRatePct,
+      profile.zdrRequired,
+    ],
+  );
 
   const brief = useMemo(() => generateBoardUnitEconomicsBrief(input), [input]);
 
-  const update = <K extends keyof BoardBriefInput>(key: K, value: BoardBriefInput[K]) =>
-    setInput((prev) => ({ ...prev, [key]: value }));
+  const update = <K extends keyof BoardBriefInput>(key: K, value: BoardBriefInput[K]) => {
+    setLocalInput((prev) => ({ ...prev, [key]: value }));
+    if (key === "companyName") updateProfile({ orgName: String(value) });
+    else if (key === "monthlyAiSpendUsd") updateProfile({ monthlyAiSpendUsd: Number(value) });
+    else if (key === "monthlyAiBudgetUsd") updateProfile({ monthlyAiBudgetUsd: Number(value) });
+    else if (key === "cacheHitRatePct") updateProfile({ cacheHitRatePct: Number(value) });
+    else if (key === "zdrEnforced") updateProfile({ zdrRequired: Boolean(value) });
+  };
 
   const handleCopy = async () => {
     try {
@@ -980,12 +1031,11 @@ function BoardBriefPanel() {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Annualized savings</div>
+            <div className="text-xs text-muted-foreground">
+              Annualized savings ({profile.currency})
+            </div>
             <div className="mt-1 font-mono text-lg font-semibold text-saving">
-              $
-              {Math.round(brief.projectedAnnualSavingsUsd).toLocaleString("en-US", {
-                maximumFractionDigits: 0,
-              })}
+              {formatMoney(brief.projectedAnnualSavingsUsd)}
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TokenRunForm } from "@/components/tracker/TokenRunForm";
 import { TrackerDashboard } from "@/components/tracker/TrackerDashboard";
 import { TokenRunHistory } from "@/components/tracker/TokenRunHistory";
+import { UsageImportPanel } from "@/components/tracker/UsageImportPanel";
 import { createEmptyTokenRun, tokenRunsToCsv } from "@/lib/token-tracker";
 import {
   deleteTokenRun,
@@ -151,6 +152,22 @@ function TokenTrackerPage() {
           {error}
         </p>
       )}
+
+      <UsageImportPanel
+        onImported={(_count, message) => {
+          setNotice(message);
+          void refresh();
+        }}
+        onPrefillRun={(run) => {
+          setFormRun(run);
+          setNotice(
+            "Trace totals prefilled below. Review the cost and baseline, then save to your device.",
+          );
+          document
+            .getElementById("log-run")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
 
       <TokenRunForm
         key={`${formRun.id || "new"}-${formRun.updatedAt}`}

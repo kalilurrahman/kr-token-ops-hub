@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  DEFAULT_WORKSPACE_PROFILE,
+  applyEnterpriseDiscount,
+  formatTokenRate,
+  formatWorkspaceMoney,
+  parseStoredWorkspace,
+  spendToBand,
+} from "./workspace-context";
+
+test("applyEnterpriseDiscount clamps discounts between 0 and 60 percent", () => {
+  assert.equal(applyEnterpriseDiscount(100, 20), 80);
+  assert.equal(applyEnterpriseDiscount(100, 95), 40);
+  assert.equal(applyEnterpriseDiscount(100, -10), 100);
+});
+
+test("formatWorkspaceMoney and formatTokenRate apply currency conversion and enterprise discounts", () => {
+  const eurDiscounted = { currency: "EUR" as const, enterpriseDiscountPct: 25 };
+  // $100 * 0.75 = $75 * 0.92 = €69
+  assert.equal(formatWorkspaceMoney(100, eurDiscounted, { applyDiscount: true }), "€69");
+  // $8/M * 0.75 = $6 * 0.92 = €5.52
+  assert.equal(formatTokenRate(8, eurDiscounted, true), "€5.52");
+  // Without discount: $8 * 0.92 = €7.36
+  assert.equal(formatTokenRate(8, eurDiscounted, false), "€7.36");
+});
+
+test("parseStoredWorkspace safely recovers defaults on invalid JSON and preserves valid fields", () => {
+  assert.deepEqual(parseStoredWorkspace("{bad-json"), DEFAULT_WORKSPACE_PROFILE);
+
+  const parsed = parseStoredWorkspace(
+    JSON.stringify({
+      orgName: "FinOps Guild",
+      currency: "GBP",
+      enterpriseDiscountPct: 18,
+      zdrRequired: false,
+    }),
+  );
+  assert.equal(parsed.orgName, "FinOps Guild");
+  assert.equal(parsed.currency, "GBP");
+  assert.equal(parsed.enterpriseDiscountPct, 18);
+  assert.equal(parsed.zdrRequired, false);
+  assert.equal(spendToBand(180_000), "50k-250k");
+});

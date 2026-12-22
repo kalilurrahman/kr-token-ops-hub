@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import {
   DEFAULT_ROADMAP_INPUT,
   generateRoadmapPlan,
@@ -235,13 +236,39 @@ function RoadmapPage() {
 }
 
 function InteractiveRoadmapBuilder() {
-  const [input, setInput] = useState<RoadmapBuilderInput>(DEFAULT_ROADMAP_INPUT);
+  const { profile, updateProfile } = useWorkspace();
+  const [maturityLevel, setMaturityLevel] = useState<MaturityLevel>(
+    DEFAULT_ROADMAP_INPUT.maturityLevel,
+  );
   const [copied, setCopied] = useState(false);
+
+  const input = useMemo<RoadmapBuilderInput>(
+    () => ({
+      teamName: profile.orgName,
+      monthlySpendBand: profile.spendBand,
+      maturityLevel,
+      primaryWorkload: profile.primaryWorkload,
+      zdrRequired: profile.zdrRequired,
+    }),
+    [
+      profile.orgName,
+      profile.spendBand,
+      maturityLevel,
+      profile.primaryWorkload,
+      profile.zdrRequired,
+    ],
+  );
 
   const plan = useMemo(() => generateRoadmapPlan(input), [input]);
 
-  const update = <K extends keyof RoadmapBuilderInput>(key: K, value: RoadmapBuilderInput[K]) =>
-    setInput((prev) => ({ ...prev, [key]: value }));
+  const update = <K extends keyof RoadmapBuilderInput>(key: K, value: RoadmapBuilderInput[K]) => {
+    if (key === "maturityLevel") setMaturityLevel(value as MaturityLevel);
+    else if (key === "teamName") updateProfile({ orgName: String(value) });
+    else if (key === "monthlySpendBand") updateProfile({ spendBand: value as SpendBand });
+    else if (key === "primaryWorkload")
+      updateProfile({ primaryWorkload: value as PrimaryWorkload });
+    else if (key === "zdrRequired") updateProfile({ zdrRequired: Boolean(value) });
+  };
 
   const handleCopy = async () => {
     try {

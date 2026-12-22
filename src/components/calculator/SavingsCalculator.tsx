@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Download, Link2 } from "lucide-react";
+import { Check, Download, Link2, RefreshCw } from "lucide-react";
 import { Route } from "@/routes/calculator";
 import { AdvancedCalculators } from "@/components/advanced-calculators";
 import { LastReviewed } from "@/components/LastReviewed";
 import { OptimizationCalculators } from "@/components/optimization-calculators";
 import { ScenarioComparison } from "@/components/scenario-comparison";
+import { useWorkspace } from "@/components/WorkspaceProvider";
+import { spendToBand } from "@/lib/workspace-context";
 import { providerPresets, exportScenarioCSV, pricingReviewedDate } from "@/tokenops/data";
 import { scenarioFromSearch, scenarioShareUrl, scenarioToSearch } from "@/lib/calculator-scenario";
 import { calculateBlendedSavings } from "@/lib/billing-mechanics";
@@ -29,6 +31,7 @@ const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
 export function SavingsCalculator() {
   // A shared link seeds the inputs (server render included); defaults otherwise.
   const search = Route.useSearch();
+  const { profile, updateProfile, formatMoney, formatRate } = useWorkspace();
   const [initial] = useState(() => scenarioFromSearch(search, Object.keys(providerPresets)));
   const navigate = useNavigate({ from: Route.fullPath });
   const [provider, setProvider] = useState(initial.provider);
@@ -40,6 +43,7 @@ export function SavingsCalculator() {
   const [cheapModelShare, setCheapModelShare] = useState(initial.cheapModelShare);
   const [implementationCost, setImplementationCost] = useState(initial.implementationCost);
   const [activeCategory, setActiveCategory] = useState<CalcCategory>("all");
+  const [workspaceSynced, setWorkspaceSynced] = useState(false);
   const [shareState, setShareState] = useState<{
     status: "idle" | "copied" | "manual";
     url: string;
@@ -206,22 +210,16 @@ export function SavingsCalculator() {
         </form>
         <div className="result-surface tabular-nums">
           <div className="metric-row">
-            <span>Baseline monthly</span>
-            <strong>
-              ${summary.baselineMonthly.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </strong>
+            <span>Baseline monthly ({profile.currency})</span>
+            <strong>{formatMoney(summary.baselineMonthly, { applyDiscount: true })}</strong>
           </div>
           <div className="metric-row">
-            <span>Optimized monthly</span>
-            <strong>
-              ${summary.optimizedMonthly.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </strong>
+            <span>Optimized monthly ({profile.currency})</span>
+            <strong>{formatMoney(summary.optimizedMonthly, { applyDiscount: true })}</strong>
           </div>
           <div className="metric-row accent">
             <span>Monthly savings</span>
-            <strong>
-              ${summary.savings.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-            </strong>
+            <strong>{formatMoney(summary.savings, { applyDiscount: true })}</strong>
           </div>
           <div className="metric-row">
             <span>Savings rate</span>
@@ -232,12 +230,17 @@ export function SavingsCalculator() {
             <strong>{summary.paybackMonths.toFixed(1)} months</strong>
           </div>
           <div className="executive-note">
-            Uses verified cached-read (${pricing.premiumCachedInput}/M) and cache-write ($
-            {pricing.premiumCacheWrite}/M) rates on misses — not zero-cost cache assumptions.
+            Uses verified cached-read ({formatRate(pricing.premiumCachedInput)}/M) and cache-write (
+            {formatRate(pricing.premiumCacheWrite)}/M) rates on misses
+            {profile.enterpriseDiscountPct > 0
+              ? ` with your -${profile.enterpriseDiscountPct}% enterprise discount applied`
+              : " — not zero-cost cache assumptions"}
+            .
             {(summary.premiumCliffTriggered || summary.cheapCliffTriggered) && (
               <span className="mt-1 block font-semibold text-risk">
-                Long-context cliff active: input exceeds threshold and reprices the entire request
-                (${summary.effectivePremiumInput}/${summary.effectivePremiumOutput} per MTok).
+                Long-context cliff active: input exceeds threshold and reprices the entire request (
+                {formatRate(summary.effectivePremiumInput)}/
+                {formatRate(summary.effectivePremiumOutput)} per MTok).
               </span>
             )}
           </div>
@@ -251,6 +254,30 @@ export function SavingsCalculator() {
               onClick={() => void copyScenarioLink()}
             >
               <Link2 size={17} aria-hidden="true" /> Copy scenario link
+            </button>
+            <button
+              className="secondary-action"
+              type="button"
+              onClick={() => {
+                const netMonthly = Math.round(
+                  summary.optimizedMonthly * (1 - profile.enterpriseDiscountPct / 100),
+                );
+                updateProfile({
+                  monthlyAiSpendUsd: netMonthly,
+                  monthlyAiBudgetUsd: Math.max(1000, Math.round(netMonthly * 1.1)),
+                  cacheHitRatePct: Math.min(100, Math.max(0, cacheHitRate)),
+                  spendBand: spendToBand(netMonthly),
+                });
+                setWorkspaceSynced(true);
+                setTimeout(() => setWorkspaceSynced(false), 1800);
+              }}
+            >
+              {workspaceSynced ? (
+                <Check size={17} aria-hidden="true" />
+              ) : (
+                <RefreshCw size={17} aria-hidden="true" />
+              )}
+              {workspaceSynced ? "Synced to Workspace" : "Sync to Workspace"}
             </button>
           </div>
           <div role="status" className="result-share-status">

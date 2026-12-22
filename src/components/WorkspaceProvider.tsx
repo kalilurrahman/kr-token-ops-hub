@@ -1,0 +1,284 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import {
+  CURRENCY_CONFIGS,
+  DEFAULT_WORKSPACE_PROFILE,
+  WORKSPACE_STORAGE_KEY,
+  clampDiscountPct,
+  formatTokenRate,
+  formatWorkspaceMoney,
+  parseStoredWorkspace,
+  type FormatMoneyOptions,
+  type WorkspaceCurrency,
+  type WorkspaceProfile,
+} from "@/lib/workspace-context";
+import type { PrimaryWorkload, SpendBand } from "@/lib/roadmap-wizard";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+interface WorkspaceContextValue {
+  profile: WorkspaceProfile;
+  updateProfile: (patch: Partial<WorkspaceProfile>) => void;
+  resetProfile: () => void;
+  formatMoney: (usdAmount: number, options?: FormatMoneyOptions) => string;
+  formatRate: (usdPerMtok: number, applyDiscount?: boolean) => string;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const [profile, setProfile] = useState<WorkspaceProfile>(DEFAULT_WORKSPACE_PROFILE);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if (stored) {
+        setProfile(parseStoredWorkspace(stored));
+      }
+    } catch {
+      // localStorage may be restricted in private frames; fall back to defaults.
+    }
+  }, []);
+
+  const persist = useCallback((next: WorkspaceProfile) => {
+    try {
+      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore quota/storage errors.
+    }
+  }, []);
+
+  const updateProfile = useCallback(
+    (patch: Partial<WorkspaceProfile>) => {
+      setProfile((prev) => {
+        const next: WorkspaceProfile = {
+          ...prev,
+          ...patch,
+          enterpriseDiscountPct:
+            patch.enterpriseDiscountPct !== undefined
+              ? clampDiscountPct(patch.enterpriseDiscountPct)
+              : prev.enterpriseDiscountPct,
+        };
+        persist(next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const resetProfile = useCallback(() => {
+    setProfile(DEFAULT_WORKSPACE_PROFILE);
+    persist(DEFAULT_WORKSPACE_PROFILE);
+  }, [persist]);
+
+  const value = useMemo<WorkspaceContextValue>(
+    () => ({
+      profile,
+      updateProfile,
+      resetProfile,
+      formatMoney: (usdAmount, options) => formatWorkspaceMoney(usdAmount, profile, options),
+      formatRate: (usdPerMtok, applyDiscount = true) =>
+        formatTokenRate(usdPerMtok, profile, applyDiscount),
+    }),
+    [profile, updateProfile, resetProfile],
+  );
+
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+export function useWorkspace(): WorkspaceContextValue {
+  const ctx = useContext(WorkspaceContext);
+  if (ctx) return ctx;
+  return {
+    profile: DEFAULT_WORKSPACE_PROFILE,
+    updateProfile: () => {},
+    resetProfile: () => {},
+    formatMoney: (usdAmount, options) =>
+      formatWorkspaceMoney(usdAmount, DEFAULT_WORKSPACE_PROFILE, options),
+    formatRate: (usdPerMtok, applyDiscount = true) =>
+      formatTokenRate(usdPerMtok, DEFAULT_WORKSPACE_PROFILE, applyDiscount),
+  };
+}
+
+export function WorkspaceSettingsButton() {
+  const { profile, updateProfile, resetProfile } = useWorkspace();
+  const [open, setOpen] = useState(false);
+
+  const hasOverride = profile.currency !== "USD" || profile.enterpriseDiscountPct > 0;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium whitespace-nowrap transition-colors ${
+            hasOverride
+              ? "border-money/60 bg-money-fill text-money-text"
+              : "border-border bg-surface-1 text-muted-foreground hover:text-foreground"
+          }`}
+          title="Workspace currency, enterprise discount, and shared defaults"
+        >
+          <SlidersHorizontal size={13} aria-hidden="true" />
+          <span>{profile.currency}</span>
+          {profile.enterpriseDiscountPct > 0 && <span>-{profile.enterpriseDiscountPct}%</span>}
+        </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg border border-border bg-card p-6 text-foreground">
+        <DialogTitle className="text-lg font-semibold text-foreground">
+          Local Workspace Profile &amp; Pricing Overrides
+        </DialogTitle>
+        <DialogDescription className="text-xs text-muted-foreground">
+          Saved only in this browser. Shared automatically across Models, Calculators, Tracker,
+          Dashboard, Governance Brief, and Roadmap Builder.
+        </DialogDescription>
+
+        <div className="mt-4 grid gap-4 text-sm">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Display currency
+              <select
+                value={profile.currency}
+                onChange={(e) => updateProfile({ currency: e.target.value as WorkspaceCurrency })}
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+              >
+                {Object.values(CURRENCY_CONFIGS).map((cfg) => (
+                  <option key={cfg.code} value={cfg.code}>
+                    {cfg.symbol} {cfg.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Enterprise / EDP discount (%)
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={profile.enterpriseDiscountPct}
+                onChange={(e) =>
+                  updateProfile({ enterpriseDiscountPct: clampDiscountPct(Number(e.target.value)) })
+                }
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 font-mono text-sm text-foreground"
+              />
+            </label>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Organization / platform slug
+              <input
+                type="text"
+                value={profile.orgName}
+                onChange={(e) => updateProfile({ orgName: e.target.value })}
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+              />
+            </label>
+
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Primary workload
+              <select
+                value={profile.primaryWorkload}
+                onChange={(e) =>
+                  updateProfile({ primaryWorkload: e.target.value as PrimaryWorkload })
+                }
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+              >
+                <option value="coding-mcp-agents">Coding &amp; MCP Agents</option>
+                <option value="saas-copilot">SaaS Copilot (Seat-Priced)</option>
+                <option value="rag-retrieval">Enterprise RAG &amp; Search</option>
+                <option value="batch-extraction">Batch &amp; Document Extraction</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Monthly AI spend (USD)
+              <input
+                type="number"
+                min={0}
+                value={profile.monthlyAiSpendUsd}
+                onChange={(e) =>
+                  updateProfile({ monthlyAiSpendUsd: Math.max(0, Number(e.target.value)) })
+                }
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 font-mono text-sm text-foreground"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Monthly budget (USD)
+              <input
+                type="number"
+                min={1}
+                value={profile.monthlyAiBudgetUsd}
+                onChange={(e) =>
+                  updateProfile({ monthlyAiBudgetUsd: Math.max(1, Number(e.target.value)) })
+                }
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 font-mono text-sm text-foreground"
+              />
+            </label>
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              Spend band
+              <select
+                value={profile.spendBand}
+                onChange={(e) => updateProfile({ spendBand: e.target.value as SpendBand })}
+                className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
+              >
+                <option value="under-10k">&lt;$10K/mo</option>
+                <option value="10k-50k">$10K–$50K/mo</option>
+                <option value="50k-250k">$50K–$250K/mo</option>
+                <option value="over-250k">$250K+/mo</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground">
+            <input
+              type="checkbox"
+              className="h-4 w-4"
+              checked={profile.zdrRequired}
+              onChange={(e) =>
+                updateProfile({
+                  zdrRequired: e.target.checked,
+                  dataSensitivity: e.target.checked ? "zdr-enterprise" : "standard",
+                })
+              }
+            />
+            <span>Enforce Zero Data Retention (ZDR) across wizards, policies, and briefs</span>
+          </label>
+
+          <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+            <button
+              type="button"
+              onClick={resetProfile}
+              className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              <span>Reset defaults</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="primary-action button-action !py-1.5 !px-3.5 text-xs"
+            >
+              Apply across Atlas
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
