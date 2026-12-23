@@ -21,9 +21,13 @@ import { cn } from "@/lib/utils";
 export function ForecastAndAlertsPanel({
   liveMonthlySpendUsd,
   longContextBreachCount,
+  liveCacheHitRatePct,
+  isLiveTelemetry,
 }: {
   liveMonthlySpendUsd?: number;
   longContextBreachCount?: number;
+  liveCacheHitRatePct?: number;
+  isLiveTelemetry?: boolean;
 }) {
   const { profile, formatMoney } = useWorkspace();
   const t = useChartTheme();
@@ -58,13 +62,18 @@ export function ForecastAndAlertsPanel({
     ],
   );
 
+  const effectiveCacheHitPct =
+    isLiveTelemetry && liveCacheHitRatePct !== undefined
+      ? liveCacheHitRatePct
+      : profile.cacheHitRatePct;
+
   const alerts = useMemo(
     () =>
       evaluateAnomalyAlerts({
         monthlySpendUsd: initialSpend,
         monthlyBudgetUsd: profile.monthlyAiBudgetUsd,
         spikeThresholdPct,
-        cacheHitRatePct: profile.cacheHitRatePct,
+        cacheHitRatePct: effectiveCacheHitPct,
         minCacheHitFloorPct: minCacheFloorPct,
         longContextBreachCount: longContextBreachCount ?? 0,
         maxContextBreaches,
@@ -73,7 +82,7 @@ export function ForecastAndAlertsPanel({
       initialSpend,
       profile.monthlyAiBudgetUsd,
       spikeThresholdPct,
-      profile.cacheHitRatePct,
+      effectiveCacheHitPct,
       minCacheFloorPct,
       longContextBreachCount,
       maxContextBreaches,
@@ -102,7 +111,9 @@ export function ForecastAndAlertsPanel({
             12-month AI spend forecast &amp; anomaly alerts
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            100% browser-local projection seeded from your Workspace run-rate and budget ceiling.
+            {isLiveTelemetry
+              ? `100% browser-local projection seeded from live Tracker telemetry (${effectiveCacheHitPct.toFixed(1)}% observed cache hit rate).`
+              : "100% browser-local projection seeded from your Workspace run-rate and budget ceiling."}
           </p>
         </div>
         <div className="flex flex-wrap gap-4 text-xs font-medium">

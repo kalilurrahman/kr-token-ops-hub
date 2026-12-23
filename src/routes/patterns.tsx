@@ -172,13 +172,21 @@ function PatternsPage() {
           </div>
         </div>
 
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-2">
-          <div
-            className="h-full bg-saving transition-all"
-            style={{ width: `${adoptionPct}%` }}
-            aria-hidden="true"
+        <svg
+          viewBox="0 0 100 8"
+          preserveAspectRatio="none"
+          className="mt-4 h-2 w-full overflow-hidden rounded-full bg-surface-2"
+          aria-hidden="true"
+        >
+          <rect
+            x={0}
+            y={0}
+            width={Math.min(100, Math.max(0, adoptionPct))}
+            height={8}
+            rx={4}
+            className="fill-saving"
           />
-        </div>
+        </svg>
       </div>
 
       <div className="grid gap-3 rounded-xl border border-border bg-card p-4">

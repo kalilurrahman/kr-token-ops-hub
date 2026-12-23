@@ -9,6 +9,7 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
       ...DEFAULT_WORKSPACE_PROFILE,
       orgName: "Unified Ops Team",
       readBriefingFiles: ["models/december-2026-model-refresh.md"],
+      teamBudgets: [{ id: "tb-rag", teamSlug: "rag-search", monthlyCapUsd: 9500, warnAtPct: 80 }],
     },
     [
       {
@@ -63,6 +64,7 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
     assert.deepEqual(parsed.payload.workspace.readBriefingFiles, [
       "models/december-2026-model-refresh.md",
     ]);
+    assert.equal(parsed.payload.workspace.teamBudgets[0].teamSlug, "rag-search");
     assert.equal(parsed.payload.readingCollections.length, 1);
     assert.equal(parsed.payload.scenarioSnapshots.length, 1);
     assert.equal(parsed.payload.tokenRuns.length, 1);

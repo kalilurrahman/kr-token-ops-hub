@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Clock3, Coins, Layers3, Ruler, Scale } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { MigrationAndEdpPanel } from "@/components/models/MigrationAndEdpPanel";
+import { PricingAuditPanel } from "@/components/models/PricingAuditPanel";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
 import {
   embeddingsCatalogue,
@@ -13,7 +14,24 @@ import {
   openModelOptions,
 } from "@/tokenops/data";
 
+export type ModelsViewMode =
+  "guide" | "billing" | "ecosystem" | "multimodal" | "migration" | "audit";
+
+const VALID_TABS: readonly ModelsViewMode[] = [
+  "guide",
+  "billing",
+  "ecosystem",
+  "multimodal",
+  "migration",
+  "audit",
+];
+
 export const Route = createFileRoute("/models")({
+  validateSearch: (search: Record<string, unknown>): { tab?: ModelsViewMode } => ({
+    ...(typeof search.tab === "string" && VALID_TABS.includes(search.tab as ModelsViewMode)
+      ? { tab: search.tab as ModelsViewMode }
+      : {}),
+  }),
   component: ModelsPage,
   head: () => ({
     meta: [
@@ -43,10 +61,17 @@ const columns = [
 ] as const;
 
 function ModelsPage() {
+  const { tab: searchTab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const { profile, formatMoney, formatRate } = useWorkspace();
-  const [viewMode, setViewMode] = useState<
-    "guide" | "billing" | "ecosystem" | "multimodal" | "migration"
-  >("guide");
+  const [viewMode, setViewModeState] = useState<ModelsViewMode>(searchTab ?? "guide");
+  useEffect(() => {
+    if (searchTab) setViewModeState(searchTab);
+  }, [searchTab]);
+  const setViewMode = (next: ModelsViewMode) => {
+    setViewModeState(next);
+    void navigate({ search: { tab: next === "guide" ? undefined : next }, replace: true });
+  };
   const [accessFilter, setAccessFilter] = useState("All");
   const entries =
     accessFilter === "All"
@@ -132,25 +157,38 @@ function ModelsPage() {
           >
             Migration &amp; EDP/PTU
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "audit"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "audit" ? "active" : ""}`}
+            onClick={() => setViewMode("audit")}
+          >
+            Freshness &amp; Promo Audit
+          </button>
         </div>
-
-        {viewMode !== "ecosystem" && viewMode !== "multimodal" && viewMode !== "migration" && (
-          <div className="filter-tabs" aria-label="Filter model access">
-            {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
-              <button
-                type="button"
-                className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
-                key={filter}
-                onClick={() => setAccessFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-        )}
+        {viewMode !== "ecosystem" &&
+          viewMode !== "multimodal" &&
+          viewMode !== "migration" &&
+          viewMode !== "audit" && (
+            <div className="filter-tabs" aria-label="Filter model access">
+              {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
+                <button
+                  type="button"
+                  className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
+                  key={filter}
+                  onClick={() => setAccessFilter(filter)}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
+          )}
       </div>
 
-      {viewMode === "migration" ? (
+      {viewMode === "audit" ? (
+        <PricingAuditPanel />
+      ) : viewMode === "migration" ? (
         <MigrationAndEdpPanel />
       ) : viewMode === "multimodal" ? (
         <div className="stack">

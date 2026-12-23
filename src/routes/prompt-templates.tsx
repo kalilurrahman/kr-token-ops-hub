@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Copy, CheckCheck, RotateCcw, Search, Sparkles, ShieldCheck } from "lucide-react";
 import { templates, checklists } from "../data/tokenopsContent";
 import { estimateTokens } from "@/lib/caveman-compressor";
+import { createPromptHandoffSearch } from "@/lib/prompt-handoff";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -126,13 +127,16 @@ function TemplatesPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
-                      <Link to="/caveman">
+                      <Link to="/caveman" search={createPromptHandoffSearch(t.body)}>
                         <Sparkles className="h-3.5 w-3.5" />
                         Compress in Lab
                       </Link>
                     </Button>
                     <Button asChild variant="outline" size="sm" className="h-7 px-2.5 text-xs">
-                      <Link to="/governance">
+                      <Link
+                        to="/governance"
+                        search={{ tab: "linter", ...createPromptHandoffSearch(t.body) }}
+                      >
                         <ShieldCheck className="h-3.5 w-3.5" />
                         Lint Prefix
                       </Link>

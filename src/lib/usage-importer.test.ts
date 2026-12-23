@@ -50,6 +50,11 @@ test("analyzeRawTraceJson detects cache-miss storms, reasoning bloat, and contex
   assert.ok(result.diagnostics.some((d) => d.code === "REASONING_BLOAT"));
   assert.ok(result.diagnostics.some((d) => d.code === "CONTEXT_CLIFF_BREACH"));
   assert.ok(result.estimatedWastedUsd > 0);
+  assert.equal(result.steps.length, 4);
+  assert.equal(result.steps[3].cliffCrossed, true);
+  assert.equal(result.steps[1].isErrorOrRetry, true);
+  assert.ok(result.wasteBreakdown.cacheMissUsd > 0);
+  assert.ok(result.wasteBreakdown.contextCliffUsd > 0);
   assert.ok(result.suggestedRun !== null);
 });
 

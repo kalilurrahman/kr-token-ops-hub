@@ -58,10 +58,28 @@ export const GLOBAL_CALCULATORS: readonly GlobalCalculatorEntry[] = [
     hash: "voice-realtime",
   },
   {
+    id: "semantic-cache",
+    label: "Semantic Caching vs. Exact-Match Hit-Rate Simulator",
+    keywords: "semantic cache vector exact match embedding hit rate rework",
+    hash: "semantic-cache",
+  },
+  {
+    id: "structured-output",
+    label: "Structured-Output JSON Schema & Retry Calculator",
+    keywords: "structured output json schema retry overhead constrained decoding",
+    hash: "structured-output",
+  },
+  {
     id: "vision-pdf",
     label: "Vision, PDF Page-to-Token & Hybrid OCR Router",
     keywords: "vision pdf ocr image tiles document pages multimodal",
     hash: "vision-pdf",
+  },
+  {
+    id: "gpu-tco",
+    label: "Self-Hosted GPU Cluster vs. Hosted API Break-Even",
+    keywords: "gpu h100 h200 b200 self hosted open weight break even tco cluster",
+    hash: "gpu-tco",
   },
 ];
 

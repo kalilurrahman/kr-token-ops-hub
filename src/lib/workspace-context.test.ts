@@ -56,6 +56,7 @@ test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scor
     drillBestScores: { "cache-miss-storm": 100, "reasoning-token-spike": 50 },
     checkedTemplateItems: ["preflight:0", "production:2"],
     activeBlueprintId: "saas-copilot",
+    teamBudgets: [{ id: "tb-ops", teamSlug: "ops-copilot", monthlyCapUsd: 14500, warnAtPct: 75 }],
   });
 
   const restored = parseWorkspaceBackup(json);
@@ -75,6 +76,8 @@ test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scor
     });
     assert.deepEqual(restored.profile.checkedTemplateItems, ["preflight:0", "production:2"]);
     assert.equal(restored.profile.activeBlueprintId, "saas-copilot");
+    assert.equal(restored.profile.teamBudgets.length, 1);
+    assert.equal(restored.profile.teamBudgets[0].teamSlug, "ops-copilot");
   }
 
   const invalid = parseWorkspaceBackup("{invalid");

@@ -44,9 +44,21 @@ test("generatePolicyArtifact emits valid LiteLLM, Envoy, GitHub Action, and OTel
   const gha = generatePolicyArtifact(DEFAULT_GOVERNANCE_CONFIG, "github-action", eligible);
   assert.match(gha.content, /name: TokenOps PR Cost Gate/);
 
-  const otel = generatePolicyArtifact(DEFAULT_GOVERNANCE_CONFIG, "otel-focus", eligible);
-  const parsed = JSON.parse(otel.content) as { schema_version: string };
+  const otel = generatePolicyArtifact(DEFAULT_GOVERNANCE_CONFIG, "otel-focus", eligible, [
+    { id: "tb-1", teamSlug: "coding-agent", monthlyCapUsd: 12000, warnAtPct: 80 },
+  ]);
+  const parsed = JSON.parse(otel.content) as {
+    schema_version: string;
+    governance_policy: { team_budgets: unknown[] };
+  };
   assert.equal(parsed.schema_version, "tokenops-focus-1.2");
+  assert.equal(parsed.governance_policy.team_budgets.length, 1);
+
+  const portkey = generatePolicyArtifact(DEFAULT_GOVERNANCE_CONFIG, "portkey", eligible);
+  assert.match(portkey.content, /"mode": "semantic"/);
+
+  const kong = generatePolicyArtifact(DEFAULT_GOVERNANCE_CONFIG, "kong", eligible);
+  assert.match(kong.content, /_format_version: "3.0"/);
 });
 
 test("lintPromptAndSchema flags dynamic variables in cache prefix head and approves stabilized presets", () => {

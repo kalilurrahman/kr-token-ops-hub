@@ -5,6 +5,47 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { FIFTEEN_PATTERNS } from "@/lib/pattern-tracker";
 import { summarizeDrillCertification } from "@/lib/incident-drills";
+import { PlaybookChecklist, type PlaybookChecklistItem } from "@/components/PlaybookChecklist";
+
+const OPTIMIZE_CHECKLIST: readonly PlaybookChecklistItem[] = [
+  {
+    id: "opt-tag-calls",
+    label: "Tag every LLM call by team, feature, and workload",
+    detail: "Attach gateway headers so FOCUS showback can allocate 100% of token spend.",
+    impact: "Visibility baseline",
+  },
+  {
+    id: "opt-cache-prefix",
+    label: "Freeze static system prompts & MCP schemas at prefix head",
+    detail: "Remove timestamps and request IDs from cached prefixes before turning on TTL caching.",
+    impact: "50–90% on cached input",
+  },
+  {
+    id: "opt-model-tiering",
+    label: "Route classification & extraction to small/nano models",
+    detail: "Escalate to frontier reasoning models only on low confidence or complex tasks.",
+    impact: "40–80% spend cut",
+  },
+  {
+    id: "opt-batch-async",
+    label: "Move non-urgent pipelines to 24h Batch APIs",
+    detail: "Add dead-letter sync fallback for SLA-sensitive retries and shard large daily queues.",
+    impact: "~50% discount",
+  },
+  {
+    id: "opt-output-caps",
+    label: "Cap output length and reasoning effort per route",
+    detail:
+      "Enforce JSON schemas and thinking-token budgets so verbose outputs cannot spike bills.",
+    impact: "15–40% output cut",
+  },
+  {
+    id: "opt-loop-breakers",
+    label: "Enforce agent turn caps and per-run cost circuit breakers",
+    detail: "Stop runaway multi-agent loops before they multiply inherited context cost.",
+    impact: "Caps tail risk",
+  },
+];
 
 export const Route = createFileRoute("/optimize")({
   component: OptimizeHub,
@@ -132,7 +173,7 @@ function OptimizeHub() {
               to="/calculator"
               className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
             >
-              Open 21 Calculators <ArrowRight className="h-3 w-3" />
+              Open 27 Calculators <ArrowRight className="h-3 w-3" />
             </Link>
             <Link
               to="/governance"
@@ -184,6 +225,12 @@ function OptimizeHub() {
           ))}
         </div>
       </div>
+
+      <PlaybookChecklist
+        title="Optimization rollout checklist"
+        subtitle="Track your team's progress across the six highest-leverage TokenOps controls."
+        items={OPTIMIZE_CHECKLIST}
+      />
 
       <p className="mt-8 text-xs text-muted-foreground">
         {meta.disclaimer} Last reviewed {meta.reviewed}.

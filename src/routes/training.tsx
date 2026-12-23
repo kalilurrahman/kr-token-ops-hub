@@ -234,14 +234,7 @@ function Player({
           src={src}
           sandbox="allow-scripts"
           loading="lazy"
-          style={{
-            width: "100%",
-            aspectRatio: "16 / 9",
-            minHeight: "28rem",
-            border: "1px solid var(--line)",
-            borderRadius: "0.75rem",
-            background: "var(--to-bg)",
-          }}
+          className="aspect-video min-h-[28rem] w-full rounded-xl border border-border bg-background"
         />
       ) : (
         <p>This module is not available to play yet.</p>

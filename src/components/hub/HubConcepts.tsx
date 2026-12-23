@@ -135,9 +135,7 @@ export function KeyConcepts() {
           </ul>
         </KCSection>
         <div>
-          <div className="hub-sec-title" style={{ marginTop: 8 }}>
-            Relevant disciplines
-          </div>
+          <div className="hub-sec-title mt-2">Relevant disciplines</div>
           <div className="hub-tag-row">
             {[
               "FinOps",

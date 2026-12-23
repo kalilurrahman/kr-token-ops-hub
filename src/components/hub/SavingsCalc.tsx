@@ -34,11 +34,11 @@ export function SavingsCalc() {
     const savePct = baseline ? totalSave / baseline : 0;
     const payback = paybackMonths(HUB_IMPLEMENTATION_COST, totalSave); // totalSave is monthly
     const levers = [
-      { name: "Semantic caching", save: cacheSave, color: "var(--green)" },
-      { name: "Model tiering", save: tierSave, color: "var(--gold)" },
-      { name: "Batch API routing", save: batchSave, color: "var(--blue)" },
-      { name: "Prompt compression", save: compressSave, color: "var(--gold-dim)" },
-      { name: "Output constraints", save: outSave, color: "var(--to-chart-5)" },
+      { name: "Semantic caching", save: cacheSave, fillClass: "fill-saving" },
+      { name: "Model tiering", save: tierSave, fillClass: "fill-money" },
+      { name: "Batch API routing", save: batchSave, fillClass: "fill-info" },
+      { name: "Prompt compression", save: compressSave, fillClass: "fill-primary" },
+      { name: "Output constraints", save: outSave, fillClass: "fill-muted-foreground" },
     ].sort((a, b) => b.save - a.save);
     return { baseline, optimized, totalSave, savePct, payback, levers, preset: p };
   }, [preset, reqs, inp, out, cache, batch, compress, tier, outopt]);
@@ -152,10 +152,21 @@ export function SavingsCalc() {
             <div key={l.name} className="hub-bar-row">
               <span className="hub-bar-lbl">{l.name}</span>
               <div className="hub-bar-wrap">
-                <div
-                  className="hub-bar-fill"
-                  style={{ width: Math.min(pct, 100) + "%", background: l.color }}
-                />
+                <svg
+                  viewBox="0 0 100 10"
+                  preserveAspectRatio="none"
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x={0}
+                    y={0}
+                    width={Math.min(pct, 100)}
+                    height={10}
+                    rx={5}
+                    className={l.fillClass}
+                  />
+                </svg>
               </div>
               <span className="hub-bar-pct">{pct}%</span>
             </div>

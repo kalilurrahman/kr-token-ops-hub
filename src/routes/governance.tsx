@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,10 +7,12 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileArchive,
   FileCode2,
   Printer,
   Scale,
   ShieldCheck,
+  Sparkles,
   Terminal,
 } from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
@@ -19,12 +21,14 @@ import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
+import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
 import {
   DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
   LINTER_PRESETS,
   generateBoardUnitEconomicsBrief,
   generatePolicyArtifact,
+  generatePolicyBundle,
   getEligibleModels,
   lintPromptAndSchema,
   type BoardBriefInput,
@@ -35,7 +39,27 @@ import {
 } from "@/lib/governance-tools";
 import { hostedModelOptions, modelCatalogue, pricingReviewedDate } from "@/tokenops/data";
 
+export type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr" | "rfq";
+
+const VALID_GOVERNANCE_TABS: readonly HubTab[] = [
+  "policy",
+  "linter",
+  "compliance",
+  "brief",
+  "qbr",
+  "rfq",
+];
+
 export const Route = createFileRoute("/governance")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: HubTab; prompt?: string; handoff?: string } => ({
+    ...(typeof search.tab === "string" && VALID_GOVERNANCE_TABS.includes(search.tab as HubTab)
+      ? { tab: search.tab as HubTab }
+      : {}),
+    ...(typeof search.prompt === "string" ? { prompt: search.prompt } : {}),
+    ...(typeof search.handoff === "string" ? { handoff: search.handoff } : {}),
+  }),
   component: GovernanceHubPage,
   head: () => ({
     meta: [
@@ -43,7 +67,7 @@ export const Route = createFileRoute("/governance")({
       {
         name: "description",
         content:
-          "Generate Policy-as-Code guardrails (LiteLLM, Envoy AI Gateway, GitHub Actions, OpenTelemetry FOCUS), lint prompt cache prefixes locally, and inspect ZDR retention rules.",
+          "Generate Policy-as-Code guardrails (LiteLLM, Envoy AI Gateway, Portkey, Kong, GitHub Actions, OpenTelemetry FOCUS), lint prompt cache prefixes locally, and inspect ZDR retention rules.",
       },
       { property: "og:title", content: "Governance Hub & Prompt Linter — TokenOps Atlas" },
       {
@@ -57,18 +81,32 @@ export const Route = createFileRoute("/governance")({
   }),
 });
 
-type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr" | "rfq";
-
 const ARTIFACT_FORMATS: readonly { id: PolicyArtifactFormat; label: string }[] = [
   { id: "litellm", label: "LiteLLM Proxy YAML" },
   { id: "envoy", label: "Envoy AI Gateway" },
+  { id: "portkey", label: "Portkey Gateway" },
+  { id: "kong", label: "Kong AI decK YAML" },
   { id: "github-action", label: "GitHub PR Cost Gate" },
   { id: "otel-focus", label: "OTel GenAI + FOCUS" },
 ];
 
 function GovernanceHubPage() {
+  const search = Route.useSearch();
+  const { tab: searchTab } = search;
+  const navigate = Route.useNavigate();
   const { profile } = useWorkspace();
-  const [activeTab, setActiveTab] = useState<HubTab>("policy");
+  const incomingPrompt = useMemo(() => resolvePromptHandoff(search), [search]);
+  const [activeTab, setActiveTabState] = useState<HubTab>(
+    searchTab ?? (incomingPrompt ? "linter" : "policy"),
+  );
+  useEffect(() => {
+    if (searchTab) setActiveTabState(searchTab);
+    else if (incomingPrompt) setActiveTabState("linter");
+  }, [searchTab, incomingPrompt]);
+  const setActiveTab = (next: HubTab) => {
+    setActiveTabState(next);
+    void navigate({ search: { tab: next === "policy" ? undefined : next }, replace: true });
+  };
   const maturity = useMemo(
     () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName),
     [profile.maturityScores, profile.orgName],
@@ -172,7 +210,7 @@ function GovernanceHubPage() {
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
-      {activeTab === "linter" && <PromptLinterPanel />}
+      {activeTab === "linter" && <PromptLinterPanel initialPrompt={incomingPrompt} />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
       {activeTab === "qbr" && <ExecutiveQbrDeck />}
@@ -207,8 +245,8 @@ function PolicyAsCodePanel() {
     [syncedConfig],
   );
   const artifact = useMemo(
-    () => generatePolicyArtifact(syncedConfig, format, eligibleModels),
-    [syncedConfig, format, eligibleModels],
+    () => generatePolicyArtifact(syncedConfig, format, eligibleModels, profile.teamBudgets),
+    [syncedConfig, format, eligibleModels, profile.teamBudgets],
   );
 
   const handleCopy = async () => {
@@ -227,6 +265,17 @@ function PolicyAsCodePanel() {
     const link = document.createElement("a");
     link.href = url;
     link.download = artifact.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadBundle = () => {
+    const bundle = generatePolicyBundle(syncedConfig, eligibleModels, profile.teamBudgets);
+    const blob = new Blob([bundle.content], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = bundle.filename;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -413,6 +462,15 @@ function PolicyAsCodePanel() {
             </button>
             <button
               type="button"
+              onClick={handleDownloadBundle}
+              className="secondary-action whitespace-nowrap !py-2 !px-3 text-xs"
+              title="Download all 6 gateway and CI configs plus team budgets in one JSON bundle"
+            >
+              <FileArchive size={15} aria-hidden="true" />
+              <span>Export All-in-One Bundle</span>
+            </button>
+            <button
+              type="button"
               onClick={handleDownload}
               className="primary-action button-action whitespace-nowrap !py-2 !px-3 text-xs"
             >
@@ -456,12 +514,18 @@ function PolicyAsCodePanel() {
   );
 }
 
-function PromptLinterPanel() {
-  const [prompt, setPrompt] = useState<string>(LINTER_PRESETS.brokenCache.prompt);
+function PromptLinterPanel({ initialPrompt }: { initialPrompt: string | null }) {
+  const [prompt, setPrompt] = useState<string>(
+    () => initialPrompt ?? LINTER_PRESETS.brokenCache.prompt,
+  );
   const [schema, setSchema] = useState<string>(LINTER_PRESETS.brokenCache.schema);
   const [turnsPerRun, setTurnsPerRun] = useState<number>(LINTER_PRESETS.brokenCache.turnsPerRun);
   const [monthlyRuns, setMonthlyRuns] = useState<number>(LINTER_PRESETS.brokenCache.monthlyRuns);
   const [showCompressed, setShowCompressed] = useState(false);
+
+  useEffect(() => {
+    if (initialPrompt) setPrompt(initialPrompt);
+  }, [initialPrompt]);
 
   const lint = useMemo(
     () => lintPromptAndSchema(prompt, schema, turnsPerRun, monthlyRuns),
@@ -490,6 +554,14 @@ function PromptLinterPanel() {
           <span>100% browser-local inspection — prompts and schemas never leave this device.</span>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            to="/caveman"
+            search={createPromptHandoffSearch(prompt)}
+            className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Compress in Caveman Lab</span>
+          </Link>
           <button
             type="button"
             className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"

@@ -15,11 +15,39 @@ import {
 import { modelCatalogue } from "@/tokenops/data";
 
 export function VendorRfqPanel() {
-  const { profile, formatRate } = useWorkspace();
-  const [weights, setWeights] = useState<RfqWeights>(DEFAULT_RFQ_WEIGHTS);
-  const [vendors, setVendors] = useState<RfqVendorEntry[]>(() =>
-    buildDefaultRfqVendors(modelCatalogue),
-  );
+  const { profile, updateProfile, formatRate } = useWorkspace();
+  const baseVendors = useMemo(() => buildDefaultRfqVendors(modelCatalogue), []);
+
+  const weights = useMemo<RfqWeights>(() => {
+    if (!profile.vendorRfqWeights) return DEFAULT_RFQ_WEIGHTS;
+    return {
+      cost: profile.vendorRfqWeights.cost ?? DEFAULT_RFQ_WEIGHTS.cost,
+      caching: profile.vendorRfqWeights.caching ?? DEFAULT_RFQ_WEIGHTS.caching,
+      compliance: profile.vendorRfqWeights.compliance ?? DEFAULT_RFQ_WEIGHTS.compliance,
+      latency: profile.vendorRfqWeights.latency ?? DEFAULT_RFQ_WEIGHTS.latency,
+      context: profile.vendorRfqWeights.context ?? DEFAULT_RFQ_WEIGHTS.context,
+      edp: profile.vendorRfqWeights.edp ?? DEFAULT_RFQ_WEIGHTS.edp,
+    };
+  }, [profile.vendorRfqWeights]);
+
+  const vendors = useMemo<RfqVendorEntry[]>(() => {
+    return baseVendors.map((v) => {
+      const saved = profile.vendorRfqScores[v.id];
+      if (!saved) return v;
+      return {
+        ...v,
+        scores: {
+          cost: saved.cost ?? v.scores.cost,
+          caching: saved.caching ?? v.scores.caching,
+          compliance: saved.compliance ?? v.scores.compliance,
+          latency: saved.latency ?? v.scores.latency,
+          context: saved.context ?? v.scores.context,
+          edp: saved.edp ?? v.scores.edp,
+        },
+      };
+    });
+  }, [baseVendors, profile.vendorRfqScores]);
+
   const [copied, setCopied] = useState(false);
 
   const normalized = useMemo(() => normalizeRfqWeights(weights), [weights]);
@@ -30,22 +58,23 @@ export function VendorRfqPanel() {
   );
 
   const updateWeight = (key: RfqCriterionKey, value: number) => {
-    setWeights((prev) => ({ ...prev, [key]: Math.min(100, Math.max(0, value)) }));
+    updateProfile({
+      vendorRfqWeights: { ...weights, [key]: Math.min(100, Math.max(0, value)) },
+    });
   };
 
   const updateScore = (vendorId: string, key: RfqCriterionKey, value: number) => {
-    setVendors((prev) =>
-      prev.map((v) =>
-        v.id === vendorId
-          ? { ...v, scores: { ...v.scores, [key]: Math.min(5, Math.max(0, value)) } }
-          : v,
-      ),
-    );
+    const existing = profile.vendorRfqScores[vendorId] ?? {};
+    updateProfile({
+      vendorRfqScores: {
+        ...profile.vendorRfqScores,
+        [vendorId]: { ...existing, [key]: Math.min(5, Math.max(0, value)) },
+      },
+    });
   };
 
   const resetDefaults = () => {
-    setWeights(DEFAULT_RFQ_WEIGHTS);
-    setVendors(buildDefaultRfqVendors(modelCatalogue));
+    updateProfile({ vendorRfqWeights: null, vendorRfqScores: {} });
   };
 
   const handleCopy = async () => {
@@ -75,7 +104,8 @@ export function VendorRfqPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">
         <div>
           <p className="text-xs text-muted-foreground">
-            100% browser-local procurement evaluation · Self-hosted open-weight rates stay N/A
+            Auto-saved locally &amp; included in Unified Local Backup · Self-hosted open-weight
+            rates stay N/A
           </p>
           <h2 className="mt-0.5 text-xl font-semibold text-foreground">
             Weighted Vendor RFQ Scorecard

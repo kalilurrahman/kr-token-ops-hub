@@ -35,6 +35,30 @@ export interface TraceDiagnostic {
   estimatedWasteUsd: number;
 }
 
+export interface TraceSpanStep {
+  index: number;
+  name: string;
+  model: string;
+  inputTokens: number;
+  uncachedInputTokens: number;
+  cachedTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cumulativeInputTokens: number;
+  estimatedCostUsd: number;
+  cliffCrossed: boolean;
+  isErrorOrRetry: boolean;
+  flags: string[];
+}
+
+export interface TraceWasteBreakdown {
+  cacheMissUsd: number;
+  reasoningBloatUsd: number;
+  contextCliffUsd: number;
+  retryLoopUsd: number;
+}
+
 export interface TraceAnalysisResult {
   valid: boolean;
   error: string | null;
@@ -52,6 +76,8 @@ export interface TraceAnalysisResult {
   estimatedActualCostUsd: number;
   estimatedUncachedCostUsd: number;
   estimatedWastedUsd: number;
+  wasteBreakdown: TraceWasteBreakdown;
+  steps: TraceSpanStep[];
   diagnostics: TraceDiagnostic[];
   suggestedRun: TokenRun | null;
 }
@@ -543,6 +569,13 @@ export function analyzeRawTraceJson(
     estimatedActualCostUsd: 0,
     estimatedUncachedCostUsd: 0,
     estimatedWastedUsd: 0,
+    wasteBreakdown: {
+      cacheMissUsd: 0,
+      reasoningBloatUsd: 0,
+      contextCliffUsd: 0,
+      retryLoopUsd: 0,
+    },
+    steps: [],
     diagnostics: [],
     suggestedRun: null,
   });
@@ -572,7 +605,14 @@ export function analyzeRawTraceJson(
   for (const rec of records) {
     const modelStr = String(rec.model ?? rec["gen_ai.request.model"] ?? rec.model_id ?? "").trim();
     if (!firstModelRaw && modelStr) firstModelRaw = modelStr;
+  }
+  const matched = matchModelInCatalogue(firstModelRaw, catalogue);
+  const cliff = matched?.longContextThreshold ?? 100_000;
+  const steps: TraceSpanStep[] = [];
+  let cumulativeInput = 0;
 
+  records.forEach((rec, index) => {
+    const modelStr = String(rec.model ?? rec["gen_ai.request.model"] ?? rec.model_id ?? "").trim();
     const feat = String(rec["tokenops.feature.slug"] ?? rec.workload ?? rec.feature ?? "").trim();
     if (feat) workload = feat;
 
@@ -595,24 +635,60 @@ export function analyzeRawTraceJson(
     );
 
     const turnInput = inputTok < cachedTok ? inputTok + cachedTok + writeTok : inputTok;
+    const uncachedInput = Math.max(0, turnInput - cachedTok - writeTok);
     totalInput += turnInput;
     totalCached += cachedTok;
     totalCacheWrite += writeTok;
     totalOutput += outputTok;
     totalReasoning += reasonTok;
+    cumulativeInput += turnInput;
     maxSingleTurnInput = Math.max(maxSingleTurnInput, turnInput);
 
-    if (
+    const isErrorOrRetry =
       rec.status === "error" ||
       rec.retry === true ||
       Boolean(rec.error) ||
-      String(rec.finish_reason ?? "").toLowerCase() === "length"
-    ) {
+      String(rec.finish_reason ?? "").toLowerCase() === "length";
+    if (isErrorOrRetry) {
       retryOrErrorCount += 1;
     }
-  }
 
-  const matched = matchModelInCatalogue(firstModelRaw, catalogue);
+    const stepMatched = matchModelInCatalogue(modelStr, catalogue) ?? matched;
+    const stepPricing = estimateRowCostUsd(
+      stepMatched,
+      turnInput,
+      cachedTok,
+      writeTok,
+      outputTok,
+      discountPct,
+    );
+    const cliffCrossed = turnInput > cliff;
+    const flags: string[] = [];
+    if (isErrorOrRetry) flags.push("retry/error");
+    if (cliffCrossed) flags.push(`>${Math.round(cliff / 1000)}K cliff`);
+    if (outputTok > 0 && reasonTok / outputTok >= 0.6) flags.push("reasoning bloat");
+    if (index >= 1 && turnInput > 2000 && cachedTok / Math.max(1, turnInput) < 0.25) {
+      flags.push("low cache");
+    }
+
+    steps.push({
+      index: index + 1,
+      name: String(rec.name ?? rec.span_name ?? `turn-${index + 1}`),
+      model: stepMatched?.name ?? (modelStr || "Frontier Model"),
+      inputTokens: Math.round(turnInput),
+      uncachedInputTokens: Math.round(uncachedInput),
+      cachedTokens: Math.round(cachedTok),
+      cacheWriteTokens: Math.round(writeTok),
+      outputTokens: Math.round(outputTok),
+      reasoningTokens: Math.round(reasonTok),
+      cumulativeInputTokens: Math.round(cumulativeInput),
+      estimatedCostUsd: stepPricing.actualUsd,
+      cliffCrossed,
+      isErrorOrRetry,
+      flags,
+    });
+  });
+
   const modelName = matched?.name ?? (firstModelRaw || "Frontier Model");
   const pricing = estimateRowCostUsd(
     matched,
@@ -629,6 +705,12 @@ export function analyzeRawTraceJson(
 
   const diagnostics: TraceDiagnostic[] = [];
   let wastedUsd = 0;
+  const wasteBreakdown: TraceWasteBreakdown = {
+    cacheMissUsd: 0,
+    reasoningBloatUsd: 0,
+    contextCliffUsd: 0,
+    retryLoopUsd: 0,
+  };
 
   // 1. Multi-turn cache miss detection
   if (records.length >= 3 && cacheHitRatePct < 45 && totalInput >= 4_000) {
@@ -641,6 +723,7 @@ export function analyzeRawTraceJson(
       discountPct,
     );
     wastedUsd += waste;
+    wasteBreakdown.cacheMissUsd = waste;
     diagnostics.push({
       code: "CACHE_MISS_STORM",
       severity: "critical",
@@ -657,6 +740,7 @@ export function analyzeRawTraceJson(
     const outputRate = matched?.outputPrice ?? 10.0;
     const waste = applyEnterpriseDiscount((excessReasoning / 1_000_000) * outputRate, discountPct);
     wastedUsd += waste;
+    wasteBreakdown.reasoningBloatUsd = waste;
     diagnostics.push({
       code: "REASONING_BLOAT",
       severity: reasoningShareOfOutputPct >= 75 ? "critical" : "warning",
@@ -668,7 +752,6 @@ export function analyzeRawTraceJson(
   }
 
   // 3. Long-context cliff crossing
-  const cliff = matched?.longContextThreshold ?? 100_000;
   if (maxSingleTurnInput > cliff) {
     const cliffInputDelta = Math.max(
       0,
@@ -680,6 +763,7 @@ export function analyzeRawTraceJson(
       discountPct,
     );
     wastedUsd += waste;
+    wasteBreakdown.contextCliffUsd = waste;
     diagnostics.push({
       code: "CONTEXT_CLIFF_BREACH",
       severity: "critical",
@@ -695,6 +779,7 @@ export function analyzeRawTraceJson(
     const share = Math.min(0.45, Math.max(retryOrErrorCount, 2) / Math.max(1, records.length));
     const waste = pricing.actualUsd * share;
     wastedUsd += waste;
+    wasteBreakdown.retryLoopUsd = waste;
     diagnostics.push({
       code: "RETRY_OR_LOOP_STORM",
       severity: "warning",
@@ -759,6 +844,8 @@ export function analyzeRawTraceJson(
     estimatedActualCostUsd: pricing.actualUsd,
     estimatedUncachedCostUsd: pricing.uncachedBaselineUsd,
     estimatedWastedUsd: wastedUsd,
+    wasteBreakdown,
+    steps,
     diagnostics,
     suggestedRun,
   };

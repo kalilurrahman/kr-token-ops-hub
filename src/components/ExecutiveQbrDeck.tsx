@@ -8,6 +8,7 @@ import { summarizeDrillCertification } from "@/lib/incident-drills";
 import { INDUSTRY_BLUEPRINTS } from "@/lib/industry-blueprints";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
+import { estimateGreenOpsEmissions } from "@/lib/greenops-emissions";
 import { pricingReviewedDate } from "@/tokenops/data";
 import type { TokenRun } from "@/types/token-tracker.types";
 
@@ -42,6 +43,18 @@ export function ExecutiveQbrDeck() {
 
   const adoptedCount = profile.adoptedPatternIds.length;
   const totalPatterns = FIFTEEN_PATTERNS.length;
+  const greenOps = useMemo(
+    () =>
+      estimateGreenOpsEmissions({
+        monthlyTokens: tracker.actualTokens,
+        outputSharePct: 22,
+        region: "us-east-grid",
+        modelTier: "balanced",
+        cacheHitRatePct: profile.cacheHitRatePct,
+        batchSharePct: 20,
+      }),
+    [profile.cacheHitRatePct, tracker.actualTokens],
+  );
   const budgetPct =
     profile.monthlyAiBudgetUsd > 0
       ? Math.round((profile.monthlyAiSpendUsd / profile.monthlyAiBudgetUsd) * 100)
@@ -69,9 +82,9 @@ export function ExecutiveQbrDeck() {
       "### Pillar Breakdown",
       ...MATURITY_PILLARS.map((p) => `- **${p.title}:** ${profile.maturityScores[p.id] ?? 2} / 5`),
       "",
-      "## Slide 3 — Local Tracker Evidence",
+      "## Slide 3 — Local Tracker Evidence & GreenOps",
       tracker.runs > 0
-        ? `- **Logged Runs:** ${tracker.runs} | **Actual Cost:** ${formatMoney(tracker.actualCostUsd, { applyDiscount: false })} | **Baseline Cost:** ${formatMoney(tracker.baselineCostUsd, { applyDiscount: false })} | **Verified Savings:** ${formatMoney(tracker.savingsUsd, { applyDiscount: false })}`
+        ? `- **Logged Runs:** ${tracker.runs} (${(tracker.actualTokens / 1_000_000).toFixed(2)}M tokens) | **Actual Cost:** ${formatMoney(tracker.actualCostUsd, { applyDiscount: false })} | **Verified Savings:** ${formatMoney(tracker.savingsUsd, { applyDiscount: false })} | **Est. Footprint:** ${greenOps.kgCo2ePerMonth.toFixed(1)} kg CO2e`
         : "- No local tracker runs imported yet. Import CSV/JSON usage on `/token-tracker` to attach verified evidence.",
       "",
       "## Slide 4 — Next-Quarter Remediation Priorities",
@@ -174,9 +187,21 @@ export function ExecutiveQbrDeck() {
                 <div key={pillar.id} className="rounded-lg border border-border bg-surface-1 p-3.5">
                   <p className="text-xs font-medium text-muted-foreground">{pillar.shortLabel}</p>
                   <p className="mt-1 text-xl font-bold tabular-nums">{score} / 5</p>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
-                    <div className="h-full bg-primary" style={{ width: `${(score / 5) * 100}%` }} />
-                  </div>
+                  <svg
+                    viewBox="0 0 100 6"
+                    preserveAspectRatio="none"
+                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-3"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x={0}
+                      y={0}
+                      width={Math.min(100, Math.max(0, (score / 5) * 100))}
+                      height={6}
+                      rx={3}
+                      className="fill-primary"
+                    />
+                  </svg>
                 </div>
               );
             })}
@@ -238,6 +263,16 @@ export function ExecutiveQbrDeck() {
                         ? ` (${tracker.savingsPercent.toFixed(1)}%)`
                         : ""}
                     </div>
+                  </div>
+                  <div className="col-span-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
+                    Logged volume:{" "}
+                    <strong className="font-mono text-foreground">
+                      {(tracker.actualTokens / 1_000_000).toFixed(2)}M tok
+                    </strong>{" "}
+                    · Est. GreenOps footprint:{" "}
+                    <strong className="font-mono text-foreground">
+                      {greenOps.kgCo2ePerMonth.toFixed(1)} kg CO₂e
+                    </strong>
                   </div>
                 </div>
               ) : (

@@ -4,6 +4,11 @@ import {
   sanitizeMaturityScores,
   type MaturityScores,
 } from "@/lib/maturity-scorecard";
+import {
+  DEFAULT_TEAM_BUDGET_CAPS,
+  sanitizeTeamBudgets,
+  type TeamBudgetCap,
+} from "@/lib/team-budgets";
 
 export type WorkspaceCurrency = "USD" | "EUR" | "GBP" | "INR" | "JPY";
 
@@ -67,6 +72,14 @@ export interface WorkspaceProfile {
   activeBlueprintId: string | null;
   /** Reader document keys marked as read locally on this device. */
   readBriefingFiles: string[];
+  /** Saved Vendor RFQ criterion weights (included in Unified Local Backup). */
+  vendorRfqWeights: Record<string, number> | null;
+  /** Saved Vendor RFQ scores keyed by vendorId -> criterionKey -> 0..5. */
+  vendorRfqScores: Record<string, Record<string, number>>;
+  /** Keys of interactive checklist items checked on /optimize and /techniques. */
+  checkedPlaybookItems: string[];
+  /** Per-team/workload monthly budget caps and alert thresholds. */
+  teamBudgets: TeamBudgetCap[];
 }
 
 export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
@@ -87,6 +100,10 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   checkedTemplateItems: [],
   activeBlueprintId: null,
   readBriefingFiles: [],
+  vendorRfqWeights: null,
+  vendorRfqScores: {},
+  checkedPlaybookItems: [],
+  teamBudgets: DEFAULT_TEAM_BUDGET_CAPS.map((item) => ({ ...item })),
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -190,6 +207,37 @@ function sanitizeDrillScores(raw: unknown): Record<string, number> {
   return result;
 }
 
+function sanitizeRfqWeights(raw: unknown): Record<string, number> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const result: Record<string, number> = {};
+  let hasAny = false;
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.length <= 32 && typeof value === "number" && Number.isFinite(value)) {
+      result[key] = Math.min(100, Math.max(0, value));
+      hasAny = true;
+    }
+  }
+  return hasAny ? result : null;
+}
+
+function sanitizeRfqScores(raw: unknown): Record<string, Record<string, number>> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, Record<string, number>> = {};
+  for (const [vendorId, scores] of Object.entries(raw)) {
+    if (vendorId.length > 64 || !scores || typeof scores !== "object" || Array.isArray(scores)) {
+      continue;
+    }
+    const cleanScores: Record<string, number> = {};
+    for (const [crit, val] of Object.entries(scores as Record<string, unknown>)) {
+      if (crit.length <= 32 && typeof val === "number" && Number.isFinite(val)) {
+        cleanScores[crit] = Math.min(5, Math.max(0, val));
+      }
+    }
+    result[vendorId] = cleanScores;
+  }
+  return result;
+}
+
 export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
   if (!raw) return DEFAULT_WORKSPACE_PROFILE;
   try {
@@ -231,6 +279,10 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
           ? parsed.activeBlueprintId
           : null,
       readBriefingFiles: sanitizeStringList(parsed.readBriefingFiles, []),
+      vendorRfqWeights: sanitizeRfqWeights(parsed.vendorRfqWeights),
+      vendorRfqScores: sanitizeRfqScores(parsed.vendorRfqScores),
+      checkedPlaybookItems: sanitizeStringList(parsed.checkedPlaybookItems, []),
+      teamBudgets: sanitizeTeamBudgets(parsed.teamBudgets),
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;

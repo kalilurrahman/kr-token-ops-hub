@@ -51,7 +51,7 @@ export const FULL_NAV = [
   { to: "/guide", label: "Operating Manual", icon: BookOpen, group: "Benchmark" },
   { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Benchmark" },
   { to: "/about", label: "About", icon: Info, group: "Benchmark" },
-  { to: "/calculator", label: "Calculators (21)", icon: Calculator, group: "Simulate" },
+  { to: "/calculator", label: "Calculators (27)", icon: Calculator, group: "Simulate" },
   { to: "/optimize", label: "Optimize Playbook", icon: Sparkles, group: "Simulate" },
   { to: "/techniques", label: "Techniques", icon: Layers, group: "Simulate" },
   { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Simulate" },

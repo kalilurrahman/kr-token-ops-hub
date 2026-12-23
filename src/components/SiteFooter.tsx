@@ -41,7 +41,7 @@ export function SiteFooter() {
               <Link to="/sample-chapter">Free Chapter</Link>
             </FooterColumn>
             <FooterColumn title="Simulate">
-              <Link to="/calculator">Calculators (16)</Link>
+              <Link to="/calculator">Calculators (27)</Link>
               <Link to="/optimize">Optimize Playbook</Link>
               <Link to="/techniques">Techniques</Link>
               <Link to="/tool-guides">Tool Guides</Link>
@@ -73,6 +73,14 @@ export function SiteFooter() {
           </p>
           <div className="site-footer-legal-end">
             <p>© {new Date().getFullYear()} TokenOps Atlas — All rights reserved</p>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("tokenops-open-shortcuts"))}
+              className="text-left underline-offset-4 transition-colors hover:text-foreground hover:underline"
+              title="Open keyboard shortcuts (?)"
+            >
+              Shortcuts (?)
+            </button>
             <Link
               to="/changelog"
               hash={`v${RELEASE_VERSION}`}

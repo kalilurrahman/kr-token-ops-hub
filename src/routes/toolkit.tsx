@@ -312,7 +312,21 @@ function ToolkitPage() {
                 </span>
                 <span className="comparator-cost font-mono">
                   {formatMoney(model.monthlyCost, { applyDiscount: true })}
-                  <span className="comparator-bar" style={{ width: `${barWidth}%` }} />
+                  <svg
+                    viewBox="0 0 100 6"
+                    preserveAspectRatio="none"
+                    className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x={0}
+                      y={0}
+                      width={Math.min(100, Math.max(0, barWidth))}
+                      height={6}
+                      rx={3}
+                      className={i === 0 ? "fill-saving" : "fill-money"}
+                    />
+                  </svg>
                 </span>
                 <span className="comparator-mult font-mono">{multiplier.toFixed(1)}x</span>
               </div>

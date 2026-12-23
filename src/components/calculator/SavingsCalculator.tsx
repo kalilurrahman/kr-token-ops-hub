@@ -17,11 +17,18 @@ import { SelfHostedCalculator, TCOCalculator } from "./InfrastructureCalculators
 import { BillingTrapsCalculators } from "./BillingTrapsCalculators";
 import { PlatformCalculators } from "./PlatformCalculators";
 import { MultimodalCalculators } from "./MultimodalCalculators";
+import {
+  BatchArbitrageCalculator,
+  MultiAgentLoopSimulator,
+  ReasoningEffortTuner,
+} from "./AgentBatchReasoningLabs";
+import { SemanticCacheSimulator, StructuredOutputCalculator } from "./CacheAndSchemaCalculators";
+import { GpuBreakEvenCalculator } from "./GpuBreakEvenCalculator";
 
 type CalcCategory = "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (21)" },
+  { id: "all", label: "All calculators (27)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
   { id: "multimodal", label: "Voice & Vision" },
@@ -134,7 +141,7 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Twenty-one calculators derived from the model catalogue verified {pricingReviewedDate} —
+          Twenty-seven calculators derived from the model catalogue verified {pricingReviewedDate} —
           covering cached-read rates, cache-write surcharges, reasoning-token taxes, long-context
           cliffs, SaaS power-user margins, MCP fan-out, Voice/Realtime audio, Vision/PDF hybrid
           routing, fine-tune break-even, and self-hosted GPU economics.
@@ -321,16 +328,24 @@ export function SavingsCalculator() {
         {(activeCategory === "all" || activeCategory === "billing") && <BillingTrapsCalculators />}
         {(activeCategory === "all" || activeCategory === "platform") && <PlatformCalculators />}
         {(activeCategory === "all" || activeCategory === "multimodal") && <MultimodalCalculators />}
+        {(activeCategory === "all" || activeCategory === "agents") && <MultiAgentLoopSimulator />}
+        {(activeCategory === "all" || activeCategory === "agents") && <ReasoningEffortTuner />}
+        {(activeCategory === "all" || activeCategory === "agents") && (
+          <StructuredOutputCalculator />
+        )}
         {(activeCategory === "all" || activeCategory === "agents") && <OptimizationCalculators />}
         {(activeCategory === "all" || activeCategory === "agents") && <AdvancedCalculators />}
         {(activeCategory === "all" || activeCategory === "routing") && (
           <>
+            <SemanticCacheSimulator />
+            <BatchArbitrageCalculator />
             <RAGCalculator />
             <RoutingCalculator />
           </>
         )}
         {(activeCategory === "all" || activeCategory === "infra") && (
           <>
+            <GpuBreakEvenCalculator />
             <BudgetCalculator />
             <CachingCalculator />
             <SelfHostedCalculator />

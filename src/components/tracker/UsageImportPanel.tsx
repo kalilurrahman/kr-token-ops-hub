@@ -403,6 +403,131 @@ export function UsageImportPanel({ onImported, onPrefillRun }: UsageImportPanelP
                   ))}
                 </div>
 
+                {traceAnalysis.estimatedWastedUsd > 0 && (
+                  <div className="rounded-lg border border-border bg-card p-3 text-xs">
+                    <div className="mb-2 flex items-center justify-between font-semibold text-foreground">
+                      <span>Waste attribution breakdown</span>
+                      <span className="font-mono text-risk">
+                        {formatMoney(traceAnalysis.estimatedWastedUsd, {
+                          maximumFractionDigits: 3,
+                        })}{" "}
+                        total waste
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-muted-foreground sm:grid-cols-4">
+                      <div>
+                        <div>Cache miss</div>
+                        <strong className="font-mono text-foreground">
+                          {formatMoney(traceAnalysis.wasteBreakdown.cacheMissUsd, {
+                            maximumFractionDigits: 3,
+                          })}
+                        </strong>
+                      </div>
+                      <div>
+                        <div>Reasoning bloat</div>
+                        <strong className="font-mono text-foreground">
+                          {formatMoney(traceAnalysis.wasteBreakdown.reasoningBloatUsd, {
+                            maximumFractionDigits: 3,
+                          })}
+                        </strong>
+                      </div>
+                      <div>
+                        <div>Context cliff</div>
+                        <strong className="font-mono text-foreground">
+                          {formatMoney(traceAnalysis.wasteBreakdown.contextCliffUsd, {
+                            maximumFractionDigits: 3,
+                          })}
+                        </strong>
+                      </div>
+                      <div>
+                        <div>Retries / loops</div>
+                        <strong className="font-mono text-foreground">
+                          {formatMoney(traceAnalysis.wasteBreakdown.retryLoopUsd, {
+                            maximumFractionDigits: 3,
+                          })}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {traceAnalysis.steps.length > 0 && (
+                  <div className="rounded-lg border border-border bg-card p-3 text-xs">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">
+                        Turn-by-turn span waterfall ({traceAnalysis.steps.length} steps)
+                      </span>
+                      <span className="text-muted-foreground">Uncached · Cached · Output</span>
+                    </div>
+                    <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                      {(() => {
+                        const maxStepTokens = Math.max(
+                          1,
+                          ...traceAnalysis.steps.map((s) => s.inputTokens + s.outputTokens),
+                        );
+                        return traceAnalysis.steps.map((step) => {
+                          const total = Math.max(1, step.inputTokens + step.outputTokens);
+                          const scale = (total / maxStepTokens) * 100;
+                          const uncachedW = (step.uncachedInputTokens / total) * scale;
+                          const cachedW = (step.cachedTokens / total) * scale;
+                          const outW = (step.outputTokens / total) * scale;
+                          return (
+                            <div
+                              key={`${step.index}-${step.name}`}
+                              className="grid items-center gap-2 border-b border-border/60 pb-1.5 last:border-b-0 sm:grid-cols-12"
+                            >
+                              <div className="truncate font-mono text-foreground sm:col-span-4">
+                                <span className="text-muted-foreground">#{step.index} </span>
+                                {step.name}
+                              </div>
+                              <div className="sm:col-span-4">
+                                <svg
+                                  viewBox="0 0 100 10"
+                                  className="h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+                                  aria-label={`Step ${step.index} token composition`}
+                                >
+                                  <rect
+                                    x={0}
+                                    y={0}
+                                    width={uncachedW}
+                                    height={10}
+                                    className="fill-risk"
+                                  />
+                                  <rect
+                                    x={uncachedW}
+                                    y={0}
+                                    width={cachedW}
+                                    height={10}
+                                    className="fill-saving"
+                                  />
+                                  <rect
+                                    x={uncachedW + cachedW}
+                                    y={0}
+                                    width={outW}
+                                    height={10}
+                                    className="fill-money"
+                                  />
+                                </svg>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-end gap-1.5 font-mono text-muted-foreground sm:col-span-4">
+                                <span>{total.toLocaleString()} tok</span>
+                                <span className="text-foreground">
+                                  {formatMoney(step.estimatedCostUsd, { maximumFractionDigits: 3 })}
+                                </span>
+                                {step.flags.length > 0 && (
+                                  <span className="font-sans font-semibold text-risk">
+                                    · {step.flags.join(", ")}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                )}
+
                 {traceAnalysis.suggestedRun && (
                   <div className="mt-1 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                     <button

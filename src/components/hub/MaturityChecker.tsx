@@ -35,12 +35,21 @@ export function MaturityChecker() {
 
       <div className="hub-card">
         <div className="hub-sec-title">Implementation checklist</div>
-        <div className="hub-progress-outer">
-          <div
-            className="hub-progress-inner"
-            style={{ width: (doneCount / CHECKLISTS.length) * 100 + "%" }}
+        <svg
+          viewBox="0 0 100 8"
+          preserveAspectRatio="none"
+          className="hub-progress-outer h-2 w-full overflow-hidden rounded-full bg-surface-2"
+          aria-hidden="true"
+        >
+          <rect
+            x={0}
+            y={0}
+            width={(doneCount / CHECKLISTS.length) * 100}
+            height={8}
+            rx={4}
+            className="fill-saving"
           />
-        </div>
+        </svg>
         <div className="hub-progress-label">
           {doneCount} of {CHECKLISTS.length} complete
         </div>

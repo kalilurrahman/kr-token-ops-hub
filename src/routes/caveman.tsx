@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { Check, CheckCheck, Copy, X } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Check, CheckCheck, Copy, ShieldCheck, X } from "lucide-react";
 import { caveman } from "../data/tokenopsContent";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
 import {
   CAVEMAN_PRESETS,
   compressCavemanPrompt,
@@ -12,6 +13,10 @@ import {
 import { hostedModelOptions } from "@/tokenops/data";
 
 export const Route = createFileRoute("/caveman")({
+  validateSearch: (search: Record<string, unknown>): { prompt?: string; handoff?: string } => ({
+    ...(typeof search.prompt === "string" ? { prompt: search.prompt } : {}),
+    ...(typeof search.handoff === "string" ? { handoff: search.handoff } : {}),
+  }),
   component: CavemanPage,
   head: () => ({
     meta: [
@@ -43,14 +48,22 @@ const INTENSITY_MODES: readonly { id: CompressionIntensity; label: string }[] = 
 ];
 
 function CavemanPage() {
+  const search = Route.useSearch();
   const { profile, formatMoney } = useWorkspace();
-  const [prompt, setPrompt] = useState<string>(CAVEMAN_PRESETS.systemPrompt.prompt);
+  const [prompt, setPrompt] = useState<string>(
+    () => resolvePromptHandoff(search) ?? CAVEMAN_PRESETS.systemPrompt.prompt,
+  );
   const [monthlyCalls, setMonthlyCalls] = useState<number>(
     CAVEMAN_PRESETS.systemPrompt.monthlyCalls,
   );
   const [intensity, setIntensity] = useState<CompressionIntensity>("balanced");
   const [copiedCompressed, setCopiedCompressed] = useState(false);
   const [copiedSkill, setCopiedSkill] = useState(false);
+
+  useEffect(() => {
+    const incoming = resolvePromptHandoff(search);
+    if (incoming) setPrompt(incoming);
+  }, [search]);
 
   const result = useMemo(() => compressCavemanPrompt(prompt, intensity), [prompt, intensity]);
 
@@ -174,6 +187,14 @@ function CavemanPage() {
                   ~{result.compressedTokens.toLocaleString()} tokens (-
                   {result.savingsPct.toFixed(1)}%)
                 </span>
+                <Link
+                  to="/governance"
+                  search={{ tab: "linter", ...createPromptHandoffSearch(result.compressed) }}
+                  className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  <ShieldCheck size={13} aria-hidden="true" />
+                  <span>Send to Linter</span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => void copyCompressed()}

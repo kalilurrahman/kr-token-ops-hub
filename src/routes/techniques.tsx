@@ -6,6 +6,46 @@ import { cn } from "@/lib/utils";
 import { techniques, type Technique } from "../data/tokenopsContent";
 import content from "@/tokenops/content.json";
 import type { TokenOpsContent } from "@/tokenops/data";
+import { PlaybookChecklist, type PlaybookChecklistItem } from "@/components/PlaybookChecklist";
+
+const TECHNIQUES_CHECKLIST: readonly PlaybookChecklistItem[] = [
+  {
+    id: "tech-eval-baseline",
+    label: "Capture golden eval set before compressing prompts",
+    detail: "Verify quality delta so token cuts never increase hidden retry loops.",
+    impact: "Protects yield",
+  },
+  {
+    id: "tech-cache-ttl-audit",
+    label: "Audit 5-min vs 1-hr cache TTL hit ratios",
+    detail: "Match TTL window to actual inter-request arrival frequency on Tool Guides.",
+    impact: "Avoids write tax",
+  },
+  {
+    id: "tech-rag-rerank",
+    label: "Trim RAG retrieval from top-10 to reranked top-3 chunks",
+    detail: "Remove low-relevance context before crossing 100K/200K pricing cliffs.",
+    impact: "20–50% input cut",
+  },
+  {
+    id: "tech-mcp-lazy",
+    label: "Lazy-load MCP tool schemas per task intent",
+    detail: "Avoid resending unused tool JSON definitions on every multi-agent turn.",
+    impact: "15–35% prefix cut",
+  },
+  {
+    id: "tech-json-strict",
+    label: "Replace free-form prose responses with strict schemas",
+    detail: "Measure retry rates when enabling structured output constraints.",
+    impact: "10–35% output cut",
+  },
+  {
+    id: "tech-compaction",
+    label: "Compact long conversation threads before pricing cliffs",
+    detail: "Summarize historical turns to prevent quadratic token growth.",
+    impact: "Prevents 2–5× cliff",
+  },
+];
 
 const data = content as TokenOpsContent;
 const techniqueBriefings = data.library.filter((i) => i.category === "Techniques");
@@ -232,6 +272,12 @@ function TechniquesPage() {
           ))}
         </div>
       </section>
+
+      <PlaybookChecklist
+        title="Technique validation checklist"
+        subtitle="Confirm each technique against quality and billing telemetry before scaling fleet-wide."
+        items={TECHNIQUES_CHECKLIST}
+      />
     </div>
   );
 }

@@ -555,17 +555,31 @@ export function MigrationAndEdpPanel() {
                 {edp.status}
               </span>
             </div>
-            <div className="relative mt-2 h-2.5 w-full overflow-hidden rounded-full bg-surface-3">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${Math.min(100, Math.max(0, edp.pacePct))}%` }}
+            <svg
+              viewBox="0 0 100 10"
+              preserveAspectRatio="none"
+              className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-surface-3"
+              role="img"
+              aria-label={`Burndown pace ${edp.pacePct.toFixed(0)}%, linear target ${edp.expectedPacePct.toFixed(0)}%`}
+            >
+              <rect
+                x={0}
+                y={0}
+                width={Math.min(100, Math.max(0, edp.pacePct))}
+                height={10}
+                rx={5}
+                className="fill-primary"
               />
-              <div
-                className="absolute top-0 h-full w-0.5 bg-foreground"
-                style={{ left: `${Math.min(100, Math.max(0, edp.expectedPacePct))}%` }}
-                title={`Linear target: ${edp.expectedPacePct.toFixed(0)}%`}
+              <line
+                x1={Math.min(99, Math.max(1, edp.expectedPacePct))}
+                x2={Math.min(99, Math.max(1, edp.expectedPacePct))}
+                y1={0}
+                y2={10}
+                stroke="currentColor"
+                strokeWidth={2}
+                className="text-foreground"
               />
-            </div>
+            </svg>
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs tabular-nums">
               <div>
                 <span className="text-muted-foreground">Projected year-end</span>

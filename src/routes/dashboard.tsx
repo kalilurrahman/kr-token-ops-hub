@@ -20,6 +20,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { ForecastAndAlertsPanel } from "@/components/dashboard/ForecastAndAlertsPanel";
+import { GreenOpsEmissionsPanel } from "@/components/dashboard/GreenOpsEmissionsPanel";
+import { TeamBudgetsPanel } from "@/components/dashboard/TeamBudgetsPanel";
 import { convertFromUsd, spendToBand } from "@/lib/workspace-context";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
@@ -558,9 +560,24 @@ function DashboardPage() {
         ))}
       </section>
 
+      <TeamBudgetsPanel
+        runs={runs}
+        fallbackMonthlySpendUsd={isLive ? liveSummary.actualCostUsd : profile.monthlyAiSpendUsd}
+      />
+
       <ForecastAndAlertsPanel
-        liveMonthlySpendUsd={isLive ? undefined : profile.monthlyAiSpendUsd}
-        longContextBreachCount={isLive ? 0 : 1}
+        liveMonthlySpendUsd={
+          isLive ? Math.max(1, liveSummary.actualCostUsd) : profile.monthlyAiSpendUsd
+        }
+        longContextBreachCount={isLive ? runs.filter((r) => r.actual.input >= 100_000).length : 1}
+        liveCacheHitRatePct={isLive ? liveCacheHitRatePct : undefined}
+        isLiveTelemetry={isLive}
+      />
+
+      <GreenOpsEmissionsPanel
+        liveMonthlyTokens={isLive ? liveSummary.actualTokens : undefined}
+        liveCacheHitRatePct={isLive ? liveCacheHitRatePct : undefined}
+        isLiveTelemetry={isLive}
       />
     </section>
   );

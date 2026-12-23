@@ -7,11 +7,14 @@ import {
   Cpu,
   Download,
   FileText,
+  Keyboard,
   Layers,
+  Leaf,
   Printer,
   Scale,
   Search,
   ShieldCheck,
+  Terminal,
 } from "lucide-react";
 import {
   Dialog,
@@ -129,7 +132,17 @@ export function GlobalSearchCommand({
                 }}
               >
                 <Download strokeWidth={1.75} aria-hidden="true" />
-                <span>Export full backup (Workspace + Lists + Snapshots)</span>
+                <span>Export full backup (Workspace + Lists + Snapshots + Runs)</span>
+              </CommandItem>
+              <CommandItem
+                value="keyboard shortcuts help modal ?"
+                onSelect={() => {
+                  setOpen(false);
+                  window.dispatchEvent(new Event("tokenops-open-shortcuts"));
+                }}
+              >
+                <Keyboard strokeWidth={1.75} aria-hidden="true" />
+                <span>Show keyboard shortcuts (?)</span>
               </CommandItem>
               <CommandItem
                 value="print save pdf current page qbr report"
@@ -142,24 +155,94 @@ export function GlobalSearchCommand({
                 <span>Print / Save current page as PDF</span>
               </CommandItem>
               <CommandItem
-                value="open executive qbr deck board brief governance"
+                value="open executive qbr deck board brief governance tab"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/governance" });
+                  void navigate({ to: "/governance", search: { tab: "qbr" } });
                 }}
               >
                 <FileText strokeWidth={1.75} aria-hidden="true" />
-                <span>Open Governance &amp; Executive QBR Deck</span>
+                <span>Governance → Executive QBR Deck</span>
               </CommandItem>
               <CommandItem
-                value="open model migration edp ptu burndown simulator"
+                value="open vendor rfq scorecard procurement governance tab"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/models" });
+                  void navigate({ to: "/governance", search: { tab: "rfq" } });
                 }}
               >
                 <Scale strokeWidth={1.75} aria-hidden="true" />
-                <span>Open Model Migration &amp; EDP/PTU</span>
+                <span>Governance → Weighted Vendor RFQ Scorecard</span>
+              </CommandItem>
+              <CommandItem
+                value="open prompt mcp token linter cache prefix governance tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "linter" } });
+                }}
+              >
+                <Terminal strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Prompt &amp; MCP Token Linter</span>
+              </CommandItem>
+              <CommandItem
+                value="open model migration edp ptu burndown simulator models tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "migration" } });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Migration &amp; EDP/PTU Planner</span>
+              </CommandItem>
+              <CommandItem
+                value="open pricing freshness audit promo expiry warning models tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "audit" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Pricing.json Freshness &amp; Promo Audit</span>
+              </CommandItem>
+              <CommandItem
+                value="open 5-min vs 1-hr cache ttl break even lab tool guides"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/tool-guides", hash: "cache-ttl-heading" });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Tool Guides → 5-min vs 1-hr Cache TTL Lab</span>
+              </CommandItem>
+              <CommandItem
+                value="open dashboard greenops carbon emissions estimator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "greenops-emissions" });
+                }}
+              >
+                <Leaf strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → GreenOps Carbon Estimator</span>
+              </CommandItem>
+              <CommandItem
+                value="open dashboard team budget caps variance alerts"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "team-budgets-heading" });
+                }}
+              >
+                <Coins strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Team Budget Caps &amp; Variance</span>
+              </CommandItem>
+              <CommandItem
+                value="open focus 1.2 chargeback csv json export token tracker"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/token-tracker", hash: "focus-chargeback-heading" });
+                }}
+              >
+                <Download strokeWidth={1.75} aria-hidden="true" />
+                <span>Tracker → FOCUS 1.2 Chargeback Export</span>
               </CommandItem>
               <CommandItem
                 value="open offline incident drills training certification"
