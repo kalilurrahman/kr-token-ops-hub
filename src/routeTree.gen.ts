@@ -16,6 +16,7 @@ import { Route as CavemanRouteImport } from './routes/caveman'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as GlossaryRouteImport } from './routes/glossary'
+import { Route as GovernanceRouteImport } from './routes/governance'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as HubRouteImport } from './routes/hub'
 import { Route as LibraryRouteImport } from './routes/library'
@@ -71,6 +72,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const GlossaryRoute = GlossaryRouteImport.update({
   id: '/glossary',
   path: '/glossary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GovernanceRoute = GovernanceRouteImport.update({
+  id: '/governance',
+  path: '/governance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuideRoute = GuideRouteImport.update({
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/changelog': typeof ChangelogRoute
   '/dashboard': typeof DashboardRoute
   '/glossary': typeof GlossaryRoute
+  '/governance': typeof GovernanceRoute
   '/guide': typeof GuideRoute
   '/hub': typeof HubRoute
   '/library': typeof LibraryRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/changelog': typeof ChangelogRoute
   '/dashboard': typeof DashboardRoute
   '/glossary': typeof GlossaryRoute
+  '/governance': typeof GovernanceRoute
   '/guide': typeof GuideRoute
   '/hub': typeof HubRoute
   '/library': typeof LibraryRoute
@@ -248,6 +256,7 @@ export interface FileRoutesById {
   '/changelog': typeof ChangelogRoute
   '/dashboard': typeof DashboardRoute
   '/glossary': typeof GlossaryRoute
+  '/governance': typeof GovernanceRoute
   '/guide': typeof GuideRoute
   '/hub': typeof HubRoute
   '/library': typeof LibraryRoute
@@ -280,6 +289,7 @@ export interface FileRouteTypes {
     | '/changelog'
     | '/dashboard'
     | '/glossary'
+    | '/governance'
     | '/guide'
     | '/hub'
     | '/library'
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
     | '/changelog'
     | '/dashboard'
     | '/glossary'
+    | '/governance'
     | '/guide'
     | '/hub'
     | '/library'
@@ -340,6 +351,7 @@ export interface FileRouteTypes {
     | '/changelog'
     | '/dashboard'
     | '/glossary'
+    | '/governance'
     | '/guide'
     | '/hub'
     | '/library'
@@ -371,6 +383,7 @@ export interface RootRouteChildren {
   ChangelogRoute: typeof ChangelogRoute
   DashboardRoute: typeof DashboardRoute
   GlossaryRoute: typeof GlossaryRoute
+  GovernanceRoute: typeof GovernanceRoute
   GuideRoute: typeof GuideRoute
   HubRoute: typeof HubRoute
   LibraryRoute: typeof LibraryRoute
@@ -443,6 +456,13 @@ declare module '@tanstack/react-router' {
       path: '/glossary'
       fullPath: '/glossary'
       preLoaderRoute: typeof GlossaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/governance': {
+      id: '/governance'
+      path: '/governance'
+      fullPath: '/governance'
+      preLoaderRoute: typeof GovernanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guide': {
@@ -603,6 +623,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChangelogRoute: ChangelogRoute,
   DashboardRoute: DashboardRoute,
   GlossaryRoute: GlossaryRoute,
+  GovernanceRoute: GovernanceRoute,
   GuideRoute: GuideRoute,
   HubRoute: HubRoute,
   LibraryRoute: LibraryRoute,
