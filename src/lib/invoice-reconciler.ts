@@ -206,7 +206,12 @@ export function reconcileInvoiceAgainstTracker(params: {
     const catModel = matchModelInCatalogue(line.model, hostedModelOptions);
     let catalogueListEstimateUsd: number | null = null;
     let catalogueEdpEstimateUsd: number | null = null;
-    if (catModel && billedTokens > 0) {
+    if (
+      catModel &&
+      catModel.inputPrice !== null &&
+      catModel.outputPrice !== null &&
+      billedTokens > 0
+    ) {
       const uncachedIn = Math.max(0, line.billedInputTokens - line.billedCachedTokens);
       const readRate = catModel.cachedInputPrice ?? catModel.inputPrice;
       const listCost =
