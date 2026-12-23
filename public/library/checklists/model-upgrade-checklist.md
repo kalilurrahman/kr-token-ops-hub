@@ -19,7 +19,7 @@
 
 - [ ] **Cost comparison calculated**  
       Current monthly cost: $\_**\_ | Projected monthly cost: $\_\_**
-      Savings/increase: $\_**_ (_**%)
+      Savings/increase: $\_**\_ (_**%)
       _Ensure the cost impact is understood and approved._
 
 - [ ] **Latency comparison measured under load**  

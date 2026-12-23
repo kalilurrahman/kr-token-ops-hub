@@ -4,14 +4,14 @@ Reviewed 14/11/2026. The new frontier is selecting different kinds of computatio
 
 ## Match the shape of computation
 
-| Work | Candidate building block | Measure |
-|---|---|---|
-| Exact arithmetic, rules and lookups | Deterministic code or data query | Correctness, query cost and permissions |
-| Bounded choice or score | Jev or another typed decision model | Calibration, abstention, decision consequence |
-| Prose, code and synthesis | Generative LLM | Accepted-task quality and total token/tool cost |
-| Stable cross-document knowledge | Maintained wiki plus retrieval | Freshness, source support and amortization |
-| Edge perception and representation | Specialist encoder or JEPA-style research model | Task-specific accuracy and device energy |
-| Local multimodal inference | Suitable compact downloadable model | Hardware fit, licence and measured throughput |
+| Work                                | Candidate building block                        | Measure                                         |
+| ----------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| Exact arithmetic, rules and lookups | Deterministic code or data query                | Correctness, query cost and permissions         |
+| Bounded choice or score             | Jev or another typed decision model             | Calibration, abstention, decision consequence   |
+| Prose, code and synthesis           | Generative LLM                                  | Accepted-task quality and total token/tool cost |
+| Stable cross-document knowledge     | Maintained wiki plus retrieval                  | Freshness, source support and amortization      |
+| Edge perception and representation  | Specialist encoder or JEPA-style research model | Task-specific accuracy and device energy        |
+| Local multimodal inference          | Suitable compact downloadable model             | Hardware fit, licence and measured throughput   |
 
 Jev is not JEPA. JEPA is a joint-embedding predictive architecture that learns latent representations; it is not a chat API and has no universal input/output token tariff.
 

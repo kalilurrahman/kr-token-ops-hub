@@ -8,13 +8,13 @@ The September 2026 model market makes a single-model strategy economically fragi
 
 ## Decision snapshot
 
-| Portfolio role | Candidate | TokenOps rationale |
-|---|---|---|
-| Highest-complexity escalation | GPT-6 Astra | Reserve for hard end-to-end work; enforce long-context and reasoning controls |
-| Premium repeated-context agent | Claude Fable 5.1 | Very low cache-read rate rewards stable, frequently reused prefixes |
+| Portfolio role                 | Candidate        | TokenOps rationale                                                                 |
+| ------------------------------ | ---------------- | ---------------------------------------------------------------------------------- |
+| Highest-complexity escalation  | GPT-6 Astra      | Reserve for hard end-to-end work; enforce long-context and reasoning controls      |
+| Premium repeated-context agent | Claude Fable 5.1 | Very low cache-read rate rewards stable, frequently reused prefixes                |
 | Cost-efficient agent workhorse | Gemini 3.8 Flash | Low introductory rate, 1M context and tunable thinking; budget for 2027 price step |
-| OpenAI balanced tier | GPT-5.6 Terra | Middle rung between Sol and Luna |
-| High-volume utility tier | GPT-5.6 Luna | Low unit cost for reversible, validated work |
+| OpenAI balanced tier           | GPT-5.6 Terra    | Middle rung between Sol and Luna                                                   |
+| High-volume utility tier       | GPT-5.6 Luna     | Low unit cost for reversible, validated work                                       |
 
 This is not a quality ranking. Select with workload-specific evaluations, provider availability, data controls and operational fit.
 

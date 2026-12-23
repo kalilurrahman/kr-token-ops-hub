@@ -1,53 +1,53 @@
 export type NavSection =
-  | 'overview'
-  | 'audit'
-  | 'router'
-  | 'agents'
-  | 'failover'
-  | 'incidentresponse'
-  | 'benchmark'
-  | 'shadowbenchmark'
-  | 'replay'
-  | 'prompts'
-  | 'finetuning'
-  | 'margins'
-  | 'chargeback'
-  | 'chargebackapi'
-  | 'finopsconnector'
-  | 'capacity'
-  | 'trust'
-  | 'compliance'
-  | 'complianceexport'
-  | 'piishield'
-  | 'securitykeys'
-  | 'auditlog'
-  | 'anomalydetection'
-  | 'livetracing'
-  | 'latency'
-  | 'drift'
-  | 'insights'
-  | 'enterprisesso'
-  | 'ecosystembench'
-  | 'policyguardrails'
-  | 'providerreconciliation'
-  | 'revenueattribution'
-  | 'compliancesandbox'
-  | 'executivesummary'
-  | 'providerreliability'
-  | 'whatifsimulator'
-  | 'weeklysummary'
-  | 'budgetwebhooks'
-  | 'driftheatmap'
-  | 'roadmap';
+  | "overview"
+  | "audit"
+  | "router"
+  | "agents"
+  | "failover"
+  | "incidentresponse"
+  | "benchmark"
+  | "shadowbenchmark"
+  | "replay"
+  | "prompts"
+  | "finetuning"
+  | "margins"
+  | "chargeback"
+  | "chargebackapi"
+  | "finopsconnector"
+  | "capacity"
+  | "trust"
+  | "compliance"
+  | "complianceexport"
+  | "piishield"
+  | "securitykeys"
+  | "auditlog"
+  | "anomalydetection"
+  | "livetracing"
+  | "latency"
+  | "drift"
+  | "insights"
+  | "enterprisesso"
+  | "ecosystembench"
+  | "policyguardrails"
+  | "providerreconciliation"
+  | "revenueattribution"
+  | "compliancesandbox"
+  | "executivesummary"
+  | "providerreliability"
+  | "whatifsimulator"
+  | "weeklysummary"
+  | "budgetwebhooks"
+  | "driftheatmap"
+  | "roadmap";
 
-export type EnvironmentFilter = 'all' | 'production' | 'staging';
-export type TimeframeFilter = '7d' | '30d' | '90d';
+export type EnvironmentFilter = "all" | "production" | "staging";
+export type TimeframeFilter = "7d" | "30d" | "90d";
 
 export interface ModelSpec {
   id: string;
   name: string;
-  provider: 'OpenAI' | 'Anthropic' | 'Google' | 'Groq';
-  tier: 'Frontier' | 'Balanced' | 'Economy';
+  provider: "OpenAI" | "Anthropic" | "Google" | "Groq";
+  tier: "Frontier" | "Balanced" | "Economy";
   inputPer1M: number;
   outputPer1M: number;
   cachedInputPer1M: number;
@@ -57,8 +57,9 @@ export interface ModelSpec {
 export interface FeaturePolicy {
   id: string;
   featureName: string;
-  workflowType: 'Classification' | 'Extraction' | 'Summarization' | 'Agent Reasoning' | 'RAG Support';
-  environment: 'production' | 'staging';
+  workflowType:
+    "Classification" | "Extraction" | "Summarization" | "Agent Reasoning" | "RAG Support";
+  environment: "production" | "staging";
   monthlyCalls: number;
   avgInputTokens: number;
   avgOutputTokens: number;
@@ -77,7 +78,7 @@ export interface FeaturePolicy {
 export interface CustomerMarginRow {
   id: string;
   companyName: string;
-  planName: 'Starter ($99)' | 'Pro ($299)' | 'Business ($799)';
+  planName: "Starter ($99)" | "Pro ($299)" | "Business ($799)";
   mrrUsd: number;
   monthlyCalls: number;
   aiSpendUsd: number;
@@ -100,14 +101,14 @@ export interface ShadowCandidateResult {
   modelId: string;
   modelName: string;
   provider: string;
-  tier: 'Frontier' | 'Balanced' | 'Economy';
+  tier: "Frontier" | "Balanced" | "Economy";
   schemaPassPct: number;
   qualityParityPct: number;
   p95LatencyMs: number;
   monthlyCostUsd: number;
   savingsPct: number;
   sampleOutput: string;
-  verdict: 'Recommended' | 'Viable' | 'Too Risky' | 'Baseline';
+  verdict: "Recommended" | "Viable" | "Too Risky" | "Baseline";
 }
 
 export interface PromptVersionRecord {
@@ -132,7 +133,7 @@ export interface EcosystemPlaybook {
   id: string;
   sourceProduct: string;
   title: string;
-  targetWorkflow: FeaturePolicy['workflowType'];
+  targetWorkflow: FeaturePolicy["workflowType"];
   summary: string;
   estimatedSavingsPct: string;
   recommendedTargetModelId: string;

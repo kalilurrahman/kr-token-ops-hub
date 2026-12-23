@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Download, FileText } from 'lucide-react';
-import { ROADMAP_MARKDOWN_SPEC, ROADMAP_PHASES } from '../data/mockData';
-import { formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { Download, FileText } from "lucide-react";
+import { ROADMAP_MARKDOWN_SPEC, ROADMAP_PHASES } from "../data/mockData";
+import { formatCurrency } from "../utils/costCalculator";
 
 interface CommercialRoadmapViewProps {
   onDownloadMarkdown: () => void;
@@ -20,20 +20,20 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
   const roi = useMemo(() => {
     const grossSavings = monthlySpendUsd * (capturePct / 100);
 
-    let basePlanName = 'Starter';
+    let basePlanName = "Starter";
     let basePlanPrice = 79;
 
     if (monthlySpendUsd > 25000) {
-      basePlanName = 'Scale';
+      basePlanName = "Scale";
       basePlanPrice = 999;
     } else if (monthlySpendUsd > 5000) {
-      basePlanName = 'Growth';
+      basePlanName = "Growth";
       basePlanPrice = 299;
     }
 
     const effectiveFee = useGainshare
       ? 99 + grossSavings * 0.12
-      : basePlanPrice + (includeMarginAddon && basePlanName === 'Growth' ? 199 : 0);
+      : basePlanPrice + (includeMarginAddon && basePlanName === "Growth" ? 199 : 0);
 
     const netCustomerBenefit = grossSavings - effectiveFee;
     const multiple = effectiveFee > 0 ? grossSavings / effectiveFee : 0;
@@ -47,15 +47,15 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
     };
   }, [monthlySpendUsd, capturePct, includeMarginAddon, useGainshare]);
 
-  const activePhase =
-    ROADMAP_PHASES.find((p) => p.id === activePhaseId) ?? ROADMAP_PHASES[0];
+  const activePhase = ROADMAP_PHASES.find((p) => p.id === activePhaseId) ?? ROADMAP_PHASES[0];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Commercialization &amp; Build Plan <span aria-hidden="true">·</span> SMB Packaging, Upsell &amp; 24-Week Execution
+            Commercialization &amp; Build Plan <span aria-hidden="true">·</span> SMB Packaging,
+            Upsell &amp; 24-Week Execution
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Pricing Architecture &amp; Engineering Roadmap
@@ -69,7 +69,7 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
             className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <FileText className="h-3.5 w-3.5" />
-            {showMarkdownPreview ? 'Hide Markdown Spec' : 'View Markdown Spec'}
+            {showMarkdownPreview ? "Hide Markdown Spec" : "View Markdown Spec"}
           </button>
           <button
             type="button"
@@ -88,9 +88,7 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
             <h2 className="text-base font-semibold text-slate-900">
               TOKENOPS_ATLAS_PRODUCT_ROADMAP.md
             </h2>
-            <span className="text-xs text-slate-500">
-              Saved in workspace root
-            </span>
+            <span className="text-xs text-slate-500">Saved in workspace root</span>
           </div>
           <pre className="mt-3 max-h-96 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 whitespace-pre-wrap">
             {ROADMAP_MARKDOWN_SPEC}
@@ -157,8 +155,8 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
                 onClick={() => setIncludeMarginAddon((v) => !v)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                   includeMarginAddon
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700'
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-700"
                 }`}
               >
                 SaaS Margin Add-on (+$199/mo)
@@ -168,8 +166,8 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
                 onClick={() => setUseGainshare((v) => !v)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                   useGainshare
-                    ? 'bg-teal-700 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700'
+                    ? "bg-teal-700 text-white"
+                    : "border border-slate-200 bg-white text-slate-700"
                 }`}
               >
                 Gainshare Pricing ($99 + 12% savings)
@@ -183,7 +181,7 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
             Unit Economics &amp; Payback Summary
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Recommended Tier: {useGainshare ? 'Gainshare Bridge' : roi.basePlanName}
+            Recommended Tier: {useGainshare ? "Gainshare Bridge" : roi.basePlanName}
           </p>
 
           <div className="mt-4 grid grid-cols-2 gap-4 border-y border-slate-100 py-4">
@@ -214,7 +212,8 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
           </div>
 
           <p className="mt-3 text-xs text-slate-600">
-            Upsell Trigger: When tracked monthly AI spend approaches the tier cap or blocked loop savings exceed subscription cost, surface a 1-click annual Growth/Scale upgrade prompt.
+            Upsell Trigger: When tracked monthly AI spend approaches the tier cap or blocked loop
+            savings exceed subscription cost, surface a 1-click annual Growth/Scale upgrade prompt.
           </p>
         </div>
       </div>
@@ -242,8 +241,12 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
                 <td className="px-5 py-3 font-medium text-slate-900">Tracked AI Spend Cap</td>
                 <td className="px-4 py-3 font-mono text-slate-600 tabular-nums">$500/mo + CSV</td>
                 <td className="px-4 py-3 font-mono text-slate-800 tabular-nums">Up to $5,000/mo</td>
-                <td className="px-4 py-3 font-mono text-slate-800 tabular-nums">Up to $25,000/mo</td>
-                <td className="px-5 py-3 font-mono text-slate-800 tabular-nums">Up to $100,000/mo</td>
+                <td className="px-4 py-3 font-mono text-slate-800 tabular-nums">
+                  Up to $25,000/mo
+                </td>
+                <td className="px-5 py-3 font-mono text-slate-800 tabular-nums">
+                  Up to $100,000/mo
+                </td>
               </tr>
               <tr>
                 <td className="px-5 py-3 font-medium text-slate-900">Smart Model Router</td>
@@ -253,7 +256,9 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
                 <td className="px-5 py-3 text-slate-900">Unlimited + Custom Classifiers</td>
               </tr>
               <tr>
-                <td className="px-5 py-3 font-medium text-slate-900">Caching &amp; Batch Offload</td>
+                <td className="px-5 py-3 font-medium text-slate-900">
+                  Caching &amp; Batch Offload
+                </td>
                 <td className="px-4 py-3 text-slate-500">Estimated in report</td>
                 <td className="px-4 py-3 text-slate-700">Exact hash cache</td>
                 <td className="px-4 py-3 text-slate-900">Semantic + Prefix + Batch API</td>
@@ -298,8 +303,8 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
                 onClick={() => setActivePhaseId(phase.id)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   phase.id === activePhase.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {phase.phaseLabel} · {phase.weeks}
@@ -313,17 +318,11 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
             <p className="text-xs font-medium text-teal-700">
               {activePhase.phaseLabel} <span aria-hidden="true">·</span> {activePhase.weeks}
             </p>
-            <h3 className="text-lg font-semibold text-slate-900">
-              {activePhase.title}
-            </h3>
-            <p className="text-sm leading-relaxed text-slate-600">
-              {activePhase.objective}
-            </p>
+            <h3 className="text-lg font-semibold text-slate-900">{activePhase.title}</h3>
+            <p className="text-sm leading-relaxed text-slate-600">{activePhase.objective}</p>
             <div className="border-t border-slate-100 pt-3">
               <p className="text-xs font-medium text-slate-500">Phase Exit Criteria</p>
-              <p className="mt-1 text-xs font-medium text-slate-900">
-                {activePhase.exitCriteria}
-              </p>
+              <p className="mt-1 text-xs font-medium text-slate-900">{activePhase.exitCriteria}</p>
             </div>
           </div>
 
@@ -342,9 +341,7 @@ export const CommercialRoadmapView: React.FC<CommercialRoadmapViewProps> = ({
             </div>
 
             <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
-              <h4 className="text-xs font-semibold text-slate-900">
-                Commercial Deliverables
-              </h4>
+              <h4 className="text-xs font-semibold text-slate-900">Commercial Deliverables</h4>
               <ul className="mt-3 space-y-2 text-xs text-slate-700">
                 {activePhase.deliverables.map((item) => (
                   <li key={item} className="leading-relaxed">

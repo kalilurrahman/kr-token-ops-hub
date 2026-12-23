@@ -1,16 +1,16 @@
 # The TokenOps Observability Stack (2026)
 
-*You cannot govern what you cannot see. In 2026 there are five categories of observability tooling — you need at least three.*
+_You cannot govern what you cannot see. In 2026 there are five categories of observability tooling — you need at least three._
 
 ## The five categories
 
-| Layer | What it tells you | 2026 leaders |
-|---|---|---|
-| **LLM tracing** | Prompt/response/tokens per request | Langfuse, Arize Phoenix, LangSmith, Helicone |
-| **Gateway metering** | Cost, latency, routing, caching | Portkey, LiteLLM, Kong AI Gateway, Cloudflare AI Gateway |
-| **Eval / quality** | Regression scores over time | Braintrust, Promptfoo, Ragas, DeepEval |
-| **Cost / FinOps** | Spend attribution, budgets, forecasts | Vantage (AI), Finout, CloudZero AnyCost, native cloud FOCUS |
-| **Prod monitoring** | SLA/SLO, incidents, kill-switch | Datadog LLM Obs, New Relic AI, Grafana + Prometheus |
+| Layer                | What it tells you                     | 2026 leaders                                                |
+| -------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| **LLM tracing**      | Prompt/response/tokens per request    | Langfuse, Arize Phoenix, LangSmith, Helicone                |
+| **Gateway metering** | Cost, latency, routing, caching       | Portkey, LiteLLM, Kong AI Gateway, Cloudflare AI Gateway    |
+| **Eval / quality**   | Regression scores over time           | Braintrust, Promptfoo, Ragas, DeepEval                      |
+| **Cost / FinOps**    | Spend attribution, budgets, forecasts | Vantage (AI), Finout, CloudZero AnyCost, native cloud FOCUS |
+| **Prod monitoring**  | SLA/SLO, incidents, kill-switch       | Datadog LLM Obs, New Relic AI, Grafana + Prometheus         |
 
 ## The must-have span
 
@@ -20,12 +20,12 @@ If your current logging is missing any of these, that is the highest-leverage en
 
 ## The build-vs-buy line
 
-| Build | Buy |
-|---|---|
-| The span-emission wrapper | The tracing UI |
+| Build                            | Buy                |
+| -------------------------------- | ------------------ |
+| The span-emission wrapper        | The tracing UI     |
 | Tenant/feature attribution rules | The eval framework |
-| Kill-switch policy engine | The gateway |
-| Cost-per-outcome mapping to KPIs | The dashboard |
+| Kill-switch policy engine        | The gateway        |
+| Cost-per-outcome mapping to KPIs | The dashboard      |
 
 ## The Langfuse + LiteLLM reference stack
 
@@ -40,6 +40,7 @@ Leaders: **LiteLLM** (OSS, broadest coverage), **Portkey** (best hosted DX), **C
 ## Alerts that actually matter
 
 Stop alerting on absolute cost. Alert on rate-of-change:
+
 - Cost per successful request up >20% week-over-week → routing regression.
 - Cache hit rate down >10 points day-over-day → prompt churn.
 - Reasoning tokens / output tokens > 5× on any feature → misrouting.

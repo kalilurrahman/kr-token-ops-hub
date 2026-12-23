@@ -12,12 +12,12 @@ Most teams leave the provider default. Instead:
 
 ## 2. Ask for the artifact, not the essay
 
-| Instead of | Ask for | Output reduction |
-|---|---|---|
-| "Explain your reasoning and then answer" | "Answer only. JSON: {answer, confidence}" | 50–80% |
-| Full rewritten document | A diff or patch of changed lines | 60–90% |
-| Prose classification with justification | Enum label + optional 10-word reason | 70–90% |
-| Regenerated table | Only the changed rows, keyed by id | 50–85% |
+| Instead of                               | Ask for                                   | Output reduction |
+| ---------------------------------------- | ----------------------------------------- | ---------------- |
+| "Explain your reasoning and then answer" | "Answer only. JSON: {answer, confidence}" | 50–80%           |
+| Full rewritten document                  | A diff or patch of changed lines          | 60–90%           |
+| Prose classification with justification  | Enum label + optional 10-word reason      | 70–90%           |
+| Regenerated table                        | Only the changed rows, keyed by id        | 50–85%           |
 
 ## 3. Reasoning budget governance
 
@@ -51,7 +51,7 @@ A retry doubles the cost of a request and often triples it (longer repair prompt
 
 - Validate locally before retrying; repair deterministically where possible (trim fences, coerce types).
 - Cap retries at 1 for interactive paths, 2 for batch.
-- Route the retry to the *same* model with a repair instruction before escalating to a bigger model.
+- Route the retry to the _same_ model with a repair instruction before escalating to a bigger model.
 - Track `retry_rate` as a first-class KPI; a healthy production endpoint sits under 2%.
 
 ## 7. Verification metrics

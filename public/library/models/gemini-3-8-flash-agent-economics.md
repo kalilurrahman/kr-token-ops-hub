@@ -10,12 +10,12 @@ Its introductory paid rate through 31/12/2026 is $0.75 per million input tokens 
 
 ## Current economic profile
 
-| Meter | Through 31/12/2026 | From 01/01/2027 |
-|---|---:|---:|
-| Input / 1M | $0.75 | $1.50 |
-| Output, including thinking / 1M | $3.75 | $7.50 |
-| Cached input / 1M | $0.075 | $0.15 |
-| Cache storage / 1M token-hours | $0.50 | $1.00 |
+| Meter                           | Through 31/12/2026 | From 01/01/2027 |
+| ------------------------------- | -----------------: | --------------: |
+| Input / 1M                      |              $0.75 |           $1.50 |
+| Output, including thinking / 1M |              $3.75 |           $7.50 |
+| Cached input / 1M               |             $0.075 |           $0.15 |
+| Cache storage / 1M token-hours  |              $0.50 |           $1.00 |
 
 Google also advertises Batch API at a 50% cost reduction. Confirm workload eligibility and turnaround before moving latency-sensitive traffic.
 
@@ -82,15 +82,15 @@ For each prefix, record token size, expected reads, retention hours and invalida
 
 Before adoption, test:
 
-| Dimension | Required evidence |
-|---|---|
-| Quality | Accepted outcome rate on your golden set |
-| Cost | Cost per accepted outcome at each thinking level |
-| Latency | p50/p95 end-to-end, including tools |
-| Reliability | Retry, timeout and malformed-output rates |
-| Context | Quality and cost at realistic context sizes |
-| Multimodal | Token expansion by input type |
-| Portability | Fallback behavior and schema compatibility |
+| Dimension   | Required evidence                                |
+| ----------- | ------------------------------------------------ |
+| Quality     | Accepted outcome rate on your golden set         |
+| Cost        | Cost per accepted outcome at each thinking level |
+| Latency     | p50/p95 end-to-end, including tools              |
+| Reliability | Retry, timeout and malformed-output rates        |
+| Context     | Quality and cost at realistic context sizes      |
+| Multimodal  | Token expansion by input type                    |
+| Portability | Fallback behavior and schema compatibility       |
 
 ## Sources
 

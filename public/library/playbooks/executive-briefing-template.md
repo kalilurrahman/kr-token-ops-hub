@@ -17,7 +17,7 @@
 | **Token Yield Rate**                  | \_\_%                        | ↑ \_\_pp    | 🟡 Improving    |
 | **Budget Adherence**                  | \_\_% of teams within budget | —           | 🟢 / 🟡 / 🔴    |
 
-**Headline:** _"AI spend reduced **% since program inception while supporting **% more AI-powered features."_
+**Headline:** _"AI spend reduced \**% since program inception while supporting \**% more AI-powered features."_
 
 **Key Wins This Period:**
 
@@ -131,7 +131,7 @@ ROI on TokenOps investment: ___x
 
 1. **[Recommendation 1]**
    - Context: ******\_******
-   - Investment: $**_ (one-time) / $_** (monthly)
+   - Investment: $**\_ (one-time) / $_** (monthly)
    - Expected return: $\_\_\_/month savings
    - Timeline: \_\_ weeks
    - Risk: Low / Medium / High

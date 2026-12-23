@@ -87,6 +87,12 @@ export const GLOBAL_CALCULATORS: readonly GlobalCalculatorEntry[] = [
     keywords: "cascade threshold escalation frontier judge verifier routing",
     hash: "cascade-tuner",
   },
+  {
+    id: "rag-reranker-tco",
+    label: "RAG Chunking, Vector Churn & Reranker TCO Simulator",
+    keywords: "rag chunk overlap embedding churn vector db reranker top k",
+    hash: "rag-reranker-tco",
+  },
 ];
 
 export interface GlobalStudioModule {

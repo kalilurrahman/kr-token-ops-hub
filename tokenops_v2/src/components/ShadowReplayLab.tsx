@@ -1,27 +1,24 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Check, Play } from 'lucide-react';
-import { MODEL_CATALOG } from '../data/mockData';
-import { FeaturePolicy, ShadowCandidateResult } from '../types/tokenops';
-import { formatCurrency, getModelById } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { ArrowRight, Check, Play } from "lucide-react";
+import { MODEL_CATALOG } from "../data/mockData";
+import { FeaturePolicy, ShadowCandidateResult } from "../types/tokenops";
+import { formatCurrency, getModelById } from "../utils/costCalculator";
 
 interface ShadowReplayLabProps {
   features: FeaturePolicy[];
   onPromoteModel: (featureId: string, modelId: string, qualityParityPct: number) => void;
 }
 
-export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
-  features,
-  onPromoteModel,
-}) => {
-  const [selectedFeatureId, setSelectedFeatureId] = useState(features[0]?.id ?? '');
+export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({ features, onPromoteModel }) => {
+  const [selectedFeatureId, setSelectedFeatureId] = useState(features[0]?.id ?? "");
   const [sampleSize, setSampleSize] = useState<50 | 250 | 1000>(250);
-  const [selectedCandidateId, setSelectedCandidateId] = useState<string>('gemini-flash');
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string>("gemini-flash");
   const [promotedKey, setPromotedKey] = useState<string | null>(null);
   const [replayVersion, setReplayVersion] = useState(1);
 
   const feature = useMemo(
     () => features.find((f) => f.id === selectedFeatureId) ?? features[0],
-    [features, selectedFeatureId]
+    [features, selectedFeatureId],
   );
 
   const candidates: ShadowCandidateResult[] = useMemo(() => {
@@ -36,14 +33,14 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
     };
 
     const baselineCost = calcCost(baselineModel.id);
-    const isComplex = feature.workflowType === 'Agent Reasoning';
+    const isComplex = feature.workflowType === "Agent Reasoning";
 
     const candidateIds = [
       baselineModel.id,
-      'gemini-flash',
-      'gpt-4o-mini',
-      'claude-haiku',
-      'llama-70b-groq',
+      "gemini-flash",
+      "gpt-4o-mini",
+      "claude-haiku",
+      "llama-70b-groq",
     ].filter((v, idx, arr) => arr.indexOf(v) === idx);
 
     return candidateIds.map((id) => {
@@ -56,13 +53,13 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
       let sampleOutput = `{"category": "billing_invoice", "priority": "normal", "confidence": 0.96, "escalate": false}`;
 
       if (id !== baselineModel.id) {
-        if (id === 'gemini-flash') {
+        if (id === "gemini-flash") {
           qualityParityPct = isComplex ? 89.2 : 99.1;
           schemaPassPct = isComplex ? 94.4 : 99.8;
-        } else if (id === 'gpt-4o-mini') {
+        } else if (id === "gpt-4o-mini") {
           qualityParityPct = isComplex ? 87.8 : 98.4;
           schemaPassPct = isComplex ? 93.2 : 99.4;
-        } else if (id === 'claude-haiku') {
+        } else if (id === "claude-haiku") {
           qualityParityPct = isComplex ? 93.6 : 98.9;
           schemaPassPct = isComplex ? 96.5 : 99.6;
         } else {
@@ -80,14 +77,14 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
         qualityParityPct = Math.min(99.9, Number((qualityParityPct + 0.1).toFixed(1)));
       }
 
-      const verdict: ShadowCandidateResult['verdict'] =
+      const verdict: ShadowCandidateResult["verdict"] =
         id === baselineModel.id
-          ? 'Baseline'
+          ? "Baseline"
           : qualityParityPct >= 97.5 && schemaPassPct >= 99
-          ? 'Recommended'
-          : qualityParityPct >= 92
-          ? 'Viable'
-          : 'Too Risky';
+            ? "Recommended"
+            : qualityParityPct >= 92
+              ? "Viable"
+              : "Too Risky";
 
       return {
         modelId: m.id,
@@ -122,7 +119,8 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Product Operations Quality Gate <span aria-hidden="true">·</span> Automated Evals &amp; Schema Assertions
+            Product Operations Quality Gate <span aria-hidden="true">·</span> Automated Evals &amp;
+            Schema Assertions
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Shadow Replay &amp; Model Migration Lab
@@ -154,8 +152,8 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                 onClick={() => setSampleSize(n)}
                 className={`rounded-md px-3 py-1 text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${
                   sampleSize === n
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {n} traces
@@ -224,13 +222,13 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                 const y = 180 - ((clampedQ - 80) / 20) * 150;
                 const isSelected = c.modelId === activeCandidate?.modelId;
                 const fill =
-                  c.verdict === 'Recommended'
-                    ? '#0f766e'
-                    : c.verdict === 'Baseline'
-                    ? '#0f172a'
-                    : c.verdict === 'Viable'
-                    ? '#d97706'
-                    : '#dc2626';
+                  c.verdict === "Recommended"
+                    ? "#0f766e"
+                    : c.verdict === "Baseline"
+                      ? "#0f172a"
+                      : c.verdict === "Viable"
+                        ? "#d97706"
+                        : "#dc2626";
 
                 return (
                   <g
@@ -243,7 +241,7 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                       cy={y}
                       r={isSelected ? 7 : 5}
                       fill={fill}
-                      stroke={isSelected ? '#0f172a' : '#ffffff'}
+                      stroke={isSelected ? "#0f172a" : "#ffffff"}
                       strokeWidth={isSelected ? 2 : 1.5}
                     />
                     <text
@@ -251,8 +249,8 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                       y={y - 10}
                       fontSize="9"
                       fill="#0f172a"
-                      textAnchor={x > 260 ? 'end' : 'start'}
-                      fontWeight={isSelected ? '700' : '500'}
+                      textAnchor={x > 260 ? "end" : "start"}
+                      fontWeight={isSelected ? "700" : "500"}
                     >
                       {c.modelName}
                     </text>
@@ -287,20 +285,20 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                   const isSelected = c.modelId === activeCandidate?.modelId;
                   const isPromoted = promotedKey === `${feature?.id}:${c.modelId}`;
                   const verdictColor =
-                    c.verdict === 'Recommended'
-                      ? 'text-teal-700'
-                      : c.verdict === 'Too Risky'
-                      ? 'text-red-600'
-                      : c.verdict === 'Viable'
-                      ? 'text-amber-700'
-                      : 'text-slate-500';
+                    c.verdict === "Recommended"
+                      ? "text-teal-700"
+                      : c.verdict === "Too Risky"
+                        ? "text-red-600"
+                        : c.verdict === "Viable"
+                          ? "text-amber-700"
+                          : "text-slate-500";
 
                   return (
                     <tr
                       key={c.modelId}
                       onClick={() => setSelectedCandidateId(c.modelId)}
                       className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-teal-50/40' : 'hover:bg-slate-50'
+                        isSelected ? "bg-teal-50/40" : "hover:bg-slate-50"
                       }`}
                     >
                       <td className="px-4 py-3">
@@ -321,16 +319,11 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                       <td className="px-3 py-3 text-right font-mono text-slate-900 tabular-nums">
                         {formatCurrency(c.monthlyCostUsd)}
                         {c.savingsPct > 0 && (
-                          <span className="ml-1 text-teal-700">
-                            (-{c.savingsPct.toFixed(0)}%)
-                          </span>
+                          <span className="ml-1 text-teal-700">(-{c.savingsPct.toFixed(0)}%)</span>
                         )}
                       </td>
-                      <td
-                        className="px-4 py-3 text-right"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {c.verdict === 'Baseline' ? (
+                      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        {c.verdict === "Baseline" ? (
                           <span className="text-slate-400">Current Baseline</span>
                         ) : (
                           <button
@@ -338,8 +331,8 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                             onClick={() => handlePromote(c)}
                             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                               isPromoted
-                                ? 'bg-emerald-700 text-white'
-                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                                ? "bg-emerald-700 text-white"
+                                : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-100"
                             }`}
                           >
                             {isPromoted ? (
@@ -372,7 +365,8 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
                 Trace Assertion Diff (#trace_94812)
               </h2>
               <p className="text-xs text-slate-500">
-                Comparing production baseline against {activeCandidate.modelName} on JSON schema &amp; semantic match
+                Comparing production baseline against {activeCandidate.modelName} on JSON schema
+                &amp; semantic match
               </p>
             </div>
             <span className="text-xs font-medium text-teal-700">
@@ -383,8 +377,7 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <p className="text-xs font-medium text-slate-500">
-                Baseline ({baselineCandidate.modelName} ·{' '}
-                {baselineCandidate.p95LatencyMs} ms)
+                Baseline ({baselineCandidate.modelName} · {baselineCandidate.p95LatencyMs} ms)
               </p>
               <pre className="mt-2 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">
                 {baselineCandidate.sampleOutput}
@@ -393,8 +386,7 @@ export const ShadowReplayLab: React.FC<ShadowReplayLabProps> = ({
 
             <div>
               <p className="text-xs font-medium text-slate-500">
-                Candidate ({activeCandidate.modelName} ·{' '}
-                {activeCandidate.p95LatencyMs} ms ·{' '}
+                Candidate ({activeCandidate.modelName} · {activeCandidate.p95LatencyMs} ms ·{" "}
                 {activeCandidate.qualityParityPct.toFixed(1)}% parity)
               </p>
               <pre className="mt-2 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">

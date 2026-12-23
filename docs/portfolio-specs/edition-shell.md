@@ -25,7 +25,9 @@ Colours, fonts, chapter structure and the reader stay as they are. Do not move c
 
 ```html
 <div class="gccc-bar" role="navigation" aria-label="GCC Compass">
-  <a class="gccc-brand" href="https://gcc-compass.kalilurrahman.com">GCC Compass <span>· Pharma edition</span></a>
+  <a class="gccc-brand" href="https://gcc-compass.kalilurrahman.com"
+    >GCC Compass <span>· Pharma edition</span></a
+  >
   <nav>
     <a href="https://gcc-compass.kalilurrahman.com/app/assess">Assess</a>
     <a href="https://gcc-compass.kalilurrahman.com/app/ai-ready">AI-ready</a>

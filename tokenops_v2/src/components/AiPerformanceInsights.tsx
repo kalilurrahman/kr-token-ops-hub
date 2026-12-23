@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as d3 from 'd3';
-import { ArrowUpRight, Pause, Play, Sparkles } from 'lucide-react';
-import { MODEL_CATALOG } from '../data/mockData';
-import { FeaturePolicy, NavSection } from '../types/tokenops';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as d3 from "d3";
+import { ArrowUpRight, Pause, Play, Sparkles } from "lucide-react";
+import { MODEL_CATALOG } from "../data/mockData";
+import { FeaturePolicy, NavSection } from "../types/tokenops";
 import {
   computeFeatureCost,
   formatCompactNumber,
   formatCurrency,
   getModelById,
-} from '../utils/costCalculator';
+} from "../utils/costCalculator";
 
 interface AiPerformanceInsightsProps {
   companyName: string;
@@ -17,14 +17,14 @@ interface AiPerformanceInsightsProps {
   onNavigate: (section: NavSection) => void;
 }
 
-type ProviderFilter = 'All' | 'OpenAI' | 'Anthropic' | 'Google' | 'Groq';
-type D3ChartMode = 'throughput' | 'efficiency';
+type ProviderFilter = "All" | "OpenAI" | "Anthropic" | "Google" | "Groq";
+type D3ChartMode = "throughput" | "efficiency";
 
 interface LiveModelMetric {
   id: string;
   name: string;
-  provider: 'OpenAI' | 'Anthropic' | 'Google' | 'Groq';
-  tier: 'Frontier' | 'Balanced' | 'Economy';
+  provider: "OpenAI" | "Anthropic" | "Google" | "Groq";
+  tier: "Frontier" | "Balanced" | "Economy";
   inputTokPerSec: number;
   outputTokPerSec: number;
   totalTokPerSec: number;
@@ -44,15 +44,16 @@ interface UnderutilizedWorkflow {
   recommendedPatch: Partial<FeaturePolicy>;
 }
 
-const BASE_THROUGHPUT_BY_MODEL: Record<string, { inTps: number; outTps: number; quality: number }> = {
-  'llama-70b-groq': { inTps: 18_400, outTps: 4_850, quality: 94.2 },
-  'gemini-flash': { inTps: 16_200, outTps: 3_620, quality: 97.6 },
-  'gpt-4o-mini': { inTps: 14_100, outTps: 2_940, quality: 96.9 },
-  'claude-haiku': { inTps: 12_400, outTps: 2_680, quality: 97.4 },
-  'gemini-pro': { inTps: 9_800, outTps: 1_940, quality: 99.1 },
-  'gpt-4o': { inTps: 9_150, outTps: 1_760, quality: 99.3 },
-  'claude-sonnet': { inTps: 8_400, outTps: 1_620, quality: 99.6 },
-};
+const BASE_THROUGHPUT_BY_MODEL: Record<string, { inTps: number; outTps: number; quality: number }> =
+  {
+    "llama-70b-groq": { inTps: 18_400, outTps: 4_850, quality: 94.2 },
+    "gemini-flash": { inTps: 16_200, outTps: 3_620, quality: 97.6 },
+    "gpt-4o-mini": { inTps: 14_100, outTps: 2_940, quality: 96.9 },
+    "claude-haiku": { inTps: 12_400, outTps: 2_680, quality: 97.4 },
+    "gemini-pro": { inTps: 9_800, outTps: 1_940, quality: 99.1 },
+    "gpt-4o": { inTps: 9_150, outTps: 1_760, quality: 99.3 },
+    "claude-sonnet": { inTps: 8_400, outTps: 1_620, quality: 99.6 },
+  };
 
 export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
   companyName,
@@ -62,8 +63,8 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
 }) => {
   const [liveStreaming, setLiveStreaming] = useState(true);
   const [tick, setTick] = useState(0);
-  const [providerFilter, setProviderFilter] = useState<ProviderFilter>('All');
-  const [chartMode, setChartMode] = useState<D3ChartMode>('throughput');
+  const [providerFilter, setProviderFilter] = useState<ProviderFilter>("All");
+  const [chartMode, setChartMode] = useState<D3ChartMode>("throughput");
   const [hoveredModel, setHoveredModel] = useState<LiveModelMetric | null>(null);
   const [appliedFeatureIds, setAppliedFeatureIds] = useState<Record<string, boolean>>({});
 
@@ -98,7 +99,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
   const modelMetrics = useMemo<LiveModelMetric[]>(() => {
     const totalCalls = Math.max(
       1,
-      features.reduce((s, f) => s + f.monthlyCalls, 0)
+      features.reduce((s, f) => s + f.monthlyCalls, 0),
     );
     const scaleFactor = Math.max(0.75, Math.min(1.85, totalCalls / 750_000));
 
@@ -122,7 +123,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
       const outputTokPerSec = Math.round(base.outTps * scaleFactor * waveB);
       const totalTokPerSec = inputTokPerSec + outputTokPerSec;
       const p95LatencyMs = Math.round(
-        m.avgLatencyMs * (1 + 0.07 * Math.sin(tick * 0.8 + idx * 2.1))
+        m.avgLatencyMs * (1 + 0.07 * Math.sin(tick * 0.8 + idx * 2.1)),
       );
       const blendedCostPer1M = Number((m.inputPer1M * 0.75 + m.outputPer1M * 0.25).toFixed(2));
       const share = ((callsByModel[m.id] ?? totalCalls * 0.04) / totalCalls) * 100;
@@ -130,17 +131,16 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
       // Composite efficiency index: throughput * quality / (latency * cost)
       const efficiencyIndex = Number(
         (
-          (totalTokPerSec / 1000) *
-          (base.quality / 100) /
+          ((totalTokPerSec / 1000) * (base.quality / 100)) /
           Math.max(0.35, Math.log2(blendedCostPer1M + 1.5) * (p95LatencyMs / 450))
-        ).toFixed(1)
+        ).toFixed(1),
       );
 
-      let standoutLabel = 'Balanced';
-      if (m.id === 'llama-70b-groq') standoutLabel = 'Peak Throughput';
-      else if (m.id === 'gemini-flash') standoutLabel = 'Best Efficiency';
-      else if (m.id === 'claude-sonnet') standoutLabel = 'Top Quality';
-      else if (m.id === 'gpt-4o-mini') standoutLabel = 'Low-Cost Workhorse';
+      let standoutLabel = "Balanced";
+      if (m.id === "llama-70b-groq") standoutLabel = "Peak Throughput";
+      else if (m.id === "gemini-flash") standoutLabel = "Best Efficiency";
+      else if (m.id === "claude-sonnet") standoutLabel = "Top Quality";
+      else if (m.id === "gpt-4o-mini") standoutLabel = "Low-Cost Workhorse";
 
       return {
         id: m.id,
@@ -164,10 +164,10 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
 
   const filteredModels = useMemo(
     () =>
-      providerFilter === 'All'
+      providerFilter === "All"
         ? modelMetrics
         : modelMetrics.filter((m) => m.provider === providerFilter),
-    [modelMetrics, providerFilter]
+    [modelMetrics, providerFilter],
   );
 
   // Surface underutilized workflows across the platform
@@ -185,26 +185,26 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
         const recommendedPatch: Partial<FeaturePolicy> = {};
         const gaps: string[] = [];
 
-        if (!f.smartRoutingEnabled && f.workflowType !== 'Agent Reasoning') {
+        if (!f.smartRoutingEnabled && f.workflowType !== "Agent Reasoning") {
           recommendedPatch.smartRoutingEnabled = true;
           recommendedPatch.targetModelId =
-            f.workflowType === 'Classification' ? 'gemini-flash' : 'gpt-4o-mini';
-          gaps.push('Smart Routing Off');
+            f.workflowType === "Classification" ? "gemini-flash" : "gpt-4o-mini";
+          gaps.push("Smart Routing Off");
         }
-        if (!f.semanticCacheEnabled && f.workflowType !== 'Agent Reasoning') {
+        if (!f.semanticCacheEnabled && f.workflowType !== "Agent Reasoning") {
           recommendedPatch.semanticCacheEnabled = true;
-          gaps.push('Semantic Cache Idle');
+          gaps.push("Semantic Cache Idle");
         }
         if (!f.prefixCacheEnabled) {
           recommendedPatch.prefixCacheEnabled = true;
-          gaps.push('Prefix Cache Off');
+          gaps.push("Prefix Cache Off");
         }
         if (
           !f.batchOffloadEnabled &&
-          (f.workflowType === 'Summarization' || f.workflowType === 'Extraction')
+          (f.workflowType === "Summarization" || f.workflowType === "Extraction")
         ) {
           recommendedPatch.batchOffloadEnabled = true;
-          gaps.push('Batch API Unused');
+          gaps.push("Batch API Unused");
         }
 
         const projectedFeature: FeaturePolicy = { ...f, ...recommendedPatch };
@@ -214,8 +214,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
         return {
           feature: f,
           utilizationPct,
-          gapSummary:
-            gaps.length > 0 ? gaps.join(' · ') : 'Fully Optimized Policy Stack',
+          gapSummary: gaps.length > 0 ? gaps.join(" · ") : "Fully Optimized Policy Stack",
           recoverableMonthlyUsd,
           recommendedPatch,
         };
@@ -227,15 +226,14 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
     const aggregateTps = filteredModels.reduce((s, m) => s + m.totalTokPerSec, 0);
     const topModel = filteredModels[0] ?? modelMetrics[0];
     const underutilizedCount = underutilizedWorkflows.filter(
-      (w) => w.recoverableMonthlyUsd > 25
+      (w) => w.recoverableMonthlyUsd > 25,
     ).length;
     const totalRecoverable = underutilizedWorkflows.reduce(
       (s, w) => s + w.recoverableMonthlyUsd,
-      0
+      0,
     );
     const avgP95 = Math.round(
-      filteredModels.reduce((s, m) => s + m.p95LatencyMs, 0) /
-        Math.max(1, filteredModels.length)
+      filteredModels.reduce((s, m) => s + m.p95LatencyMs, 0) / Math.max(1, filteredModels.length),
     );
     return {
       aggregateTps,
@@ -252,7 +250,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
     if (!svgNode || filteredModels.length === 0) return;
 
     const svg = d3.select(svgNode);
-    svg.selectAll('*').remove();
+    svg.selectAll("*").remove();
 
     const height = 310;
     const margin = { top: 20, right: 24, bottom: 52, left: 60 };
@@ -260,18 +258,14 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
     const innerHeight = height - margin.top - margin.bottom;
 
     svg
-      .attr('width', chartWidth)
-      .attr('height', height)
-      .attr('viewBox', `0 0 ${chartWidth} ${height}`);
+      .attr("width", chartWidth)
+      .attr("height", height)
+      .attr("viewBox", `0 0 ${chartWidth} ${height}`);
 
-    const g = svg
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
+    const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-    if (chartMode === 'throughput') {
-      const sortedByTps = [...filteredModels].sort(
-        (a, b) => b.totalTokPerSec - a.totalTokPerSec
-      );
+    if (chartMode === "throughput") {
+      const sortedByTps = [...filteredModels].sort((a, b) => b.totalTokPerSec - a.totalTokPerSec);
 
       const x0 = d3
         .scaleBand()
@@ -282,13 +276,12 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
 
       const x1 = d3
         .scaleBand()
-        .domain(['inputTokPerSec', 'outputTokPerSec'])
+        .domain(["inputTokPerSec", "outputTokPerSec"])
         .range([0, x0.bandwidth()])
         .padding(0.12);
 
       const maxVal =
-        d3.max(sortedByTps, (d) => Math.max(d.inputTokPerSec, d.outputTokPerSec)) ??
-        20_000;
+        d3.max(sortedByTps, (d) => Math.max(d.inputTokPerSec, d.outputTokPerSec)) ?? 20_000;
 
       const y = d3
         .scaleLinear()
@@ -297,105 +290,102 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
         .range([innerHeight, 0]);
 
       // Horizontal gridlines
-      g.append('g')
-        .attr('class', 'grid')
+      g.append("g")
+        .attr("class", "grid")
         .call(
           d3
             .axisLeft(y)
             .ticks(5)
             .tickSize(-innerWidth)
-            .tickFormat(() => '')
+            .tickFormat(() => ""),
         )
-        .call((sel) => sel.select('.domain').remove())
+        .call((sel) => sel.select(".domain").remove())
         .call((sel) =>
-          sel
-            .selectAll('line')
-            .attr('stroke', '#e2e8f0')
-            .attr('stroke-dasharray', '3,3')
+          sel.selectAll("line").attr("stroke", "#e2e8f0").attr("stroke-dasharray", "3,3"),
         );
 
       // Axes
-      g.append('g')
-        .attr('transform', `translate(0,${innerHeight})`)
+      g.append("g")
+        .attr("transform", `translate(0,${innerHeight})`)
         .call(d3.axisBottom(x0).tickSizeOuter(0))
-        .call((sel) => sel.select('.domain').attr('stroke', '#cbd5e1'))
+        .call((sel) => sel.select(".domain").attr("stroke", "#cbd5e1"))
         .call((sel) =>
           sel
-            .selectAll('text')
-            .attr('fill', '#475569')
-            .attr('font-size', '11px')
-            .attr('font-family', 'DM Sans, sans-serif')
-            .attr('transform', innerWidth < 540 ? 'rotate(-18)' : null)
-            .style('text-anchor', innerWidth < 540 ? 'end' : 'middle')
+            .selectAll("text")
+            .attr("fill", "#475569")
+            .attr("font-size", "11px")
+            .attr("font-family", "DM Sans, sans-serif")
+            .attr("transform", innerWidth < 540 ? "rotate(-18)" : null)
+            .style("text-anchor", innerWidth < 540 ? "end" : "middle"),
         );
 
-      g.append('g')
+      g.append("g")
         .call(
           d3
             .axisLeft(y)
             .ticks(5)
-            .tickFormat((d) => `${Math.round(Number(d) / 1000)}k`)
+            .tickFormat((d) => `${Math.round(Number(d) / 1000)}k`),
         )
-        .call((sel) => sel.select('.domain').remove())
-        .call((sel) => sel.selectAll('line').remove())
+        .call((sel) => sel.select(".domain").remove())
+        .call((sel) => sel.selectAll("line").remove())
         .call((sel) =>
           sel
-            .selectAll('text')
-            .attr('fill', '#64748b')
-            .attr('font-size', '11px')
-            .attr('font-family', 'JetBrains Mono, monospace')
+            .selectAll("text")
+            .attr("fill", "#64748b")
+            .attr("font-size", "11px")
+            .attr("font-family", "JetBrains Mono, monospace"),
         );
 
       // Y-axis label
-      g.append('text')
-        .attr('transform', 'rotate(-90)')
-        .attr('y', -46)
-        .attr('x', -innerHeight / 2)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#64748b')
-        .attr('font-size', '11px')
-        .text('Throughput (tok/s)');
+      g.append("text")
+        .attr("transform", "rotate(-90)")
+        .attr("y", -46)
+        .attr("x", -innerHeight / 2)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#64748b")
+        .attr("font-size", "11px")
+        .text("Throughput (tok/s)");
 
       // Grouped bars
       const modelGroups = g
-        .selectAll('g.model-group')
+        .selectAll("g.model-group")
         .data(sortedByTps)
-        .join('g')
-        .attr('class', 'model-group')
-        .attr('transform', (d) => `translate(${x0(d.name) ?? 0},0)`)
-        .style('cursor', 'pointer')
-        .on('mouseenter', (_event, d) => setHoveredModel(d))
-        .on('mouseleave', () => setHoveredModel(null));
+        .join("g")
+        .attr("class", "model-group")
+        .attr("transform", (d) => `translate(${x0(d.name) ?? 0},0)`)
+        .style("cursor", "pointer")
+        .on("mouseenter", (_event, d) => setHoveredModel(d))
+        .on("mouseleave", () => setHoveredModel(null));
 
       // Input throughput bar (teal)
       modelGroups
-        .append('rect')
-        .attr('x', x1('inputTokPerSec') ?? 0)
-        .attr('y', (d) => y(d.inputTokPerSec))
-        .attr('width', x1.bandwidth())
-        .attr('height', (d) => Math.max(0, innerHeight - y(d.inputTokPerSec)))
-        .attr('rx', 3)
-        .attr('fill', '#0f766e');
+        .append("rect")
+        .attr("x", x1("inputTokPerSec") ?? 0)
+        .attr("y", (d) => y(d.inputTokPerSec))
+        .attr("width", x1.bandwidth())
+        .attr("height", (d) => Math.max(0, innerHeight - y(d.inputTokPerSec)))
+        .attr("rx", 3)
+        .attr("fill", "#0f766e");
 
       // Output throughput bar (slate)
       modelGroups
-        .append('rect')
-        .attr('x', x1('outputTokPerSec') ?? 0)
-        .attr('y', (d) => y(d.outputTokPerSec))
-        .attr('width', x1.bandwidth())
-        .attr('height', (d) => Math.max(0, innerHeight - y(d.outputTokPerSec)))
-        .attr('rx', 3)
-        .attr('fill', '#334155');
+        .append("rect")
+        .attr("x", x1("outputTokPerSec") ?? 0)
+        .attr("y", (d) => y(d.outputTokPerSec))
+        .attr("width", x1.bandwidth())
+        .attr("height", (d) => Math.max(0, innerHeight - y(d.outputTokPerSec)))
+        .attr("rx", 3)
+        .attr("fill", "#334155");
 
       // Value labels above primary bar
       modelGroups
-        .append('text')
-        .attr('x', (x1('inputTokPerSec') ?? 0) + x1.bandwidth() / 2)
-        .attr('y', (d) => y(d.inputTokPerSec) - 6)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#0f172a')
-        .attr('font-size', '10px')
-        .attr('font-family', 'JetBrains Mono, monospace')
+        .append("text")
+        .attr("x", (x1("inputTokPerSec") ?? 0) + x1.bandwidth() / 2)
+        .attr("y", (d) => y(d.inputTokPerSec) - 6)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#0f172a")
+        .attr("font-size", "10px")
+        .attr("font-family", "JetBrains Mono, monospace")
         .text((d) => `${(d.totalTokPerSec / 1000).toFixed(1)}k`);
     } else {
       // D3 Efficiency Scatter: X = P95 Latency (ms), Y = Output Throughput (tok/s), Radius = Request Share
@@ -416,114 +406,111 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
 
       const r = d3.scaleSqrt().domain([0, 60]).range([7, 22]);
 
-      const tierColor: Record<LiveModelMetric['tier'], string> = {
-        Economy: '#0f766e',
-        Balanced: '#0284c7',
-        Frontier: '#334155',
+      const tierColor: Record<LiveModelMetric["tier"], string> = {
+        Economy: "#0f766e",
+        Balanced: "#0284c7",
+        Frontier: "#334155",
       };
 
       // Grid
-      g.append('g')
+      g.append("g")
         .call(
           d3
             .axisLeft(y)
             .ticks(5)
             .tickSize(-innerWidth)
-            .tickFormat(() => '')
+            .tickFormat(() => ""),
         )
-        .call((sel) => sel.select('.domain').remove())
+        .call((sel) => sel.select(".domain").remove())
         .call((sel) =>
-          sel
-            .selectAll('line')
-            .attr('stroke', '#e2e8f0')
-            .attr('stroke-dasharray', '3,3')
+          sel.selectAll("line").attr("stroke", "#e2e8f0").attr("stroke-dasharray", "3,3"),
         );
 
-      g.append('g')
-        .attr('transform', `translate(0,${innerHeight})`)
+      g.append("g")
+        .attr("transform", `translate(0,${innerHeight})`)
         .call(
           d3
             .axisBottom(x)
             .ticks(6)
-            .tickFormat((d) => `${d}ms`)
+            .tickFormat((d) => `${d}ms`),
         )
-        .call((sel) => sel.select('.domain').attr('stroke', '#cbd5e1'))
+        .call((sel) => sel.select(".domain").attr("stroke", "#cbd5e1"))
         .call((sel) =>
           sel
-            .selectAll('text')
-            .attr('fill', '#64748b')
-            .attr('font-size', '11px')
-            .attr('font-family', 'JetBrains Mono, monospace')
+            .selectAll("text")
+            .attr("fill", "#64748b")
+            .attr("font-size", "11px")
+            .attr("font-family", "JetBrains Mono, monospace"),
         );
 
-      g.append('g')
+      g.append("g")
         .call(
           d3
             .axisLeft(y)
             .ticks(5)
-            .tickFormat((d) => `${(Number(d) / 1000).toFixed(1)}k`)
+            .tickFormat((d) => `${(Number(d) / 1000).toFixed(1)}k`),
         )
-        .call((sel) => sel.select('.domain').remove())
-        .call((sel) => sel.selectAll('line').remove())
+        .call((sel) => sel.select(".domain").remove())
+        .call((sel) => sel.selectAll("line").remove())
         .call((sel) =>
           sel
-            .selectAll('text')
-            .attr('fill', '#64748b')
-            .attr('font-size', '11px')
-            .attr('font-family', 'JetBrains Mono, monospace')
+            .selectAll("text")
+            .attr("fill", "#64748b")
+            .attr("font-size", "11px")
+            .attr("font-family", "JetBrains Mono, monospace"),
         );
 
-      g.append('text')
-        .attr('x', innerWidth / 2)
-        .attr('y', innerHeight + 38)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#64748b')
-        .attr('font-size', '11px')
-        .text('P95 Latency (ms) — lower is faster');
+      g.append("text")
+        .attr("x", innerWidth / 2)
+        .attr("y", innerHeight + 38)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#64748b")
+        .attr("font-size", "11px")
+        .text("P95 Latency (ms) — lower is faster");
 
-      g.append('text')
-        .attr('transform', 'rotate(-90)')
-        .attr('y', -46)
-        .attr('x', -innerHeight / 2)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#64748b')
-        .attr('font-size', '11px')
-        .text('Output Throughput (tok/s)');
+      g.append("text")
+        .attr("transform", "rotate(-90)")
+        .attr("y", -46)
+        .attr("x", -innerHeight / 2)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#64748b")
+        .attr("font-size", "11px")
+        .text("Output Throughput (tok/s)");
 
       // Optimal frontier annotation
-      g.append('text')
-        .attr('x', 8)
-        .attr('y', 14)
-        .attr('fill', '#0f766e')
-        .attr('font-size', '11px')
-        .attr('font-weight', '600')
-        .text('Optimal Zone: High Throughput · Low Latency');
+      g.append("text")
+        .attr("x", 8)
+        .attr("y", 14)
+        .attr("fill", "#0f766e")
+        .attr("font-size", "11px")
+        .attr("font-weight", "600")
+        .text("Optimal Zone: High Throughput · Low Latency");
 
       const nodes = g
-        .selectAll('g.scatter-node')
+        .selectAll("g.scatter-node")
         .data(filteredModels)
-        .join('g')
-        .attr('class', 'scatter-node')
-        .attr('transform', (d) => `translate(${x(d.p95LatencyMs)},${y(d.outputTokPerSec)})`)
-        .style('cursor', 'pointer')
-        .on('mouseenter', (_event, d) => setHoveredModel(d))
-        .on('mouseleave', () => setHoveredModel(null));
+        .join("g")
+        .attr("class", "scatter-node")
+        .attr("transform", (d) => `translate(${x(d.p95LatencyMs)},${y(d.outputTokPerSec)})`)
+        .style("cursor", "pointer")
+        .on("mouseenter", (_event, d) => setHoveredModel(d))
+        .on("mouseleave", () => setHoveredModel(null));
 
       nodes
-        .append('circle')
-        .attr('r', (d) => r(Math.max(6, d.requestSharePct)))
-        .attr('fill', (d) => tierColor[d.tier])
-        .attr('fill-opacity', 0.22)
-        .attr('stroke', (d) => tierColor[d.tier])
-        .attr('stroke-width', 2);
+        .append("circle")
+        .attr("r", (d) => r(Math.max(6, d.requestSharePct)))
+        .attr("fill", (d) => tierColor[d.tier])
+        .attr("fill-opacity", 0.22)
+        .attr("stroke", (d) => tierColor[d.tier])
+        .attr("stroke-width", 2);
 
       nodes
-        .append('text')
-        .attr('y', (d) => -r(Math.max(6, d.requestSharePct)) - 5)
-        .attr('text-anchor', 'middle')
-        .attr('fill', '#0f172a')
-        .attr('font-size', '10px')
-        .attr('font-weight', '600')
+        .append("text")
+        .attr("y", (d) => -r(Math.max(6, d.requestSharePct)) - 5)
+        .attr("text-anchor", "middle")
+        .attr("fill", "#0f172a")
+        .attr("font-size", "10px")
+        .attr("font-weight", "600")
         .text((d) => d.name);
     }
   }, [filteredModels, chartWidth, chartMode]);
@@ -540,13 +527,15 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Real-Time Cross-Model Telemetry &amp; Workflow Efficiency
+            {companyName} <span aria-hidden="true">·</span> Real-Time Cross-Model Telemetry &amp;
+            Workflow Efficiency
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             AI Performance Insights
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Monitor live cross-model token throughput via D3 analytics, identify top-performing model tiers by speed and unit economics, and remediate underutilized platform workflows.
+            Monitor live cross-model token throughput via D3 analytics, identify top-performing
+            model tiers by speed and unit economics, and remediate underutilized platform workflows.
           </p>
         </div>
 
@@ -556,8 +545,8 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
             onClick={() => setLiveStreaming((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 ${
               liveStreaming
-                ? 'bg-teal-700 text-white hover:bg-teal-800'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? "bg-teal-700 text-white hover:bg-teal-800"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             {liveStreaming ? (
@@ -574,7 +563,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onNavigate('router')}
+            onClick={() => onNavigate("router")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             Configure Router
@@ -591,17 +580,16 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
             {formatCompactNumber(kpis.aggregateTps)} tok/s
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            Across {filteredModels.length} active models <span aria-hidden="true">·</span> {kpis.avgP95}ms avg p95
+            Across {filteredModels.length} active models <span aria-hidden="true">·</span>{" "}
+            {kpis.avgP95}ms avg p95
           </p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Top-Performing Model</p>
-          <p className="mt-2 text-xl font-semibold text-teal-700 truncate">
-            {kpis.topModel?.name}
-          </p>
+          <p className="mt-2 text-xl font-semibold text-teal-700 truncate">{kpis.topModel?.name}</p>
           <p className="mt-1.5 text-xs text-slate-500 font-mono tabular-nums">
-            Index {kpis.topModel?.efficiencyIndex} <span aria-hidden="true">·</span>{' '}
+            Index {kpis.topModel?.efficiencyIndex} <span aria-hidden="true">·</span>{" "}
             {formatCompactNumber(kpis.topModel?.totalTokPerSec ?? 0)} tok/s
           </p>
         </div>
@@ -635,9 +623,9 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
               Cross-Model Throughput Analytics (D3)
             </h2>
             <p className="text-xs text-slate-500">
-              {chartMode === 'throughput'
-                ? 'Live Input (Teal) vs. Output (Slate) tokens/sec across active providers — hover any model for full telemetry'
-                : 'Output throughput vs. P95 latency bubble frontier (bubble size reflects active request share)'}
+              {chartMode === "throughput"
+                ? "Live Input (Teal) vs. Output (Slate) tokens/sec across active providers — hover any model for full telemetry"
+                : "Output throughput vs. P95 latency bubble frontier (bubble size reflects active request share)"}
             </p>
           </div>
 
@@ -647,7 +635,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
               aria-label="Provider filter"
               className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1"
             >
-              {(['All', 'OpenAI', 'Anthropic', 'Google', 'Groq'] as ProviderFilter[]).map(
+              {(["All", "OpenAI", "Anthropic", "Google", "Groq"] as ProviderFilter[]).map(
                 (prov) => (
                   <button
                     key={prov}
@@ -655,13 +643,13 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
                     onClick={() => setProviderFilter(prov)}
                     className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       providerFilter === prov
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     {prov}
                   </button>
-                )
+                ),
               )}
             </div>
 
@@ -672,22 +660,22 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
             >
               <button
                 type="button"
-                onClick={() => setChartMode('throughput')}
+                onClick={() => setChartMode("throughput")}
                 className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
-                  chartMode === 'throughput'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                  chartMode === "throughput"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Throughput Bars
               </button>
               <button
                 type="button"
-                onClick={() => setChartMode('efficiency')}
+                onClick={() => setChartMode("efficiency")}
                 className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
-                  chartMode === 'efficiency'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                  chartMode === "efficiency"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 Latency vs. Speed
@@ -701,7 +689,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
           {hoveredModel ? (
             <>
               <div className="font-medium text-slate-900">
-                {hoveredModel.name}{' '}
+                {hoveredModel.name}{" "}
                 <span className="text-slate-500">
                   · {hoveredModel.provider} · {hoveredModel.tier}
                 </span>
@@ -718,11 +706,13 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
             </>
           ) : (
             <div className="flex w-full flex-wrap items-center justify-between gap-2 text-slate-500">
-              <span>Hover any bar or bubble in the D3 chart to inspect real-time model telemetry.</span>
+              <span>
+                Hover any bar or bubble in the D3 chart to inspect real-time model telemetry.
+              </span>
               <span className="font-mono text-[11px] tabular-nums">
-                {chartMode === 'throughput'
-                  ? 'Teal = Input tok/s · Slate = Output tok/s'
-                  : 'Teal = Economy · Blue = Balanced · Slate = Frontier'}
+                {chartMode === "throughput"
+                  ? "Teal = Input tok/s · Slate = Output tok/s"
+                  : "Teal = Economy · Blue = Balanced · Slate = Frontier"}
               </span>
             </div>
           )}
@@ -816,7 +806,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
               const activeModel = getModelById(
                 item.feature.smartRoutingEnabled
                   ? item.feature.targetModelId
-                  : item.feature.baselineModelId
+                  : item.feature.baselineModelId,
               );
               const hasAction = Object.keys(item.recommendedPatch).length > 0;
               const wasApplied = Boolean(appliedFeatureIds[item.feature.id]);
@@ -829,7 +819,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
                         {item.feature.featureName}
                       </p>
                       <p className="text-[11px] text-slate-500">
-                        {item.feature.workflowType} · {activeModel.name} ·{' '}
+                        {item.feature.workflowType} · {activeModel.name} ·{" "}
                         <span className="font-mono tabular-nums">
                           {item.utilizationPct}% lever adoption
                         </span>
@@ -838,14 +828,12 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
                     <span className="font-mono text-xs font-semibold text-teal-700 tabular-nums shrink-0">
                       {item.recoverableMonthlyUsd > 0
                         ? `+${formatCurrency(item.recoverableMonthlyUsd)}/mo`
-                        : 'Optimal'}
+                        : "Optimal"}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] text-slate-600 truncate">
-                      {item.gapSummary}
-                    </span>
+                    <span className="text-[11px] text-slate-600 truncate">{item.gapSummary}</span>
                     {hasAction ? (
                       <button
                         type="button"
@@ -857,7 +845,7 @@ export const AiPerformanceInsights: React.FC<AiPerformanceInsightsProps> = ({
                       </button>
                     ) : (
                       <span className="text-[11px] font-medium text-emerald-700 whitespace-nowrap shrink-0">
-                        {wasApplied ? 'Optimized' : 'All Levers Active'}
+                        {wasApplied ? "Optimized" : "All Levers Active"}
                       </span>
                     )}
                   </div>

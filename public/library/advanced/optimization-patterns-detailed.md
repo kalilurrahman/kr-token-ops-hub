@@ -266,12 +266,12 @@ def select_model(task_type: str, complexity: str) -> str:
 
 ### Expected Savings
 
-| Before (100% GPT-4.1)                 | After (tiered routing) | Savings              |
+| Before (100% GPT-4.1) | After (tiered routing) | Savings |
 | ------------------------------------- | ---------------------- | -------------------- | ---------------- |
-| Classification: 40% volume × $2.00/1M | 40% × $0.10/1M         | -95% on this segment |
-| Extraction: 25% volume × $2.00/1M     | 25% × $0.40/1M         | -80% on this segment |
-| Reasoning: 15% volume × $2.00/1M      | 15% × $2.00/1M         | 0% (still frontier)  |
-| **Blended rate**                      | **$2.00/1M**           | **~$0.58/1M**        | **-71% overall** |
+| Classification: 40% volume × $2.00/1M | 40% × $0.10/1M | -95% on this segment |
+| Extraction: 25% volume × $2.00/1M | 25% × $0.40/1M | -80% on this segment |
+| Reasoning: 15% volume × $2.00/1M | 15% × $2.00/1M | 0% (still frontier) |
+| **Blended rate** | **$2.00/1M** | **~$0.58/1M** | **-71% overall** |
 
 ### Quality Risk
 

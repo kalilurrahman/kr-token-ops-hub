@@ -1,15 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Award,
-  Check,
-  Copy,
-  Download,
-  FileText,
-  TrendingDown,
-} from 'lucide-react';
-import { FeaturePolicy } from '../types/tokenops';
-import { computeFeatureCost, formatCurrency } from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { useMemo, useState } from "react";
+import { Award, Check, Copy, Download, FileText, TrendingDown } from "lucide-react";
+import { FeaturePolicy } from "../types/tokenops";
+import { computeFeatureCost, formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface EnterpriseRoiRealizerProps {
   companyName: string;
@@ -25,7 +18,7 @@ interface ValueDeliveredReport {
   netSpendUsd: number;
   cumulativeSavingsUsd: number;
   roiMultiple: number;
-  status: 'Generated & Signed' | 'Ready to Export';
+  status: "Generated & Signed" | "Ready to Export";
 }
 
 export const EnterpriseRoiRealizer: React.FC<EnterpriseRoiRealizerProps> = ({
@@ -34,32 +27,32 @@ export const EnterpriseRoiRealizer: React.FC<EnterpriseRoiRealizerProps> = ({
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
 
-  const [selectedQuarter, setSelectedQuarter] = useState('Q4 2026');
+  const [selectedQuarter, setSelectedQuarter] = useState("Q4 2026");
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [reports, setReports] = useState<ValueDeliveredReport[]>([
     {
-      id: 'rep-q4',
-      quarter: 'Q4 2026',
-      title: 'Q4 2026 Enterprise Value Delivered & ROI Realizer',
-      generatedAt: 'Today 05:00 UTC',
+      id: "rep-q4",
+      quarter: "Q4 2026",
+      title: "Q4 2026 Enterprise Value Delivered & ROI Realizer",
+      generatedAt: "Today 05:00 UTC",
       baselineSpendUsd: 34200.0,
       netSpendUsd: 18450.0,
       cumulativeSavingsUsd: 15750.0,
       roiMultiple: 17.6,
-      status: 'Generated & Signed',
+      status: "Generated & Signed",
     },
     {
-      id: 'rep-q3',
-      quarter: 'Q3 2026',
-      title: 'Q3 2026 Enterprise Value Delivered & ROI Realizer',
-      generatedAt: '2026-10-01 09:00 UTC',
+      id: "rep-q3",
+      quarter: "Q3 2026",
+      title: "Q3 2026 Enterprise Value Delivered & ROI Realizer",
+      generatedAt: "2026-10-01 09:00 UTC",
       baselineSpendUsd: 29800.0,
       netSpendUsd: 16100.0,
       cumulativeSavingsUsd: 13700.0,
       roiMultiple: 15.2,
-      status: 'Generated & Signed',
+      status: "Generated & Signed",
     },
   ]);
 
@@ -84,15 +77,13 @@ export const EnterpriseRoiRealizer: React.FC<EnterpriseRoiRealizerProps> = ({
         semantic: 0,
         prefix: 0,
         batch: 0,
-      }
+      },
     );
   }, [features]);
 
-  const savingsPct =
-    totals.baseline > 0 ? (totals.savings / totals.baseline) * 100 : 0;
+  const savingsPct = totals.baseline > 0 ? (totals.savings / totals.baseline) * 100 : 0;
   const subscriptionCost = 299 * 3; // quarterly subscription ($299/mo * 3)
-  const realRoiMultiple =
-    subscriptionCost > 0 ? (totals.savings * 3) / subscriptionCost : 0;
+  const realRoiMultiple = subscriptionCost > 0 ? (totals.savings * 3) / subscriptionCost : 0;
 
   const notify = (msg: string) => {
     setNotice(msg);
@@ -110,7 +101,7 @@ export const EnterpriseRoiRealizer: React.FC<EnterpriseRoiRealizerProps> = ({
     navigator.clipboard?.writeText(text);
     setCopiedSummary(true);
     setTimeout(() => setCopiedSummary(false), 1800);
-    notify('Copied executive summary to clipboard.');
+    notify("Copied executive summary to clipboard.");
   };
 
   const handleExportPdfReport = (report: ValueDeliveredReport) => {
@@ -139,24 +130,24 @@ Cryptographically signed via TokenOps Secure KMS (Key ID: kms_tok_enterprise_998
 Certified for executive board review and CFO financial close.
 ====================================================================`;
 
-    const blob = new Blob([reportSpec], { type: 'text/plain;charset=utf-8;' });
+    const blob = new Blob([reportSpec], { type: "text/plain;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `TokenOps_Value_Delivered_Report_${report.quarter.replace(/\s+/g, '_')}.txt`;
+    link.download = `TokenOps_Value_Delivered_Report_${report.quarter.replace(/\s+/g, "_")}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Enterprise ROI Realizer',
-      action: 'Generated Quarterly Value Delivered PDF Report',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Enterprise ROI Realizer",
+      action: "Generated Quarterly Value Delivered PDF Report",
       resource: `${report.quarter} (${companyName})`,
       details: `Exported executive value delivered report showing ${formatCurrency(
-        report.cumulativeSavingsUsd
+        report.cumulativeSavingsUsd,
       )} cumulative savings.`,
     });
     notify(`Generated and downloaded ${report.quarter} executive PDF report.`);
@@ -172,7 +163,8 @@ Certified for executive board review and CFO financial close.
               Enterprise ROI Realizer &amp; Quarterly 'Value Delivered' Reports
             </h2>
             <p className="text-xs text-slate-500">
-              Calculates cumulative dollar savings from all activated optimization policies for executive board review
+              Calculates cumulative dollar savings from all activated optimization policies for
+              executive board review
             </p>
           </div>
         </div>
@@ -194,8 +186,12 @@ Certified for executive board review and CFO financial close.
             onClick={handleCopyExecutiveSummary}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
-            {copiedSummary ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedSummary ? 'Copied Summary' : 'Copy Executive Summary'}
+            {copiedSummary ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedSummary ? "Copied Summary" : "Copy Executive Summary"}
           </button>
         </div>
       </div>
@@ -214,8 +210,8 @@ Certified for executive board review and CFO financial close.
             {formatCurrency(totals.savings)}
           </p>
           <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-600 tabular-nums">
-            <TrendingDown className="h-3.5 w-3.5 text-teal-700" />
-            -{savingsPct.toFixed(1)}% reduction in AI COGS
+            <TrendingDown className="h-3.5 w-3.5 text-teal-700" />-{savingsPct.toFixed(1)}%
+            reduction in AI COGS
           </p>
         </div>
 
@@ -276,9 +272,7 @@ Certified for executive board review and CFO financial close.
                 <tr key={rep.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-900">{rep.title}</div>
-                    <div className="text-[11px] text-emerald-700 font-medium">
-                      {rep.status}
-                    </div>
+                    <div className="text-[11px] text-emerald-700 font-medium">{rep.status}</div>
                   </td>
                   <td className="px-3 py-3 font-mono text-[11px] text-slate-500 tabular-nums">
                     {rep.generatedAt}

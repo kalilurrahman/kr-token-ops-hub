@@ -39,7 +39,7 @@ Healthy agent runs spend most tokens on execution, not deliberation. Track:
 planning_ratio = planning_tokens / total_tokens
 ```
 
-Above ~40% usually means the task is under-specified or the reasoning budget is too high for the step type. Use high reasoning for the *plan* step only, then drop to low for execution steps.
+Above ~40% usually means the task is under-specified or the reasoning budget is too high for the step type. Use high reasoning for the _plan_ step only, then drop to low for execution steps.
 
 ## 5. Memory and state
 
@@ -59,4 +59,4 @@ Validate the estimate against a 50-run pilot before committing a budget.
 
 ## 7. Observability requirements
 
-Emit one span per step with: `run_id`, `step_index`, `tool`, `model`, cached/uncached input tokens, output tokens, reasoning tokens, and cumulative run cost. Without `run_id` roll-ups you can see expensive calls but never expensive *tasks* — and tasks are what the business pays for.
+Emit one span per step with: `run_id`, `step_index`, `tool`, `model`, cached/uncached input tokens, output tokens, reasoning tokens, and cumulative run cost. Without `run_id` roll-ups you can see expensive calls but never expensive _tasks_ — and tasks are what the business pays for.

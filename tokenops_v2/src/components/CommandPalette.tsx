@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Building2, Download, Search, X } from 'lucide-react';
-import { NavSection, ScenarioPreset } from '../types/tokenops';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Building2, Download, Search, X } from "lucide-react";
+import { NavSection, ScenarioPreset } from "../types/tokenops";
 
 interface CommandItem {
   id: string;
-  group: 'Workspace Modules' | 'Switch Company Scenario' | 'Quick Actions';
+  group: "Workspace Modules" | "Switch Company Scenario" | "Quick Actions";
   label: string;
   meta: string;
   onSelect: () => void;
@@ -31,13 +31,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onSelectScenario,
   onDownloadMarkdown,
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
-      setQuery('');
+      setQuery("");
       setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 10);
     }
@@ -46,7 +46,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const allItems = useMemo<CommandItem[]>(() => {
     const moduleItems: CommandItem[] = navItems.map((item) => ({
       id: `nav-${item.id}`,
-      group: 'Workspace Modules',
+      group: "Workspace Modules",
       label: item.label,
       meta: item.groupLabel,
       onSelect: () => {
@@ -57,7 +57,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     const scenarioItems: CommandItem[] = scenarios.map((sc) => ({
       id: `sc-${sc.id}`,
-      group: 'Switch Company Scenario',
+      group: "Switch Company Scenario",
       label: sc.companyName,
       meta: sc.id === activeScenarioId ? `${sc.segment} · Active` : sc.segment,
       onSelect: () => {
@@ -68,10 +68,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     const quickItems: CommandItem[] = [
       {
-        id: 'act-export-md',
-        group: 'Quick Actions',
-        label: 'Export Architecture & Product Spec (.md)',
-        meta: 'Download TOKENOPS_ATLAS_PRODUCT_ROADMAP.md',
+        id: "act-export-md",
+        group: "Quick Actions",
+        label: "Export Architecture & Product Spec (.md)",
+        meta: "Download TOKENOPS_ATLAS_PRODUCT_ROADMAP.md",
         onSelect: () => {
           onDownloadMarkdown();
           onClose();
@@ -97,7 +97,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.meta.toLowerCase().includes(q) ||
-        item.group.toLowerCase().includes(q)
+        item.group.toLowerCase().includes(q),
     );
   }, [allItems, query]);
 
@@ -108,28 +108,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === 'ArrowDown') {
+      } else if (e.key === "ArrowDown") {
         e.preventDefault();
         setActiveIndex((prev) =>
-          filteredItems.length > 0 ? (prev + 1) % filteredItems.length : 0
+          filteredItems.length > 0 ? (prev + 1) % filteredItems.length : 0,
         );
-      } else if (e.key === 'ArrowUp') {
+      } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setActiveIndex((prev) =>
-          filteredItems.length > 0
-            ? (prev - 1 + filteredItems.length) % filteredItems.length
-            : 0
+          filteredItems.length > 0 ? (prev - 1 + filteredItems.length) % filteredItems.length : 0,
         );
-      } else if (e.key === 'Enter' && filteredItems[activeIndex]) {
+      } else if (e.key === "Enter" && filteredItems[activeIndex]) {
         e.preventDefault();
         filteredItems[activeIndex].onSelect();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, filteredItems, activeIndex, onClose]);
 
   if (!open) return null;
@@ -181,24 +179,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={item.onSelect}
                   className={`flex w-full items-center justify-between gap-4 px-4 py-2.5 text-left text-xs transition-colors ${
-                    isSelected
-                      ? 'bg-slate-100 text-slate-900'
-                      : 'text-slate-700 hover:bg-slate-50'
+                    isSelected ? "bg-slate-100 text-slate-900" : "text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    {item.group === 'Switch Company Scenario' ? (
+                    {item.group === "Switch Company Scenario" ? (
                       <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    ) : item.group === 'Quick Actions' ? (
+                    ) : item.group === "Quick Actions" ? (
                       <Download className="h-3.5 w-3.5 shrink-0 text-teal-700" />
                     ) : (
                       <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                     )}
                     <span className="font-medium truncate">{item.label}</span>
                   </div>
-                  <span className="shrink-0 text-[11px] text-slate-500">
-                    {item.meta}
-                  </span>
+                  <span className="shrink-0 text-[11px] text-slate-500">{item.meta}</span>
                 </button>
               );
             })

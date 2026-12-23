@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Copy, Lock, Shield } from 'lucide-react';
-import { ECOSYSTEM_PLAYBOOKS, SAMPLE_PII_PAYLOADS } from '../data/mockData';
-import { EcosystemPlaybook, FeaturePolicy, NavSection } from '../types/tokenops';
-import { computeFeatureCost, formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Lock, Shield } from "lucide-react";
+import { ECOSYSTEM_PLAYBOOKS, SAMPLE_PII_PAYLOADS } from "../data/mockData";
+import { EcosystemPlaybook, FeaturePolicy, NavSection } from "../types/tokenops";
+import { computeFeatureCost, formatCurrency } from "../utils/costCalculator";
 
 interface TrustDeploymentHubProps {
   companyName: string;
@@ -42,17 +42,17 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
     };
 
     if (redactApiKeys) {
-      replaceAndCount(/sk-[a-zA-Z0-9_-]{10,}/g, '[REDACTED_API_KEY]');
+      replaceAndCount(/sk-[a-zA-Z0-9_-]{10,}/g, "[REDACTED_API_KEY]");
     }
     if (redactCards) {
-      replaceAndCount(/\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b/g, '[REDACTED_CARD]');
+      replaceAndCount(/\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b/g, "[REDACTED_CARD]");
     }
     if (redactSsnTax) {
-      replaceAndCount(/\b\d{3}-\d{2}-\d{4}\b/g, '[REDACTED_SSN]');
-      replaceAndCount(/\b\d{2}-\d{7}\b/g, '[REDACTED_TAX_ID]');
+      replaceAndCount(/\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]");
+      replaceAndCount(/\b\d{2}-\d{7}\b/g, "[REDACTED_TAX_ID]");
     }
     if (redactEmails) {
-      replaceAndCount(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[REDACTED_EMAIL]');
+      replaceAndCount(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[REDACTED_EMAIL]");
     }
 
     return { scrubbedText: text, redactedCount: count };
@@ -78,7 +78,7 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
         acc.savings += c.totalSavingsUsd;
         return acc;
       },
-      { baseline: 0, optimized: 0, savings: 0 }
+      { baseline: 0, optimized: 0, savings: 0 },
     );
     const totalImpact = totals.savings + blockedLoopTotalUsd;
     const roiMultiple = totalImpact / 299;
@@ -98,16 +98,15 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
 
   const handleDeployPlaybook = (pb: EcosystemPlaybook) => {
     onDeployPlaybook(pb);
-    setDeployedPlaybookIds((prev) =>
-      prev.includes(pb.id) ? prev : [...prev, pb.id]
-    );
+    setDeployedPlaybookIds((prev) => (prev.includes(pb.id) ? prev : [...prev, pb.id]));
   };
 
   return (
     <div className="space-y-6">
       <div className="border-b border-slate-200 pb-5">
         <p className="text-xs font-medium text-slate-500">
-          Enterprise-Lite Governance &amp; Cross-Sell <span aria-hidden="true">·</span> PII Proxy, BYO-VPC &amp; Ecosystem Playbooks
+          Enterprise-Lite Governance &amp; Cross-Sell <span aria-hidden="true">·</span> PII Proxy,
+          BYO-VPC &amp; Ecosystem Playbooks
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
           Trust Proxy, Self-Hosting &amp; Ecosystem Playbooks
@@ -144,10 +143,22 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
 
           <div className="mt-3 flex flex-wrap gap-2">
             {[
-              { label: 'Emails', active: redactEmails, toggle: () => setRedactEmails((v) => !v) },
-              { label: 'SSN / Tax ID', active: redactSsnTax, toggle: () => setRedactSsnTax((v) => !v) },
-              { label: 'Payment Cards', active: redactCards, toggle: () => setRedactCards((v) => !v) },
-              { label: 'API Keys', active: redactApiKeys, toggle: () => setRedactApiKeys((v) => !v) },
+              { label: "Emails", active: redactEmails, toggle: () => setRedactEmails((v) => !v) },
+              {
+                label: "SSN / Tax ID",
+                active: redactSsnTax,
+                toggle: () => setRedactSsnTax((v) => !v),
+              },
+              {
+                label: "Payment Cards",
+                active: redactCards,
+                toggle: () => setRedactCards((v) => !v),
+              },
+              {
+                label: "API Keys",
+                active: redactApiKeys,
+                toggle: () => setRedactApiKeys((v) => !v),
+              },
             ].map((rule) => (
               <button
                 key={rule.label}
@@ -155,11 +166,11 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
                 onClick={rule.toggle}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                   rule.active
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600'
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-600"
                 }`}
               >
-                {rule.label}: {rule.active ? 'Scrubbed' : 'Off'}
+                {rule.label}: {rule.active ? "Scrubbed" : "Off"}
               </button>
             ))}
           </div>
@@ -194,25 +205,24 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Lock className="h-4 w-4 text-slate-700" />
-              <h2 className="text-base font-semibold text-slate-900">
-                BYO-VPC Docker Gateway
-              </h2>
+              <h2 className="text-base font-semibold text-slate-900">BYO-VPC Docker Gateway</h2>
             </div>
             <button
               type="button"
               onClick={() => setZeroRetentionMode((v) => !v)}
               className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                 zeroRetentionMode
-                  ? 'bg-teal-700 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600'
+                  ? "bg-teal-700 text-white"
+                  : "border border-slate-200 bg-white text-slate-600"
               }`}
             >
-              Zero-Retention: {zeroRetentionMode ? 'On' : 'Off'}
+              Zero-Retention: {zeroRetentionMode ? "On" : "Off"}
             </button>
           </div>
 
           <p className="mt-3 text-xs text-slate-500">
-            Run the stateless proxy inside your own AWS/GCP VPC while streaming only anonymized token &amp; cost telemetry to TokenOps Atlas.
+            Run the stateless proxy inside your own AWS/GCP VPC while streaming only anonymized
+            token &amp; cost telemetry to TokenOps Atlas.
           </p>
 
           <pre className="mt-3 overflow-x-auto rounded-md border border-slate-200 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
@@ -228,8 +238,12 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
             }}
             className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
-            {copiedDocker ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedDocker ? 'Copied Docker Compose' : 'Copy docker-compose.yml'}
+            {copiedDocker ? (
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
+            {copiedDocker ? "Copied Docker Compose" : "Copy docker-compose.yml"}
           </button>
         </div>
       </div>
@@ -243,12 +257,13 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
                 Portfolio Ecosystem Policy Playbooks
               </h2>
               <p className="text-xs text-slate-500">
-                1-click optimization kits bridging FINPROMPT, Claudiator, and Agent Weaver into TokenOps Atlas
+                1-click optimization kits bridging FINPROMPT, Claudiator, and Agent Weaver into
+                TokenOps Atlas
               </p>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('router')}
+              onClick={() => onNavigate("router")}
               className="text-xs font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
             >
               Open Router Matrix
@@ -265,13 +280,11 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
                 >
                   <div>
                     <p className="text-xs font-medium text-slate-500">
-                      {pb.sourceProduct} <span aria-hidden="true">·</span> {pb.targetWorkflow}{' '}
-                      <span aria-hidden="true">·</span>{' '}
+                      {pb.sourceProduct} <span aria-hidden="true">·</span> {pb.targetWorkflow}{" "}
+                      <span aria-hidden="true">·</span>{" "}
                       <span className="text-teal-700">{pb.estimatedSavingsPct}</span>
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                      {pb.title}
-                    </p>
+                    <p className="mt-0.5 text-sm font-semibold text-slate-900">{pb.title}</p>
                     <p className="mt-0.5 text-xs text-slate-600">{pb.summary}</p>
                   </div>
 
@@ -280,11 +293,11 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
                     onClick={() => handleDeployPlaybook(pb)}
                     className={`rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 ${
                       isDeployed
-                        ? 'bg-emerald-700 text-white'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
+                        ? "bg-emerald-700 text-white"
+                        : "bg-slate-900 text-white hover:bg-slate-800"
                     }`}
                   >
-                    {isDeployed ? 'Deployed to Router' : 'Deploy Playbook'}
+                    {isDeployed ? "Deployed to Router" : "Deploy Playbook"}
                   </button>
                 </div>
               );
@@ -317,7 +330,7 @@ export const TrustDeploymentHub: React.FC<TrustDeploymentHubProps> = ({
             className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
           >
             {copiedReport ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copiedReport ? 'Copied Executive Digest' : 'Copy Slack / Board Digest'}
+            {copiedReport ? "Copied Executive Digest" : "Copy Slack / Board Digest"}
           </button>
         </div>
       </div>

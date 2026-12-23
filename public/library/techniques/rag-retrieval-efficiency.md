@@ -4,12 +4,12 @@ Retrieval is where teams quietly buy tokens they never read. Most RAG stacks can
 
 ## 1. Chunking that pays
 
-| Decision | Cheap default | When to deviate |
-|---|---|---|
-| Chunk size | 400–800 tokens | Larger for narrative docs, smaller for tables/specs |
-| Overlap | 10–15% | Raise only if answers straddle boundaries |
-| Boundaries | Semantic (headings, sections) | Fixed-size only as a fallback |
-| Metadata | Title + section path in each chunk | Always — it improves recall per token |
+| Decision   | Cheap default                      | When to deviate                                     |
+| ---------- | ---------------------------------- | --------------------------------------------------- |
+| Chunk size | 400–800 tokens                     | Larger for narrative docs, smaller for tables/specs |
+| Overlap    | 10–15%                             | Raise only if answers straddle boundaries           |
+| Boundaries | Semantic (headings, sections)      | Fixed-size only as a fallback                       |
+| Metadata   | Title + section path in each chunk | Always — it improves recall per token               |
 
 Oversized overlap is the most common invisible cost: 50% overlap doubles the index and re-sends duplicate sentences into every prompt.
 
@@ -45,17 +45,17 @@ Reranking costs milliseconds and cents; it routinely removes 50%+ of injected to
 
 ## 6. Metrics that matter
 
-| Metric | Target band |
-|---|---|
-| Injected tokens per answer | Trending down quarter over quarter |
-| Recall@k after rerank | ≥ pre-rerank recall@10 |
-| Retrieval cache hit rate | 25–60% for FAQ-heavy traffic |
-| Answer groundedness (sampled judge) | Stable while tokens fall |
-| Cost per answered question | The headline number |
+| Metric                              | Target band                        |
+| ----------------------------------- | ---------------------------------- |
+| Injected tokens per answer          | Trending down quarter over quarter |
+| Recall@k after rerank               | ≥ pre-rerank recall@10             |
+| Retrieval cache hit rate            | 25–60% for FAQ-heavy traffic       |
+| Answer groundedness (sampled judge) | Stable while tokens fall           |
+| Cost per answered question          | The headline number                |
 
 ## 7. Anti-patterns
 
 - Increasing `k` to fix a quality bug that is actually a chunking bug.
-- Embedding and storing full documents *and* chunks with no dedupe.
+- Embedding and storing full documents _and_ chunks with no dedupe.
 - Reranking after truncation instead of before it.
 - Measuring retrieval quality only offline, never on production traffic.

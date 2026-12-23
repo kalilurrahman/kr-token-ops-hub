@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Plus, Shield, ShieldAlert, Trash2 } from 'lucide-react';
-import { FeaturePolicy, NavSection } from '../types/tokenops';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { useState } from "react";
+import { AlertTriangle, CheckCircle2, Plus, Shield, ShieldAlert, Trash2 } from "lucide-react";
+import { FeaturePolicy, NavSection } from "../types/tokenops";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface GlobalPolicyGuardrailViewProps {
   companyName: string;
@@ -12,48 +12,48 @@ interface GlobalPolicyGuardrailViewProps {
 interface OrgPolicyRule {
   id: string;
   ruleName: string;
-  category: 'Temperature Ceiling' | 'Endpoint Denylist' | 'PII Mandate' | 'Max Output Cap';
+  category: "Temperature Ceiling" | "Endpoint Denylist" | "PII Mandate" | "Max Output Cap";
   parameterValue: string;
-  enforcement: 'Strict Block' | 'Auto-Override' | 'Warning Log';
-  environments: ('production' | 'staging')[];
+  enforcement: "Strict Block" | "Auto-Override" | "Warning Log";
+  environments: ("production" | "staging")[];
   enabled: boolean;
 }
 
 const INITIAL_ORG_RULES: OrgPolicyRule[] = [
   {
-    id: 'rule-1',
-    ruleName: 'Max Production Temperature Ceiling',
-    category: 'Temperature Ceiling',
-    parameterValue: 'Temperature <= 0.45',
-    enforcement: 'Auto-Override',
-    environments: ['production'],
+    id: "rule-1",
+    ruleName: "Max Production Temperature Ceiling",
+    category: "Temperature Ceiling",
+    parameterValue: "Temperature <= 0.45",
+    enforcement: "Auto-Override",
+    environments: ["production"],
     enabled: true,
   },
   {
-    id: 'rule-2',
-    ruleName: 'Forbidden Legacy Endpoints',
-    category: 'Endpoint Denylist',
-    parameterValue: 'Deny gpt-3.5-turbo-instruct, claude-1',
-    enforcement: 'Strict Block',
-    environments: ['production', 'staging'],
+    id: "rule-2",
+    ruleName: "Forbidden Legacy Endpoints",
+    category: "Endpoint Denylist",
+    parameterValue: "Deny gpt-3.5-turbo-instruct, claude-1",
+    enforcement: "Strict Block",
+    environments: ["production", "staging"],
     enabled: true,
   },
   {
-    id: 'rule-3',
-    ruleName: 'Mandatory Global PII Masking',
-    category: 'PII Mandate',
-    parameterValue: 'Redact SSN, Credit Cards, HIPAA PHI',
-    enforcement: 'Strict Block',
-    environments: ['production'],
+    id: "rule-3",
+    ruleName: "Mandatory Global PII Masking",
+    category: "PII Mandate",
+    parameterValue: "Redact SSN, Credit Cards, HIPAA PHI",
+    enforcement: "Strict Block",
+    environments: ["production"],
     enabled: true,
   },
   {
-    id: 'rule-4',
-    ruleName: 'Max Output Token Safeguard',
-    category: 'Max Output Cap',
-    parameterValue: 'Max 4,096 tokens per completion',
-    enforcement: 'Auto-Override',
-    environments: ['production'],
+    id: "rule-4",
+    ruleName: "Max Output Token Safeguard",
+    category: "Max Output Cap",
+    parameterValue: "Max 4,096 tokens per completion",
+    enforcement: "Auto-Override",
+    environments: ["production"],
     enabled: true,
   },
 ];
@@ -66,10 +66,10 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
   const { recordAuditEvent } = useGlobalAuditLog();
   const [rules, setRules] = useState<OrgPolicyRule[]>(INITIAL_ORG_RULES);
 
-  const [ruleName, setRuleName] = useState('');
-  const [category, setCategory] = useState<OrgPolicyRule['category']>('Temperature Ceiling');
-  const [paramValue, setParamValue] = useState('Temperature <= 0.50');
-  const [enforcement, setEnforcement] = useState<OrgPolicyRule['enforcement']>('Auto-Override');
+  const [ruleName, setRuleName] = useState("");
+  const [category, setCategory] = useState<OrgPolicyRule["category"]>("Temperature Ceiling");
+  const [paramValue, setParamValue] = useState("Temperature <= 0.50");
+  const [enforcement, setEnforcement] = useState<OrgPolicyRule["enforcement"]>("Auto-Override");
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const notify = (msg: string) => {
@@ -79,15 +79,13 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
 
   const handleToggleRule = (id: string) => {
     const target = rules.find((r) => r.id === id);
-    setRules((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
-    );
+    setRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
     if (target) {
       recordAuditEvent({
-        category: 'Configuration Change',
-        severity: 'Info',
-        sourceModule: 'Global Policy Guardrails',
-        action: target.enabled ? 'Disabled Org Safety Rule' : 'Enabled Org Safety Rule',
+        category: "Configuration Change",
+        severity: "Info",
+        sourceModule: "Global Policy Guardrails",
+        action: target.enabled ? "Disabled Org Safety Rule" : "Enabled Org Safety Rule",
         resource: target.ruleName,
         details: `Organization-wide override policy toggled (${target.enforcement}).`,
       });
@@ -100,10 +98,10 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
     setRules((prev) => prev.filter((r) => r.id !== id));
     if (target) {
       recordAuditEvent({
-        category: 'Configuration Change',
-        severity: 'Warning',
-        sourceModule: 'Global Policy Guardrails',
-        action: 'Deleted Org Safety Rule',
+        category: "Configuration Change",
+        severity: "Warning",
+        sourceModule: "Global Policy Guardrails",
+        action: "Deleted Org Safety Rule",
         resource: target.ruleName,
         details: `Removed organization-wide safety override.`,
       });
@@ -118,21 +116,21 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
       id: `rule-${Date.now()}`,
       ruleName: ruleName.trim(),
       category,
-      parameterValue: paramValue.trim() || 'Custom override parameter',
+      parameterValue: paramValue.trim() || "Custom override parameter",
       enforcement,
-      environments: ['production'],
+      environments: ["production"],
       enabled: true,
     };
     setRules((prev) => [newRule, ...prev]);
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Global Policy Guardrails',
-      action: 'Created Org Safety Rule',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Global Policy Guardrails",
+      action: "Created Org Safety Rule",
       resource: newRule.ruleName,
       details: `Enforced organization-wide override rule (${newRule.enforcement}) across production features.`,
     });
-    setRuleName('');
+    setRuleName("");
     notify(`Created global safety guardrail "${newRule.ruleName}".`);
   };
 
@@ -148,14 +146,16 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
             Global Policy Guardrails
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Define organization-wide safety rules (maximum temperature limits, endpoint denylists, mandatory PII redaction) that automatically override individual feature policies in production.
+            Define organization-wide safety rules (maximum temperature limits, endpoint denylists,
+            mandatory PII redaction) that automatically override individual feature policies in
+            production.
           </p>
         </div>
 
         {onNavigate && (
           <button
             type="button"
-            onClick={() => onNavigate('piishield')}
+            onClick={() => onNavigate("piishield")}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <Shield className="h-3.5 w-3.5" />
@@ -175,9 +175,12 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Active Global Guardrails</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900">
-            {rules.filter((r) => r.enabled).length} <span className="text-xs font-normal text-slate-500">enforced</span>
+            {rules.filter((r) => r.enabled).length}{" "}
+            <span className="text-xs font-normal text-slate-500">enforced</span>
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">Overriding {features.length} feature policies</p>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Overriding {features.length} feature policies
+          </p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -190,9 +193,7 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Blocked Policy Violations (24h)</p>
-          <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-            14
-          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">14</p>
           <p className="mt-1.5 text-xs text-emerald-700">All safely mitigated</p>
         </div>
       </div>
@@ -211,7 +212,10 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
           </div>
           <div className="divide-y divide-slate-100">
             {rules.map((rule) => (
-              <div key={rule.id} className="p-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                key={rule.id}
+                className="p-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-slate-900 text-xs">{rule.ruleName}</span>
@@ -220,7 +224,8 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-slate-600">
-                    {rule.parameterValue} · <span className="font-semibold text-teal-700">{rule.enforcement}</span>
+                    {rule.parameterValue} ·{" "}
+                    <span className="font-semibold text-teal-700">{rule.enforcement}</span>
                   </div>
                 </div>
 
@@ -230,11 +235,11 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
                     onClick={() => handleToggleRule(rule.id)}
                     className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
                       rule.enabled
-                        ? 'bg-teal-700 text-white'
-                        : 'border border-slate-200 bg-white text-slate-600'
+                        ? "bg-teal-700 text-white"
+                        : "border border-slate-200 bg-white text-slate-600"
                     }`}
                   >
-                    {rule.enabled ? 'Enforcing' : 'Muted'}
+                    {rule.enabled ? "Enforcing" : "Muted"}
                   </button>
                   <button
                     type="button"
@@ -254,7 +259,10 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
             Define Global Policy Rule
           </h3>
-          <form onSubmit={handleAddRule} className="mt-3 space-y-3 flex-1 flex flex-col justify-between">
+          <form
+            onSubmit={handleAddRule}
+            className="mt-3 space-y-3 flex-1 flex flex-col justify-between"
+          >
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600">Rule Name</label>
@@ -271,7 +279,7 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
                 <label className="block text-xs font-medium text-slate-600">Category</label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as OrgPolicyRule['category'])}
+                  onChange={(e) => setCategory(e.target.value as OrgPolicyRule["category"])}
                   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
                   <option value="Temperature Ceiling">Temperature Ceiling</option>
@@ -282,7 +290,9 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600">Parameter / Condition</label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Parameter / Condition
+                </label>
                 <input
                   type="text"
                   value={paramValue}
@@ -292,10 +302,12 @@ export const GlobalPolicyGuardrailView: React.FC<GlobalPolicyGuardrailViewProps>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600">Enforcement Action</label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Enforcement Action
+                </label>
                 <select
                   value={enforcement}
-                  onChange={(e) => setEnforcement(e.target.value as OrgPolicyRule['enforcement'])}
+                  onChange={(e) => setEnforcement(e.target.value as OrgPolicyRule["enforcement"])}
                   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
                   <option value="Strict Block">Strict Block (Reject Request)</option>

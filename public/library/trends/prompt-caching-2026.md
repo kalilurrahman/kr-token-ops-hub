@@ -4,18 +4,18 @@ Prompt caching is the single highest-ROI, lowest-effort optimisation in the Toke
 
 ## Discount by provider
 
-| Provider | Mechanism | Discount | TTL | Write premium |
-|---|---|---|---|---|
-| **OpenAI** (GPT-4o+, GPT-5) | Fully automatic, no code changes | 50% (GPT-4o) → **90%** (GPT-5) | ~5–10 min sliding | None |
-| **Anthropic** | `cache_control` breakpoints | **90%** on hits | 5 min or 1 hr | 1.25× (5-min) or 2× (1-hr) |
-| **Gemini** | Implicit (auto) + explicit (managed) | ~75% | Minutes to hours | None (implicit); small (explicit) |
-| **DeepSeek** | Disk-based context cache | **90%** ($0.028 vs $0.28/M) | Hours | None |
+| Provider                    | Mechanism                            | Discount                       | TTL               | Write premium                     |
+| --------------------------- | ------------------------------------ | ------------------------------ | ----------------- | --------------------------------- |
+| **OpenAI** (GPT-4o+, GPT-5) | Fully automatic, no code changes     | 50% (GPT-4o) → **90%** (GPT-5) | ~5–10 min sliding | None                              |
+| **Anthropic**               | `cache_control` breakpoints          | **90%** on hits                | 5 min or 1 hr     | 1.25× (5-min) or 2× (1-hr)        |
+| **Gemini**                  | Implicit (auto) + explicit (managed) | ~75%                           | Minutes to hours  | None (implicit); small (explicit) |
+| **DeepSeek**                | Disk-based context cache             | **90%** ($0.028 vs $0.28/M)    | Hours             | None                              |
 
 ## The break-even model
 
 Anthropic's write premium means caching only pays off above a reuse threshold. For a 5-minute cache with a 1.25× write premium and 90% read discount:
 
-- **1 write, 1 read:** costs 1.25 + 0.10 = 1.35× base → *worse than no cache*.
+- **1 write, 1 read:** costs 1.25 + 0.10 = 1.35× base → _worse than no cache_.
 - **1 write, 2 reads:** 1.25 + 0.20 = 1.45× vs 2.0× base → **28% saving**.
 - **1 write, 10 reads:** 1.25 + 1.00 = 2.25× vs 10× base → **77% saving**.
 
@@ -38,5 +38,5 @@ Anthropic's write premium means caching only pays off above a reuse threshold. F
 ## Anti-patterns
 
 - **Cache invalidation via prompt edits.** Adding a comma at the start of a system prompt invalidates the whole cache. Version prompts and treat them as immutable artifacts.
-- **Cache-busting timestamps.** Injecting `now()` into the system prompt for "freshness" destroys hit rate. Put dynamic content *after* the cached prefix.
+- **Cache-busting timestamps.** Injecting `now()` into the system prompt for "freshness" destroys hit rate. Put dynamic content _after_ the cached prefix.
 - **Ignoring the write premium in cost dashboards.** Track cached vs uncached input tokens separately; a rising write-token ratio with flat hit ratio means your cache is churning.

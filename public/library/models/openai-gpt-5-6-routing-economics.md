@@ -8,11 +8,11 @@ OpenAI's GPT-5.6 family creates a clean three-tier routing ladder. Sol targets c
 
 ## Current rate card
 
-| Model | Intended tier | Input / 1M | Cached input / 1M | Output / 1M |
-|---|---|---:|---:|---:|
-| GPT-5.6 Sol | Complex professional work | $4.00 | $0.40 | $20.00 |
-| GPT-5.6 Terra | Balanced intelligence and cost | $2.00 | $0.20 | $12.00 |
-| GPT-5.6 Luna | Cost-sensitive volume | $0.20 | $0.02 | $1.20 |
+| Model         | Intended tier                  | Input / 1M | Cached input / 1M | Output / 1M |
+| ------------- | ------------------------------ | ---------: | ----------------: | ----------: |
+| GPT-5.6 Sol   | Complex professional work      |      $4.00 |             $0.40 |      $20.00 |
+| GPT-5.6 Terra | Balanced intelligence and cost |      $2.00 |             $0.20 |      $12.00 |
+| GPT-5.6 Luna  | Cost-sensitive volume          |      $0.20 |             $0.02 |       $1.20 |
 
 Prompts above 272K input tokens are listed at 2× input and 1.5× output for the full request. Cache writes are 1.25× uncached input. Sol's published rate is promotional through at least 21/11/2026, so forecasts need a review event rather than treating it as permanent.
 
@@ -20,11 +20,11 @@ Prompts above 272K input tokens are listed at 2× input and 1.5× output for the
 
 For a 10K-input, 2K-output request without caching:
 
-| Model | Input cost | Output cost | Total |
-|---|---:|---:|---:|
-| Sol | $0.04 | $0.04 | $0.08 |
-| Terra | $0.02 | $0.024 | $0.044 |
-| Luna | $0.002 | $0.0024 | $0.0044 |
+| Model | Input cost | Output cost |   Total |
+| ----- | ---------: | ----------: | ------: |
+| Sol   |      $0.04 |       $0.04 |   $0.08 |
+| Terra |      $0.02 |      $0.024 |  $0.044 |
+| Luna  |     $0.002 |     $0.0024 | $0.0044 |
 
 Luna is about 18× cheaper than Sol for this shape. But routing decisions must use accepted-outcome economics. A cheap model that creates retries or human corrections can erase its unit-price advantage.
 
@@ -73,14 +73,14 @@ At a 90% cache hit ratio, 100K repeated input tokens on Sol have an average read
 
 Run a shadow evaluation across representative tasks:
 
-| Metric | Guardrail |
-|---|---|
-| Accepted outcome rate | No more than agreed quality loss |
+| Metric                    | Guardrail                              |
+| ------------------------- | -------------------------------------- |
+| Accepted outcome rate     | No more than agreed quality loss       |
 | Cost per accepted outcome | Must improve, not merely cost per call |
-| p95 latency | Within product SLO |
-| Escalation rate | Stable and explainable |
-| Retry amplification | No hidden loop growth |
-| Long-context incidence | Below budgeted threshold |
+| p95 latency               | Within product SLO                     |
+| Escalation rate           | Stable and explainable                 |
+| Retry amplification       | No hidden loop growth                  |
+| Long-context incidence    | Below budgeted threshold               |
 
 Start by moving deterministic and reversible work to Luna. Move medium-risk generation to Terra only after the low tier is stable. Keep Sol capacity for the cases where additional capability changes the business result.
 

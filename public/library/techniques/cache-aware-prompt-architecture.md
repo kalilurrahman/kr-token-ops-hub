@@ -1,6 +1,6 @@
 # Cache-Aware Prompt Architecture
 
-Prompt caching gives 50–90% discounts on repeated prefixes, but only if your prompts are *built* for it. Most teams lose the discount to avoidable prefix churn.
+Prompt caching gives 50–90% discounts on repeated prefixes, but only if your prompts are _built_ for it. Most teams lose the discount to avoidable prefix churn.
 
 ## 1. The layered prompt layout
 
@@ -45,7 +45,7 @@ Providers enforce a floor (commonly ~1,024 tokens). If your stable prefix sits u
 - consolidate exemplars and schemas into the prefix rather than trimming them,
 - or accept no caching and optimise for raw compression instead.
 
-This is the one place where making a prompt *longer* can be cheaper.
+This is the one place where making a prompt _longer_ can be cheaper.
 
 ## 5. Multi-tenant caching
 
@@ -58,7 +58,7 @@ This is the one place where making a prompt *longer* can be cheaper.
 Exact-prefix caching handles repetition; semantic caching handles paraphrase.
 
 - Threshold discipline matters more than the vector store: cosine 0.92–0.95 is a common safe band for FAQ-style traffic.
-- Always cache the *validated* response, never a response that failed a schema check.
+- Always cache the _validated_ response, never a response that failed a schema check.
 - Invalidate on source-document change, not on a timer alone.
 - Semantic caching only pays off above roughly a 5% hit rate; below that, embedding cost exceeds savings.
 

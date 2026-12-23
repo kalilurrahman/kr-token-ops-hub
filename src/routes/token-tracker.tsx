@@ -7,6 +7,7 @@ import { TrackerDashboard } from "@/components/tracker/TrackerDashboard";
 import { TokenRunHistory } from "@/components/tracker/TokenRunHistory";
 import { UsageImportPanel } from "@/components/tracker/UsageImportPanel";
 import { FocusChargebackPanel } from "@/components/tracker/FocusChargebackPanel";
+import { InvoiceReconcilerPanel } from "@/components/tracker/InvoiceReconcilerPanel";
 import { createEmptyTokenRun, tokenRunsToCsv } from "@/lib/token-tracker";
 import {
   deleteTokenRun,
@@ -251,6 +252,7 @@ function TokenTrackerPage() {
         </>
       )}
 
+      <InvoiceReconcilerPanel runs={filteredRuns} />
       <FocusChargebackPanel runs={filteredRuns} />
     </section>
   );

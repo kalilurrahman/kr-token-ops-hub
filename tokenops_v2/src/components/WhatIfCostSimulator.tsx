@@ -1,15 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as d3 from 'd3';
-import {
-  ArrowDownRight,
-  Copy,
-  GitBranch,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import { FeaturePolicy } from '../types/tokenops';
-import { computeFeatureCost, formatCurrency } from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as d3 from "d3";
+import { ArrowDownRight, Copy, GitBranch, Plus, Trash2 } from "lucide-react";
+import { FeaturePolicy } from "../types/tokenops";
+import { computeFeatureCost, formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface WhatIfCostSimulatorProps {
   companyName: string;
@@ -17,11 +11,7 @@ interface WhatIfCostSimulatorProps {
   embedded?: boolean;
 }
 
-type PricingTierModel =
-  | 'on_demand'
-  | 'reserved_1yr'
-  | 'reserved_3yr'
-  | 'hybrid_ptu_batch';
+type PricingTierModel = "on_demand" | "reserved_1yr" | "reserved_3yr" | "hybrid_ptu_batch";
 
 interface ScenarioBranch {
   id: string;
@@ -40,34 +30,34 @@ const PRICING_MODEL_META: Record<
   { label: string; discountPct: number; commitmentNote: string }
 > = {
   on_demand: {
-    label: 'On-Demand Pay-As-You-Go',
+    label: "On-Demand Pay-As-You-Go",
     discountPct: 0,
-    commitmentNote: 'Zero commit · standard token list rates',
+    commitmentNote: "Zero commit · standard token list rates",
   },
   reserved_1yr: {
-    label: '1-Year Reserved PTU',
+    label: "1-Year Reserved PTU",
     discountPct: 0.32,
-    commitmentNote: '32% off committed throughput · 12-mo term',
+    commitmentNote: "32% off committed throughput · 12-mo term",
   },
   reserved_3yr: {
-    label: '3-Year Enterprise Commit',
+    label: "3-Year Enterprise Commit",
     discountPct: 0.48,
-    commitmentNote: '48% off committed throughput · 36-mo term',
+    commitmentNote: "48% off committed throughput · 36-mo term",
   },
   hybrid_ptu_batch: {
-    label: 'Reserved PTU + Async Batch Pool',
+    label: "Reserved PTU + Async Batch Pool",
     discountPct: 0.41,
-    commitmentNote: '41% blended discount · PTU real-time + 50% batch queue',
+    commitmentNote: "41% blended discount · PTU real-time + 50% batch queue",
   },
 };
 
-const BRANCH_COLORS = ['#0f172a', '#0f766e', '#2563eb', '#d97706', '#7c3aed'];
+const BRANCH_COLORS = ["#0f172a", "#0f766e", "#2563eb", "#d97706", "#7c3aed"];
 
 const INITIAL_BRANCHES: ScenarioBranch[] = [
   {
-    id: 'branch-baseline',
-    name: 'Current Ledger State (On-Demand)',
-    pricingModel: 'on_demand',
+    id: "branch-baseline",
+    name: "Current Ledger State (On-Demand)",
+    pricingModel: "on_demand",
     monthlyGrowthPct: 4,
     forceSmartRouting: false,
     forceSemanticCache: false,
@@ -76,9 +66,9 @@ const INITIAL_BRANCHES: ScenarioBranch[] = [
     reservedCommitSharePct: 0,
   },
   {
-    id: 'branch-reserved-1yr',
-    name: 'Branch A: 1-Yr Reserved PTU (80% Commit)',
-    pricingModel: 'reserved_1yr',
+    id: "branch-reserved-1yr",
+    name: "Branch A: 1-Yr Reserved PTU (80% Commit)",
+    pricingModel: "reserved_1yr",
     monthlyGrowthPct: 4,
     forceSmartRouting: true,
     forceSemanticCache: true,
@@ -87,9 +77,9 @@ const INITIAL_BRANCHES: ScenarioBranch[] = [
     reservedCommitSharePct: 80,
   },
   {
-    id: 'branch-hybrid-max',
-    name: 'Branch B: Hybrid PTU + Batch Offload',
-    pricingModel: 'hybrid_ptu_batch',
+    id: "branch-hybrid-max",
+    name: "Branch B: Hybrid PTU + Batch Offload",
+    pricingModel: "hybrid_ptu_batch",
     monthlyGrowthPct: 4,
     forceSmartRouting: true,
     forceSemanticCache: true,
@@ -110,8 +100,8 @@ interface BranchProjection {
 
 function simulateBranch(
   branch: ScenarioBranch,
-  features: FeaturePolicy[]
-): Omit<BranchProjection, 'annualSavingsVsCurrentUsd'> {
+  features: FeaturePolicy[],
+): Omit<BranchProjection, "annualSavingsVsCurrentUsd"> {
   let month1Base = 0;
   let month1Opt = 0;
 
@@ -119,13 +109,11 @@ function simulateBranch(
     const simulatedFeature: FeaturePolicy = {
       ...f,
       smartRoutingEnabled: branch.forceSmartRouting ? true : f.smartRoutingEnabled,
-      semanticCacheEnabled: branch.forceSemanticCache
-        ? true
-        : f.semanticCacheEnabled,
+      semanticCacheEnabled: branch.forceSemanticCache ? true : f.semanticCacheEnabled,
       prefixCacheEnabled: branch.forcePrefixCache ? true : f.prefixCacheEnabled,
       batchOffloadEnabled:
         branch.batchOffloadEligible &&
-        (f.workflowType === 'Summarization' || f.workflowType === 'Extraction')
+        (f.workflowType === "Summarization" || f.workflowType === "Extraction")
           ? true
           : f.batchOffloadEnabled,
     };
@@ -139,7 +127,7 @@ function simulateBranch(
 
   const pricingMeta = PRICING_MODEL_META[branch.pricingModel];
   const coveredFraction =
-    branch.pricingModel === 'on_demand'
+    branch.pricingModel === "on_demand"
       ? 0
       : Math.min(1, Math.max(0, branch.reservedCommitSharePct / 100));
   const effectivePricingDiscount = coveredFraction * pricingMeta.discountPct;
@@ -175,10 +163,8 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
   const [branches, setBranches] = useState<ScenarioBranch[]>(INITIAL_BRANCHES);
-  const [activeBranchId, setActiveBranchId] = useState<string>(
-    INITIAL_BRANCHES[1].id
-  );
-  const [newBranchName, setNewBranchName] = useState('');
+  const [activeBranchId, setActiveBranchId] = useState<string>(INITIAL_BRANCHES[1].id);
+  const [newBranchName, setNewBranchName] = useState("");
 
   const chartWrapperRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -219,7 +205,7 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
     if (!svgEl) return;
 
     const svg = d3.select(svgEl);
-    svg.selectAll('*').remove();
+    svg.selectAll("*").remove();
 
     const height = 260;
     const margin = { top: 18, right: 24, bottom: 34, left: 68 };
@@ -227,19 +213,15 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
     const innerH = height - margin.top - margin.bottom;
 
     const g = svg
-      .attr('width', chartWidth)
-      .attr('height', height)
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
+      .attr("width", chartWidth)
+      .attr("height", height)
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
 
     const months = d3.range(1, 13);
-    const maxY =
-      d3.max(projections, (p) => d3.max(p.monthlySeries)) ?? 10000;
+    const maxY = d3.max(projections, (p) => d3.max(p.monthlySeries)) ?? 10000;
 
-    const x = d3
-      .scaleLinear()
-      .domain([1, 12])
-      .range([0, innerW]);
+    const x = d3.scaleLinear().domain([1, 12]).range([0, innerW]);
 
     const y = d3
       .scaleLinear()
@@ -248,20 +230,17 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
       .range([innerH, 0]);
 
     // Horizontal grid lines
-    g.append('g')
+    g.append("g")
       .call(
         d3
           .axisLeft(y)
           .ticks(5)
           .tickSize(-innerW)
-          .tickFormat(() => '')
+          .tickFormat(() => ""),
       )
-      .call((grid) => grid.select('.domain').remove())
+      .call((grid) => grid.select(".domain").remove())
       .call((grid) =>
-        grid
-          .selectAll('line')
-          .attr('stroke', '#f1f5f9')
-          .attr('stroke-dasharray', '3,3')
+        grid.selectAll("line").attr("stroke", "#f1f5f9").attr("stroke-dasharray", "3,3"),
       );
 
     const xAxis = d3
@@ -272,25 +251,22 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
     const yAxis = d3
       .axisLeft(y)
       .ticks(5)
-      .tickFormat((d) => `$${d3.format('~s')(Number(d))}`);
+      .tickFormat((d) => `$${d3.format("~s")(Number(d))}`);
 
-    const xG = g
-      .append('g')
-      .attr('transform', `translate(0,${innerH})`)
-      .call(xAxis);
-    xG.select('.domain').attr('stroke', '#cbd5e1');
-    xG.selectAll('text')
-      .attr('fill', '#64748b')
-      .attr('font-size', '11px')
-      .attr('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace');
+    const xG = g.append("g").attr("transform", `translate(0,${innerH})`).call(xAxis);
+    xG.select(".domain").attr("stroke", "#cbd5e1");
+    xG.selectAll("text")
+      .attr("fill", "#64748b")
+      .attr("font-size", "11px")
+      .attr("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
 
-    const yG = g.append('g').call(yAxis);
-    yG.select('.domain').remove();
-    yG.selectAll('line').remove();
-    yG.selectAll('text')
-      .attr('fill', '#64748b')
-      .attr('font-size', '11px')
-      .attr('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace');
+    const yG = g.append("g").call(yAxis);
+    yG.select(".domain").remove();
+    yG.selectAll("line").remove();
+    yG.selectAll("text")
+      .attr("fill", "#64748b")
+      .attr("font-size", "11px")
+      .attr("font-family", "ui-monospace, SFMono-Regular, Menlo, monospace");
 
     const lineGen = d3
       .line<number>()
@@ -302,30 +278,28 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
       const color = BRANCH_COLORS[idx % BRANCH_COLORS.length];
       const isSelected = proj.branch.id === activeBranch.id;
 
-      g.append('path')
+      g.append("path")
         .datum(proj.monthlySeries)
-        .attr('fill', 'none')
-        .attr('stroke', color)
-        .attr('stroke-width', isSelected ? 3 : 1.75)
-        .attr('stroke-opacity', isSelected ? 1 : 0.55)
-        .attr('d', lineGen);
+        .attr("fill", "none")
+        .attr("stroke", color)
+        .attr("stroke-width", isSelected ? 3 : 1.75)
+        .attr("stroke-opacity", isSelected ? 1 : 0.55)
+        .attr("d", lineGen);
 
       g.selectAll(`.pt-${idx}`)
         .data(proj.monthlySeries)
         .enter()
-        .append('circle')
-        .attr('cx', (_, mIdx) => x(months[mIdx]))
-        .attr('cy', (val) => y(val))
-        .attr('r', isSelected ? 3.5 : 2)
-        .attr('fill', color)
-        .attr('fill-opacity', isSelected ? 1 : 0.6);
+        .append("circle")
+        .attr("cx", (_, mIdx) => x(months[mIdx]))
+        .attr("cy", (val) => y(val))
+        .attr("r", isSelected ? 3.5 : 2)
+        .attr("fill", color)
+        .attr("fill-opacity", isSelected ? 1 : 0.6);
     });
   }, [chartWidth, projections, activeBranch.id]);
 
   const updateActiveBranch = (patch: Partial<ScenarioBranch>) => {
-    setBranches((prev) =>
-      prev.map((b) => (b.id === activeBranch.id ? { ...b, ...patch } : b))
-    );
+    setBranches((prev) => prev.map((b) => (b.id === activeBranch.id ? { ...b, ...patch } : b)));
   };
 
   const handleCreateBranch = () => {
@@ -339,13 +313,13 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
     };
     setBranches((prev) => [...prev, created]);
     setActiveBranchId(created.id);
-    setNewBranchName('');
+    setNewBranchName("");
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'What-If Cost Simulator',
-      action: 'Created FinOps Scenario Branch',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "What-If Cost Simulator",
+      action: "Created FinOps Scenario Branch",
       resource: label,
       details: `Cloned pricing model (${PRICING_MODEL_META[created.pricingModel].label}) at ${created.reservedCommitSharePct}% commit coverage.`,
     });
@@ -363,7 +337,7 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
   };
 
   const handleDeleteBranch = (id: string) => {
-    if (branches.length <= 1 || id === 'branch-baseline') return;
+    if (branches.length <= 1 || id === "branch-baseline") return;
     const remaining = branches.filter((b) => b.id !== id);
     setBranches(remaining);
     if (activeBranchId === id) {
@@ -374,9 +348,7 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
   return (
     <section
       className={
-        embedded
-          ? 'rounded-lg border border-slate-200 bg-white p-5 space-y-5'
-          : 'space-y-6'
+        embedded ? "rounded-lg border border-slate-200 bg-white p-5 space-y-5" : "space-y-6"
       }
     >
       {/* Header */}
@@ -388,8 +360,8 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
           <h2
             className={
               embedded
-                ? 'mt-0.5 text-lg font-semibold text-slate-900'
-                : 'mt-1 text-2xl font-semibold tracking-tight text-slate-900'
+                ? "mt-0.5 text-lg font-semibold text-slate-900"
+                : "mt-1 text-2xl font-semibold tracking-tight text-slate-900"
             }
           >
             What-If Cost Simulator &amp; Scenario Branches
@@ -434,13 +406,13 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
               onClick={() => setActiveBranchId(proj.branch.id)}
               className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isSelected
-                  ? 'border-teal-700 bg-teal-50/70 text-teal-950'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? "border-teal-700 bg-teal-50/70 text-teal-950"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <GitBranch className="h-3.5 w-3.5 text-teal-700" />
               <span>
-                {idx === 0 ? 'main' : `branch-${idx}`} / {proj.branch.name}
+                {idx === 0 ? "main" : `branch-${idx}`} / {proj.branch.name}
               </span>
               <span className="font-mono text-slate-500 tabular-nums">
                 ({formatCurrency(proj.annualProjectedUsd)}/yr)
@@ -456,14 +428,12 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
         <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                {activeBranch.name}
-              </h3>
+              <h3 className="text-sm font-semibold text-slate-900">{activeBranch.name}</h3>
               <p className="text-xs text-slate-500">
                 {PRICING_MODEL_META[activeBranch.pricingModel].commitmentNote}
               </p>
             </div>
-            {activeBranch.id !== 'branch-baseline' && (
+            {activeBranch.id !== "branch-baseline" && (
               <button
                 type="button"
                 onClick={() => handleDeleteBranch(activeBranch.id)}
@@ -481,43 +451,41 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
               Pricing &amp; Commitment Model
             </label>
             <div className="grid grid-cols-1 gap-2">
-              {(Object.keys(PRICING_MODEL_META) as PricingTierModel[]).map(
-                (modelKey) => {
-                  const meta = PRICING_MODEL_META[modelKey];
-                  const selected = activeBranch.pricingModel === modelKey;
-                  return (
-                    <button
-                      key={modelKey}
-                      type="button"
-                      onClick={() =>
-                        updateActiveBranch({
-                          pricingModel: modelKey,
-                          reservedCommitSharePct:
-                            modelKey === 'on_demand'
-                              ? 0
-                              : Math.max(70, activeBranch.reservedCommitSharePct),
-                        })
-                      }
-                      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
-                        selected
-                          ? 'border-slate-900 bg-slate-900 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              {(Object.keys(PRICING_MODEL_META) as PricingTierModel[]).map((modelKey) => {
+                const meta = PRICING_MODEL_META[modelKey];
+                const selected = activeBranch.pricingModel === modelKey;
+                return (
+                  <button
+                    key={modelKey}
+                    type="button"
+                    onClick={() =>
+                      updateActiveBranch({
+                        pricingModel: modelKey,
+                        reservedCommitSharePct:
+                          modelKey === "on_demand"
+                            ? 0
+                            : Math.max(70, activeBranch.reservedCommitSharePct),
+                      })
+                    }
+                    className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+                      selected
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span className="font-medium">{meta.label}</span>
+                    <span
+                      className={`font-mono tabular-nums ${
+                        selected ? "text-teal-300" : "text-teal-700"
                       }`}
                     >
-                      <span className="font-medium">{meta.label}</span>
-                      <span
-                        className={`font-mono tabular-nums ${
-                          selected ? 'text-teal-300' : 'text-teal-700'
-                        }`}
-                      >
-                        {meta.discountPct > 0
-                          ? `-${Math.round(meta.discountPct * 100)}% rate`
-                          : 'List rate'}
-                      </span>
-                    </button>
-                  );
-                }
-              )}
+                      {meta.discountPct > 0
+                        ? `-${Math.round(meta.discountPct * 100)}% rate`
+                        : "List rate"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -525,15 +493,12 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <div className="flex justify-between text-xs">
-                <label
-                  htmlFor="commit-share-slider"
-                  className="font-medium text-slate-700"
-                >
+                <label htmlFor="commit-share-slider" className="font-medium text-slate-700">
                   Committed Coverage
                 </label>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                  {activeBranch.pricingModel === 'on_demand'
-                    ? '0%'
+                  {activeBranch.pricingModel === "on_demand"
+                    ? "0%"
                     : `${activeBranch.reservedCommitSharePct}%`}
                 </span>
               </div>
@@ -543,9 +508,9 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
                 min={0}
                 max={100}
                 step={5}
-                disabled={activeBranch.pricingModel === 'on_demand'}
+                disabled={activeBranch.pricingModel === "on_demand"}
                 value={
-                  activeBranch.pricingModel === 'on_demand'
+                  activeBranch.pricingModel === "on_demand"
                     ? 0
                     : activeBranch.reservedCommitSharePct
                 }
@@ -560,10 +525,7 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
 
             <div>
               <div className="flex justify-between text-xs">
-                <label
-                  htmlFor="growth-rate-slider"
-                  className="font-medium text-slate-700"
-                >
+                <label htmlFor="growth-rate-slider" className="font-medium text-slate-700">
                   MoM Token Growth
                 </label>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
@@ -595,20 +557,20 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
             <div className="grid grid-cols-2 gap-2 text-xs">
               {[
                 {
-                  key: 'forceSmartRouting' as const,
-                  label: '100% Smart Router',
+                  key: "forceSmartRouting" as const,
+                  label: "100% Smart Router",
                 },
                 {
-                  key: 'forceSemanticCache' as const,
-                  label: 'Global Semantic Cache',
+                  key: "forceSemanticCache" as const,
+                  label: "Global Semantic Cache",
                 },
                 {
-                  key: 'forcePrefixCache' as const,
-                  label: 'System Prefix Caching',
+                  key: "forcePrefixCache" as const,
+                  label: "System Prefix Caching",
                 },
                 {
-                  key: 'batchOffloadEligible' as const,
-                  label: 'Async Batch Offload',
+                  key: "batchOffloadEligible" as const,
+                  label: "Async Batch Offload",
                 },
               ].map((item) => {
                 const enabled = activeBranch[item.key];
@@ -616,18 +578,16 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
                   <button
                     key={item.key}
                     type="button"
-                    onClick={() =>
-                      updateActiveBranch({ [item.key]: !enabled })
-                    }
+                    onClick={() => updateActiveBranch({ [item.key]: !enabled })}
                     className={`flex items-center justify-between rounded-md border px-2.5 py-2 font-medium transition-colors ${
                       enabled
-                        ? 'border-teal-700 bg-teal-50 text-teal-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? "border-teal-700 bg-teal-50 text-teal-900"
+                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     <span className="truncate">{item.label}</span>
                     <span className="font-mono text-[11px] tabular-nums">
-                      {enabled ? 'ON' : 'OFF'}
+                      {enabled ? "ON" : "OFF"}
                     </span>
                   </button>
                 );
@@ -652,14 +612,12 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">
-                Annual Delta vs. Current Ledger
-              </p>
+              <p className="text-xs text-slate-500">Annual Delta vs. Current Ledger</p>
               <p
                 className={`mt-1 inline-flex items-center gap-1 font-mono text-xl font-semibold tabular-nums ${
                   activeProjection.annualSavingsVsCurrentUsd >= 0
-                    ? 'text-teal-700'
-                    : 'text-amber-700'
+                    ? "text-teal-700"
+                    : "text-amber-700"
                 }`}
               >
                 {activeProjection.annualSavingsVsCurrentUsd > 0 && (
@@ -677,9 +635,7 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
               <h3 className="text-sm font-semibold text-slate-900">
                 12-Month Cumulative Trajectory by Scenario Branch (D3)
               </h3>
-              <span className="text-xs text-slate-500">
-                Highlighted curve = selected branch
-              </span>
+              <span className="text-xs text-slate-500">Highlighted curve = selected branch</span>
             </div>
             <div ref={chartWrapperRef} className="mt-3 w-full">
               <svg
@@ -703,12 +659,8 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
               <th className="px-4 py-2.5 text-right font-medium">Commit %</th>
               <th className="px-4 py-2.5 text-right font-medium">MoM Growth</th>
               <th className="px-4 py-2.5 text-right font-medium">Month 1</th>
-              <th className="px-4 py-2.5 text-right font-medium">
-                12-Mo Annualized
-              </th>
-              <th className="px-5 py-2.5 text-right font-medium">
-                Net Annual Impact
-              </th>
+              <th className="px-4 py-2.5 text-right font-medium">12-Mo Annualized</th>
+              <th className="px-5 py-2.5 text-right font-medium">Net Annual Impact</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -719,18 +671,16 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
                   key={proj.branch.id}
                   onClick={() => setActiveBranchId(proj.branch.id)}
                   className={`cursor-pointer transition-colors ${
-                    isSelected ? 'bg-teal-50/50' : 'hover:bg-slate-50'
+                    isSelected ? "bg-teal-50/50" : "hover:bg-slate-50"
                   }`}
                 >
-                  <td className="px-5 py-3 font-semibold text-slate-900">
-                    {proj.branch.name}
-                  </td>
+                  <td className="px-5 py-3 font-semibold text-slate-900">{proj.branch.name}</td>
                   <td className="px-4 py-3 text-slate-600">
                     {PRICING_MODEL_META[proj.branch.pricingModel].label}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-slate-700 tabular-nums">
-                    {proj.branch.pricingModel === 'on_demand'
-                      ? '0%'
+                    {proj.branch.pricingModel === "on_demand"
+                      ? "0%"
                       : `${proj.branch.reservedCommitSharePct}%`}
                   </td>
                   <td className="px-4 py-3 text-right font-mono text-slate-700 tabular-nums">
@@ -745,17 +695,17 @@ export const WhatIfCostSimulator: React.FC<WhatIfCostSimulatorProps> = ({
                   <td
                     className={`px-5 py-3 text-right font-mono font-semibold tabular-nums ${
                       proj.annualSavingsVsCurrentUsd > 0
-                        ? 'text-teal-700'
+                        ? "text-teal-700"
                         : proj.annualSavingsVsCurrentUsd < 0
-                        ? 'text-amber-700'
-                        : 'text-slate-500'
+                          ? "text-amber-700"
+                          : "text-slate-500"
                     }`}
                   >
                     {proj.annualSavingsVsCurrentUsd > 0
                       ? `-${formatCurrency(proj.annualSavingsVsCurrentUsd)}`
                       : proj.annualSavingsVsCurrentUsd < 0
-                      ? `+${formatCurrency(Math.abs(proj.annualSavingsVsCurrentUsd))}`
-                      : 'Baseline'}
+                        ? `+${formatCurrency(Math.abs(proj.annualSavingsVsCurrentUsd))}`
+                        : "Baseline"}
                   </td>
                 </tr>
               );

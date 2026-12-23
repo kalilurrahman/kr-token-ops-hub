@@ -5,6 +5,7 @@ Eight of the eleven busiest sites send about eight words of HTML before JavaScri
 ## Target
 
 For each listed route, `curl -s <url>` returns:
+
 - a unique `<title>` and `<meta name="description">`
 - `og:title`, `og:description`, `og:image` and a canonical link
 - the page's main heading and body text in the HTML

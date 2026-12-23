@@ -1,19 +1,20 @@
 # Structured Output & JSON Mode: Cost, Quality, Failure Modes (2026)
 
-*Structured output is now table-stakes. It is also a subtle cost multiplier that most teams do not measure.*
+_Structured output is now table-stakes. It is also a subtle cost multiplier that most teams do not measure._
 
 ## The three approaches
 
-| Approach | Provider support | Cost impact | Reliability |
-|---|---|---|---|
-| **Free-form + parse** | All | Baseline | 85–95% (fragile) |
-| **JSON mode** | OpenAI, Groq, Together | +0–5% output tokens | 98–99% (valid JSON, schema not guaranteed) |
-| **Structured outputs (JSON Schema)** | OpenAI, Anthropic tool-use, Gemini | +5–15% output tokens | 100% schema-conformant |
-| **Grammar-constrained** (outlines, xgrammar) | Self-hosted only | +0–3% | 100% |
+| Approach                                     | Provider support                   | Cost impact          | Reliability                                |
+| -------------------------------------------- | ---------------------------------- | -------------------- | ------------------------------------------ |
+| **Free-form + parse**                        | All                                | Baseline             | 85–95% (fragile)                           |
+| **JSON mode**                                | OpenAI, Groq, Together             | +0–5% output tokens  | 98–99% (valid JSON, schema not guaranteed) |
+| **Structured outputs (JSON Schema)**         | OpenAI, Anthropic tool-use, Gemini | +5–15% output tokens | 100% schema-conformant                     |
+| **Grammar-constrained** (outlines, xgrammar) | Self-hosted only                   | +0–3%                | 100%                                       |
 
-## Why constrained output can *increase* cost
+## Why constrained output can _increase_ cost
 
 Provider-managed structured outputs prepend schema compilation. For high-QPS workloads:
+
 - First call with a new schema: 200–500ms compilation.
 - Steady-state: ~5% latency overhead, ~5–15% output token overhead.
 - Cache eviction (schemas unused for ~1hr): re-compilation on next call.
@@ -22,13 +23,14 @@ Provider-managed structured outputs prepend schema compilation. For high-QPS wor
 
 ## The retry-loop trap
 
-Free-form output + parse + retry-on-failure is the *most expensive* pattern. Real-world overhead is 1.5–3× at 25% failure rate because retries typically include the failed response as context. Switching to strict structured output pays back within days on any workload with >5% parse failure.
+Free-form output + parse + retry-on-failure is the _most expensive_ pattern. Real-world overhead is 1.5–3× at 25% failure rate because retries typically include the failed response as context. Switching to strict structured output pays back within days on any workload with >5% parse failure.
 
 ## The schema-size trap
 
 A JSON Schema with 50 fields and descriptions adds ~2000 input tokens per call. At 1M calls/month × $2.50/M input, that is **$5,000/month in schema tokens** — for a schema that could have been compressed to 20 fields.
 
 **Rules:**
+
 - Field names: short but readable.
 - Descriptions: only where genuinely needed.
 - Enums: use them instead of freeform + validation.

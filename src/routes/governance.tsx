@@ -21,6 +21,7 @@ import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
 import { PrCostDiffPanel } from "@/components/governance/PrCostDiffPanel";
+import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
 import {
@@ -225,7 +226,12 @@ function GovernanceHubPage() {
       {activeTab === "pr-gate" && <PrCostDiffPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
-      {activeTab === "qbr" && <ExecutiveQbrDeck />}
+      {activeTab === "qbr" && (
+        <div className="stack">
+          <ExecutiveQbrDeck />
+          <MonthEndClosePackPanel />
+        </div>
+      )}
       {activeTab === "rfq" && <VendorRfqPanel />}
     </section>
   );
@@ -801,6 +807,8 @@ function PromptLinterPanel({ initialPrompt }: { initialPrompt: string | null }) 
 
 function ComplianceMatrixPanel() {
   const [filter, setFilter] = useState<"all" | "zdr" | "thinking" | "cliffs">("all");
+  const [sortKey, setSortKey] = useState<"name" | "zdr" | "cliff">("name");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const filtered = useMemo(() => {
     return modelCatalogue.filter((item) => {
@@ -810,6 +818,61 @@ function ComplianceMatrixPanel() {
       return true;
     });
   }, [filter]);
+
+  const sortedFiltered = useMemo(() => {
+    const list = [...filtered];
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === "name") {
+        cmp = a.name.localeCompare(b.name);
+      } else if (sortKey === "zdr") {
+        cmp = (b.zdrEligible ? 1 : 0) - (a.zdrEligible ? 1 : 0);
+      } else if (sortKey === "cliff") {
+        cmp = (b.longContextThreshold ?? 0) - (a.longContextThreshold ?? 0);
+      }
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return list;
+  }, [filtered, sortKey, sortDir]);
+
+  const toggleSort = (key: typeof sortKey) => {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  };
+
+  const exportCsv = () => {
+    const headers = [
+      "Model",
+      "Provider",
+      "ZdrEligible",
+      "ThinkingAlwaysOn",
+      "ContextTokens",
+      "Notes",
+    ];
+    const rows = sortedFiltered.map((item) => [
+      item.name,
+      item.provider,
+      item.zdrEligible ? "Yes" : "No",
+      item.thinkingAlwaysOn ? "Yes" : "No",
+      item.contextTokens,
+      item.notes,
+    ]);
+    const csv = [
+      headers.join(","),
+      ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")),
+    ].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tokenops-compliance-matrix-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="stack">
@@ -831,28 +894,53 @@ function ComplianceMatrixPanel() {
             </button>
           ))}
         </div>
-        <Link
-          to="/models"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-money-text"
-        >
-          <Scale size={14} aria-hidden="true" />
-          Full model comparison matrix
-        </Link>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="secondary-action !py-1.5 !px-3 text-xs"
+          >
+            <Download size={13} aria-hidden="true" />
+            <span>Export Filtered CSV</span>
+          </button>
+          <Link
+            to="/models"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-money-text"
+          >
+            <Scale size={14} aria-hidden="true" />
+            <span>Full model comparison matrix</span>
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[960px] border-collapse text-left text-sm tabular-nums">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
-              <th className="p-4 font-semibold text-foreground">Model</th>
-              <th className="p-4 font-semibold text-foreground">Data Retention / ZDR</th>
+              <th
+                className="cursor-pointer p-4 font-semibold text-foreground hover:text-money-text"
+                onClick={() => toggleSort("name")}
+              >
+                Model {sortKey === "name" ? (sortDir === "asc" ? "↑" : "↓") : ""}
+              </th>
+              <th
+                className="cursor-pointer p-4 font-semibold text-foreground hover:text-money-text"
+                onClick={() => toggleSort("zdr")}
+              >
+                Data Retention / ZDR {sortKey === "zdr" ? (sortDir === "asc" ? "↑" : "↓") : ""}
+              </th>
               <th className="p-4 font-semibold text-foreground">Thinking Billing</th>
-              <th className="p-4 font-semibold text-foreground">Context Cliff</th>
+              <th
+                className="cursor-pointer p-4 font-semibold text-foreground hover:text-money-text"
+                onClick={() => toggleSort("cliff")}
+              >
+                Context Cliff {sortKey === "cliff" ? (sortDir === "asc" ? "↑" : "↓") : ""}
+              </th>
               <th className="p-4 font-semibold text-foreground">Contract &amp; Promo Notes</th>
             </tr>
           </thead>
           <tbody>
-            {filtered.map((item) => (
+            {sortedFiltered.map((item) => (
               <tr key={item.id} className="border-b border-border align-top last:border-b-0">
                 <td className="p-4">
                   <strong className="block text-foreground">{item.name}</strong>

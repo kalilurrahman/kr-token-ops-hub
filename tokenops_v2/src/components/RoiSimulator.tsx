@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   Calculator,
   Check,
@@ -8,16 +8,16 @@ import {
   FileSpreadsheet,
   Send,
   Webhook,
-} from 'lucide-react';
-import { formatCurrency } from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "lucide-react";
+import { formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface RoiSimulatorProps {
   companyName?: string;
   initialMonthlySpend?: number;
 }
 
-type SimulatorTab = 'interactive' | 'api_webhook';
+type SimulatorTab = "interactive" | "api_webhook";
 
 interface UsageLogEntry {
   feature: string;
@@ -58,43 +58,43 @@ interface MonthlyFinanceReport {
   monthlySavingsUsd: number;
   annualSavingsUsd: number;
   roiMultiple: number;
-  status: 'Delivered' | 'Ready to Send';
+  status: "Delivered" | "Ready to Send";
   records: UsageLogEntry[];
 }
 
 const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
-  period: '2026-12',
-  workspace: 'Northstar Desk (Production)',
-  finance_recipients: ['cfo@northstardesk.io', 'fpna-team@northstardesk.io'],
+  period: "2026-12",
+  workspace: "Northstar Desk (Production)",
+  finance_recipients: ["cfo@northstardesk.io", "fpna-team@northstardesk.io"],
   target_savings_pct: 48,
   usage_logs: [
     {
-      feature: 'Inbound Ticket Triage',
-      model: 'gpt-4o',
+      feature: "Inbound Ticket Triage",
+      model: "gpt-4o",
       requests: 420000,
       input_tokens: 609000000,
       output_tokens: 67200000,
       gross_spend_usd: 2194.5,
     },
     {
-      feature: 'Helpdesk Draft Copilot',
-      model: 'claude-3-7-sonnet',
+      feature: "Helpdesk Draft Copilot",
+      model: "claude-3-7-sonnet",
       requests: 185000,
       input_tokens: 666000000,
       output_tokens: 77700000,
       gross_spend_usd: 3163.5,
     },
     {
-      feature: 'Account Health Digest',
-      model: 'gpt-4o',
+      feature: "Account Health Digest",
+      model: "gpt-4o",
       requests: 64000,
       input_tokens: 332800000,
       output_tokens: 34560000,
       gross_spend_usd: 1177.6,
     },
     {
-      feature: 'Billing Dispute Agent',
-      model: 'claude-3-7-sonnet',
+      feature: "Billing Dispute Agent",
+      model: "claude-3-7-sonnet",
       requests: 38000,
       input_tokens: 243200000,
       output_tokens: 37240000,
@@ -104,30 +104,30 @@ const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
 };
 
 const ENTERPRISE_SAMPLE_PAYLOAD: WebhookUsagePayload = {
-  period: '2026-12',
-  workspace: 'Enterprise Agent Fleet (Prod)',
-  finance_recipients: ['vp-finance@company.com', 'controller@company.com'],
+  period: "2026-12",
+  workspace: "Enterprise Agent Fleet (Prod)",
+  finance_recipients: ["vp-finance@company.com", "controller@company.com"],
   target_savings_pct: 54,
   usage_logs: [
     {
-      feature: 'Contract Clause Extraction',
-      model: 'claude-3-7-sonnet',
+      feature: "Contract Clause Extraction",
+      model: "claude-3-7-sonnet",
       requests: 260000,
       input_tokens: 1092000000,
       output_tokens: 98800000,
       gross_spend_usd: 4758.0,
     },
     {
-      feature: 'Autonomous Legal Redline',
-      model: 'gpt-4o',
+      feature: "Autonomous Legal Redline",
+      model: "gpt-4o",
       requests: 112000,
       input_tokens: 940800000,
       output_tokens: 134400000,
       gross_spend_usd: 3696.0,
     },
     {
-      feature: 'Matter Intake Classifier',
-      model: 'gpt-4o',
+      feature: "Matter Intake Classifier",
+      model: "gpt-4o",
       requests: 510000,
       input_tokens: 561000000,
       output_tokens: 45900000,
@@ -137,12 +137,12 @@ const ENTERPRISE_SAMPLE_PAYLOAD: WebhookUsagePayload = {
 };
 
 export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
-  companyName = 'Northstar Desk',
+  companyName = "Northstar Desk",
   initialMonthlySpend = 12000,
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
 
-  const [activeTab, setActiveTab] = useState<SimulatorTab>('interactive');
+  const [activeTab, setActiveTab] = useState<SimulatorTab>("interactive");
   const [monthlySpend, setMonthlySpend] = useState<number>(initialMonthlySpend);
   const [avgCostPer1M, setAvgCostPer1M] = useState<number>(4.2);
   const [savingsPct, setSavingsPct] = useState<number>(45);
@@ -151,19 +151,19 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
 
   // API-First Webhook & Finance Report State
   const [payloadText, setPayloadText] = useState<string>(() =>
-    JSON.stringify(DEFAULT_WEBHOOK_PAYLOAD, null, 2)
+    JSON.stringify(DEFAULT_WEBHOOK_PAYLOAD, null, 2),
   );
   const [payloadError, setPayloadError] = useState<string | null>(null);
   const [financeRecipients, setFinanceRecipients] = useState<string>(
-    'cfo@northstardesk.io, fpna-team@northstardesk.io'
+    "cfo@northstardesk.io, fpna-team@northstardesk.io",
   );
   const [autoMonthlySchedule, setAutoMonthlySchedule] = useState<boolean>(true);
   const [ingestLogs, setIngestLogs] = useState<WebhookIngestLog[]>([
     {
-      id: 'ing-1',
-      timestamp: 'Today 01:45 UTC',
-      httpStatus: '202 Accepted',
-      period: '2026-12',
+      id: "ing-1",
+      timestamp: "Today 01:45 UTC",
+      httpStatus: "202 Accepted",
+      period: "2026-12",
       recordsIngested: 4,
       totalTokensM: 2067.7,
       grossSpendUsd: 7823.8,
@@ -173,30 +173,27 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
 
   const [financeReports, setFinanceReports] = useState<MonthlyFinanceReport[]>([
     {
-      id: 'rep-2026-11',
-      period: '2026-11',
-      title: '2026-11 Automated Cost-Reduction Close',
-      generatedAt: '2026-12-01 08:00 UTC',
-      recipients: ['cfo@northstardesk.io', 'fpna-team@northstardesk.io'],
+      id: "rep-2026-11",
+      period: "2026-11",
+      title: "2026-11 Automated Cost-Reduction Close",
+      generatedAt: "2026-12-01 08:00 UTC",
+      recipients: ["cfo@northstardesk.io", "fpna-team@northstardesk.io"],
       grossSpendUsd: 11420.0,
       optimizedSpendUsd: 5938.4,
       monthlySavingsUsd: 5481.6,
       annualSavingsUsd: 65779.2,
       roiMultiple: 18.3,
-      status: 'Delivered',
+      status: "Delivered",
       records: DEFAULT_WEBHOOK_PAYLOAD.usage_logs,
     },
   ]);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  const webhookUrl =
-    'https://api.tokenops.kalilurrahman.com/v1/webhooks/roi-usage-ingest';
+  const webhookUrl = "https://api.tokenops.kalilurrahman.com/v1/webhooks/roi-usage-ingest";
 
   const monthlySavings = monthlySpend * (savingsPct / 100);
   const annualSavings = monthlySavings * 12;
-  const estimatedTokenVolumeM = (
-    monthlySpend / Math.max(0.1, avgCostPer1M)
-  ).toFixed(1);
+  const estimatedTokenVolumeM = (monthlySpend / Math.max(0.1, avgCostPer1M)).toFixed(1);
 
   const monthlySubscription = 299;
   const netAnnualBenefit = annualSavings - monthlySubscription * 12;
@@ -208,16 +205,16 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
   -H "Content-Type: application/json" \\
   -d '${JSON.stringify(
     {
-      period: '2026-12',
+      period: "2026-12",
       workspace: companyName,
       finance_recipients: financeRecipients
-        .split(',')
+        .split(",")
         .map((s) => s.trim())
         .filter(Boolean),
       usage_logs: [
         {
-          feature: 'Inbound Ticket Triage',
-          model: 'gpt-4o',
+          feature: "Inbound Ticket Triage",
+          model: "gpt-4o",
           requests: 420000,
           input_tokens: 609000000,
           output_tokens: 67200000,
@@ -226,9 +223,9 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
       ],
     },
     null,
-    2
+    2,
   )}'`,
-    [companyName, financeRecipients]
+    [companyName, financeRecipients],
   );
 
   const notify = (msg: string) => {
@@ -261,24 +258,24 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
       const parsed = JSON.parse(payloadText) as Partial<WebhookUsagePayload>;
       if (!Array.isArray(parsed.usage_logs) || parsed.usage_logs.length === 0) {
         setPayloadError(
-          'Payload must include a non-empty "usage_logs" array of production feature usage objects.'
+          'Payload must include a non-empty "usage_logs" array of production feature usage objects.',
         );
         return;
       }
 
       const validLogs: UsageLogEntry[] = parsed.usage_logs.map((entry, idx) => {
         if (
-          typeof entry.gross_spend_usd !== 'number' ||
-          typeof entry.input_tokens !== 'number' ||
-          typeof entry.output_tokens !== 'number'
+          typeof entry.gross_spend_usd !== "number" ||
+          typeof entry.input_tokens !== "number" ||
+          typeof entry.output_tokens !== "number"
         ) {
           throw new Error(
-            `usage_logs[${idx}] requires numeric gross_spend_usd, input_tokens, and output_tokens.`
+            `usage_logs[${idx}] requires numeric gross_spend_usd, input_tokens, and output_tokens.`,
           );
         }
         return {
           feature: String(entry.feature || `Feature ${idx + 1}`),
-          model: String(entry.model || 'gpt-4o'),
+          model: String(entry.model || "gpt-4o"),
           requests: Number(entry.requests || 0),
           input_tokens: entry.input_tokens,
           output_tokens: entry.output_tokens,
@@ -289,24 +286,18 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
       setPayloadError(null);
 
       const grossSpend = validLogs.reduce((s, r) => s + r.gross_spend_usd, 0);
-      const totalTokens = validLogs.reduce(
-        (s, r) => s + r.input_tokens + r.output_tokens,
-        0
-      );
+      const totalTokens = validLogs.reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
       const totalTokensM = totalTokens / 1_000_000;
-      const computedCostPer1M =
-        totalTokensM > 0 ? grossSpend / totalTokensM : 4.2;
+      const computedCostPer1M = totalTokensM > 0 ? grossSpend / totalTokensM : 4.2;
       const targetSavingsPct = Math.min(
         70,
-        Math.max(20, Number(parsed.target_savings_pct || savingsPct))
+        Math.max(20, Number(parsed.target_savings_pct || savingsPct)),
       );
 
       const monthlySav = grossSpend * (targetSavingsPct / 100);
       const optimizedSpend = grossSpend - monthlySav;
       const annualSav = monthlySav * 12;
-      const computedRoi = Number(
-        (annualSav / (monthlySubscription * 12)).toFixed(1)
-      );
+      const computedRoi = Number((annualSav / (monthlySubscription * 12)).toFixed(1));
 
       // Sync simulator model state from ingested production logs
       setMonthlySpend(Math.round(grossSpend));
@@ -314,23 +305,22 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
       setSavingsPct(targetSavingsPct);
 
       const now = new Date();
-      const hh = String(now.getUTCHours()).padStart(2, '0');
-      const mm = String(now.getUTCMinutes()).padStart(2, '0');
+      const hh = String(now.getUTCHours()).padStart(2, "0");
+      const mm = String(now.getUTCMinutes()).padStart(2, "0");
       const ts = `Today ${hh}:${mm} UTC`;
-      const period = parsed.period || '2026-12';
-      const recipients = (
+      const period = parsed.period || "2026-12";
+      const recipients =
         parsed.finance_recipients ??
         financeRecipients
-          .split(',')
+          .split(",")
           .map((s) => s.trim())
-          .filter(Boolean)
-      );
+          .filter(Boolean);
 
       setIngestLogs((prev) => [
         {
           id: `ing-${Date.now()}`,
           timestamp: ts,
-          httpStatus: '202 Accepted',
+          httpStatus: "202 Accepted",
           period,
           recordsIngested: validLogs.length,
           totalTokensM: Number(totalTokensM.toFixed(1)),
@@ -351,52 +341,45 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
         monthlySavingsUsd: Number(monthlySav.toFixed(2)),
         annualSavingsUsd: Number(annualSav.toFixed(2)),
         roiMultiple: computedRoi,
-        status: autoMonthlySchedule ? 'Delivered' : 'Ready to Send',
+        status: autoMonthlySchedule ? "Delivered" : "Ready to Send",
         records: validLogs,
       };
 
       setFinanceReports((prev) => [newReport, ...prev]);
 
       recordAuditEvent({
-        category: 'API Key Usage',
-        severity: 'Info',
-        sourceModule: 'ROI Simulator API',
-        action: 'Ingested Production Usage Webhook & Generated Finance Report',
-        resource: `${period} (${validLogs.length} features · ${formatCurrency(
-          grossSpend
-        )})`,
+        category: "API Key Usage",
+        severity: "Info",
+        sourceModule: "ROI Simulator API",
+        action: "Ingested Production Usage Webhook & Generated Finance Report",
+        resource: `${period} (${validLogs.length} features · ${formatCurrency(grossSpend)})`,
         details: `Automated monthly cost-reduction report generated for ${recipients.join(
-          ', '
+          ", ",
         )} (${computedRoi}x ROI).`,
       });
 
       notify(
-        `202 Accepted: Ingested ${validLogs.length} production usage logs and generated ${period} finance report.`
+        `202 Accepted: Ingested ${validLogs.length} production usage logs and generated ${period} finance report.`,
       );
     } catch (err) {
-      setPayloadError(
-        err instanceof Error ? err.message : 'Invalid JSON webhook payload.'
-      );
+      setPayloadError(err instanceof Error ? err.message : "Invalid JSON webhook payload.");
     }
   };
 
   const handleDownloadReportCsv = (report: MonthlyFinanceReport) => {
     const headers = [
-      'ReportPeriod',
-      'Workspace',
-      'Feature',
-      'BaselineModel',
-      'Requests',
-      'InputTokens',
-      'OutputTokens',
-      'GrossSpendUsd',
-      'EstimatedSavingsUsd',
-      'OptimizedSpendUsd',
+      "ReportPeriod",
+      "Workspace",
+      "Feature",
+      "BaselineModel",
+      "Requests",
+      "InputTokens",
+      "OutputTokens",
+      "GrossSpendUsd",
+      "EstimatedSavingsUsd",
+      "OptimizedSpendUsd",
     ];
-    const ratio =
-      report.grossSpendUsd > 0
-        ? report.monthlySavingsUsd / report.grossSpendUsd
-        : 0.45;
+    const ratio = report.grossSpendUsd > 0 ? report.monthlySavingsUsd / report.grossSpendUsd : 0.45;
     const rows = report.records.map((r) => {
       const saved = r.gross_spend_usd * ratio;
       const net = r.gross_spend_usd - saved;
@@ -413,10 +396,10 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
         net.toFixed(2),
       ];
     });
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = `tokenops_finance_cost_reduction_${report.period}.csv`;
     document.body.appendChild(link);
@@ -428,24 +411,20 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
   const handleDispatchReport = (reportId: string) => {
     const target = financeReports.find((r) => r.id === reportId);
     setFinanceReports((prev) =>
-      prev.map((r) => (r.id === reportId ? { ...r, status: 'Delivered' } : r))
+      prev.map((r) => (r.id === reportId ? { ...r, status: "Delivered" } : r)),
     );
     if (target) {
       recordAuditEvent({
-        category: 'Configuration Change',
-        severity: 'Info',
-        sourceModule: 'ROI Simulator API',
-        action: 'Dispatched Monthly Finance Report',
-        resource: `${target.title} → ${target.recipients.join(', ')}`,
+        category: "Configuration Change",
+        severity: "Info",
+        sourceModule: "ROI Simulator API",
+        action: "Dispatched Monthly Finance Report",
+        resource: `${target.title} → ${target.recipients.join(", ")}`,
         details: `Sent automated cost-reduction summary (${formatCurrency(
-          target.monthlySavingsUsd
+          target.monthlySavingsUsd,
         )}/mo saved) to external finance stakeholders.`,
       });
-      notify(
-        `Dispatched ${target.period} finance report to ${target.recipients.join(
-          ', '
-        )}.`
-      );
+      notify(`Dispatched ${target.period} finance report to ${target.recipients.join(", ")}.`);
     }
   };
 
@@ -460,7 +439,8 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
               Interactive ROI Simulator &amp; API-First Finance Reporting
             </h2>
             <p className="text-xs text-slate-500">
-              Model unit-economic payback interactively or ingest production logs via public webhook for automated finance reports
+              Model unit-economic payback interactively or ingest production logs via public webhook
+              for automated finance reports
             </p>
           </div>
         </div>
@@ -473,22 +453,22 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
           >
             <button
               type="button"
-              onClick={() => setActiveTab('interactive')}
+              onClick={() => setActiveTab("interactive")}
               className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                activeTab === 'interactive'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                activeTab === "interactive"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Interactive Sliders
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('api_webhook')}
+              onClick={() => setActiveTab("api_webhook")}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                activeTab === 'api_webhook'
-                  ? 'bg-teal-700 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                activeTab === "api_webhook"
+                  ? "bg-teal-700 text-white"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <Webhook className="h-3.5 w-3.5" />
@@ -506,7 +486,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copied ? 'Copied ROI Summary' : 'Copy ROI Summary'}
+            {copied ? "Copied ROI Summary" : "Copy ROI Summary"}
           </button>
         </div>
       </div>
@@ -517,16 +497,13 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
         </div>
       )}
 
-      {activeTab === 'interactive' ? (
+      {activeTab === "interactive" ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Sliders Input Column */}
           <div className="space-y-5 lg:col-span-6">
             <div>
               <div className="flex justify-between text-xs">
-                <label
-                  htmlFor="sim-spend"
-                  className="font-medium text-slate-700"
-                >
+                <label htmlFor="sim-spend" className="font-medium text-slate-700">
                   Current Monthly AI Spend
                 </label>
                 <span className="font-mono font-semibold text-slate-900 tabular-nums">
@@ -578,10 +555,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
 
             <div>
               <div className="flex justify-between text-xs">
-                <label
-                  htmlFor="sim-savings"
-                  className="font-medium text-slate-700"
-                >
+                <label htmlFor="sim-savings" className="font-medium text-slate-700">
                   Estimated TokenOps Savings Rate (Router + Cache + Batch)
                 </label>
                 <span className="font-mono font-semibold text-teal-700 tabular-nums">
@@ -628,9 +602,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
               </div>
 
               <div className="mt-4 border-t border-teal-200/60 pt-4">
-                <p className="text-xs text-slate-500">
-                  Annualized Cost Reduction
-                </p>
+                <p className="text-xs text-slate-500">Annualized Cost Reduction</p>
                 <p className="mt-1 font-mono text-3xl font-bold text-slate-900 tabular-nums">
                   {formatCurrency(annualSavings, 0)} / yr
                 </p>
@@ -638,12 +610,9 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
             </div>
 
             <div className="mt-5 flex items-center justify-between border-t border-teal-200/60 pt-4 text-xs">
-              <span className="font-medium text-slate-700">
-                Growth Plan ($299/mo) Payback:
-              </span>
+              <span className="font-medium text-slate-700">Growth Plan ($299/mo) Payback:</span>
               <span className="font-mono font-bold text-emerald-700 tabular-nums">
-                {roiMultiple}x ROI ({formatCurrency(netAnnualBenefit, 0)}{' '}
-                net/yr)
+                {roiMultiple}x ROI ({formatCurrency(netAnnualBenefit, 0)} net/yr)
               </span>
             </div>
           </div>
@@ -669,7 +638,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                     ) : (
                       <Copy className="h-3 w-3" />
                     )}
-                    {copiedEndpoint ? 'Copied cURL' : 'Copy cURL'}
+                    {copiedEndpoint ? "Copied cURL" : "Copy cURL"}
                   </button>
                 </div>
 
@@ -679,10 +648,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
                   <div>
-                    <label
-                      htmlFor="fin-recipients"
-                      className="block font-medium text-slate-600"
-                    >
+                    <label htmlFor="fin-recipients" className="block font-medium text-slate-600">
                       External Finance Recipients
                     </label>
                     <input
@@ -698,9 +664,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                       <input
                         type="checkbox"
                         checked={autoMonthlySchedule}
-                        onChange={(e) =>
-                          setAutoMonthlySchedule(e.target.checked)
-                        }
+                        onChange={(e) => setAutoMonthlySchedule(e.target.checked)}
                         className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                       />
                       <span>Auto-deliver on 1st of month (08:00 UTC)</span>
@@ -723,13 +687,13 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                       <div>
                         <span className="font-mono font-semibold text-emerald-700">
                           {log.httpStatus}
-                        </span>{' '}
+                        </span>{" "}
                         <span className="text-slate-700">
                           · {log.recordsIngested} logs ({log.totalTokensM}M tok)
                         </span>
                       </div>
                       <div className="font-mono text-slate-600 tabular-nums">
-                        Gross {formatCurrency(log.grossSpendUsd)} → Save{' '}
+                        Gross {formatCurrency(log.grossSpendUsd)} → Save{" "}
                         <strong className="text-teal-700">
                           {formatCurrency(log.projectedSavingsUsd)}
                         </strong>
@@ -743,19 +707,14 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
             {/* Programmatic JSON Log Payload Runner */}
             <div className="rounded-md border border-slate-200 bg-slate-50 p-4 space-y-3 lg:col-span-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label
-                  htmlFor="webhook-payload"
-                  className="text-xs font-semibold text-slate-900"
-                >
+                <label htmlFor="webhook-payload" className="text-xs font-semibold text-slate-900">
                   Programmatic Production Usage Payload (JSON)
                 </label>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
-                      setPayloadText(
-                        JSON.stringify(DEFAULT_WEBHOOK_PAYLOAD, null, 2)
-                      );
+                      setPayloadText(JSON.stringify(DEFAULT_WEBHOOK_PAYLOAD, null, 2));
                       setPayloadError(null);
                     }}
                     className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
@@ -765,9 +724,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setPayloadText(
-                        JSON.stringify(ENTERPRISE_SAMPLE_PAYLOAD, null, 2)
-                      );
+                      setPayloadText(JSON.stringify(ENTERPRISE_SAMPLE_PAYLOAD, null, 2));
                       setPayloadError(null);
                     }}
                     className="rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
@@ -786,15 +743,12 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                 className="w-full rounded-md border border-slate-200 bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-slate-100 focus:border-teal-600 focus:outline-none"
               />
 
-              {payloadError && (
-                <p className="text-xs font-medium text-red-700">
-                  {payloadError}
-                </p>
-              )}
+              {payloadError && <p className="text-xs font-medium text-red-700">{payloadError}</p>}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[11px] text-slate-500">
-                  Parses usage logs, updates ROI projections, and builds an exportable finance close report.
+                  Parses usage logs, updates ROI projections, and builds an exportable finance close
+                  report.
                 </span>
                 <button
                   type="button"
@@ -839,16 +793,14 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                   {financeReports.map((rep) => (
                     <tr key={rep.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900">
-                          {rep.title}
-                        </div>
+                        <div className="font-medium text-slate-900">{rep.title}</div>
                         <div className="text-[11px] text-slate-500">
-                          {rep.generatedAt} ·{' '}
+                          {rep.generatedAt} ·{" "}
                           <span
                             className={
-                              rep.status === 'Delivered'
-                                ? 'text-emerald-700 font-medium'
-                                : 'text-amber-700 font-medium'
+                              rep.status === "Delivered"
+                                ? "text-emerald-700 font-medium"
+                                : "text-amber-700 font-medium"
                             }
                           >
                             {rep.status}
@@ -856,7 +808,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
                         </div>
                       </td>
                       <td className="px-3 py-3 font-mono text-[11px] text-slate-600">
-                        {rep.recipients.join(', ')}
+                        {rep.recipients.join(", ")}
                       </td>
                       <td className="px-3 py-3 text-right font-mono text-slate-700 tabular-nums">
                         {formatCurrency(rep.grossSpendUsd)}

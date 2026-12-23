@@ -1,15 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  Copy,
-  Download,
-  Play,
-  RotateCcw,
-} from 'lucide-react';
-import { MODEL_CATALOG } from '../data/mockData';
-import { ModelSpec, NavSection } from '../types/tokenops';
-import { formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { ArrowUpRight, Check, Copy, Download, Play, RotateCcw } from "lucide-react";
+import { MODEL_CATALOG } from "../data/mockData";
+import { ModelSpec, NavSection } from "../types/tokenops";
+import { formatCurrency } from "../utils/costCalculator";
 
 interface ModelBenchmarkStudioProps {
   companyName: string;
@@ -22,7 +15,7 @@ interface PromptPreset {
   workflowTag: string;
   rubricFocus: string;
   promptText: string;
-  outputsByTier: Record<ModelSpec['tier'], string>;
+  outputsByTier: Record<ModelSpec["tier"], string>;
 }
 
 interface BenchmarkResultRow {
@@ -38,15 +31,15 @@ interface BenchmarkResultRow {
   qualityScore: number;
   valueIndex: number;
   outputText: string;
-  status: 'completed' | 'running';
+  status: "completed" | "running";
 }
 
 const PROMPT_PRESETS: PromptPreset[] = [
   {
-    id: 'json-invoice',
-    title: 'Strict JSON Invoice Extraction',
-    workflowTag: 'Structured Extraction',
-    rubricFocus: 'JSON Schema Adherence · Zero Hallucinated Fields',
+    id: "json-invoice",
+    title: "Strict JSON Invoice Extraction",
+    workflowTag: "Structured Extraction",
+    rubricFocus: "JSON Schema Adherence · Zero Hallucinated Fields",
     promptText: `Extract invoice fields into strict JSON matching {"vendor": string, "invoice_id": string, "subtotal_usd": number, "tax_usd": number, "total_usd": number, "due_date": "YYYY-MM-DD", "line_items": [{"sku": string, "qty": number, "unit_price": number}]}. Return JSON only without markdown fences.
 
 Invoice text:
@@ -94,10 +87,10 @@ Subtotal: $3,080.00 | VAT (0% Reverse Charge): $0.00 | Total Due: $3,080.00"`,
     },
   },
   {
-    id: 'legal-risk',
-    title: 'MSA Clause Risk & Redline Audit',
-    workflowTag: 'Legal Reasoning',
-    rubricFocus: 'Nuanced Indemnification Analysis · Actionable Redline',
+    id: "legal-risk",
+    title: "MSA Clause Risk & Redline Audit",
+    workflowTag: "Legal Reasoning",
+    rubricFocus: "Nuanced Indemnification Analysis · Actionable Redline",
     promptText: `Review the following SaaS MSA liability clause against enterprise standard (12-month fee cap + super-cap 2x for IP/confidentiality breaches). Identify material risks and provide a concise redline:
 
 "Vendor's aggregate liability arising out of this Agreement shall not exceed the fees paid by Customer in the three (3) months preceding the claim, including for gross negligence, data breaches, or third-party IP infringement."`,
@@ -123,10 +116,10 @@ Redline: Increase cap to 12 months of fees and add a 2x super-cap for IP and sec
     },
   },
   {
-    id: 'support-triage',
-    title: 'Executive Support Escalation Triage',
-    workflowTag: 'Classification & Routing',
-    rubricFocus: 'Priority Accuracy · SLA Routing · Concise Action',
+    id: "support-triage",
+    title: "Executive Support Escalation Triage",
+    workflowTag: "Classification & Routing",
+    rubricFocus: "Priority Accuracy · SLA Routing · Concise Action",
     promptText: `Classify this inbound B2B enterprise support ticket into {category, priority, sla_minutes, escalate_to_oncall, summary}:
 "Our Okta SAML SSO login is throwing 403 Invalid Assertion across all 180 seats in EU-West since 09:05 UTC. We have a board demo in 40 minutes — please advise immediately."`,
     outputsByTier: {
@@ -154,10 +147,10 @@ Redline: Increase cap to 12 months of fees and add a 2x super-cap for IP and sec
     },
   },
   {
-    id: 'sql-cohort',
-    title: 'Revenue Cohort SQL Synthesis',
-    workflowTag: 'Code & Analytics',
-    rubricFocus: 'Dialect Accuracy · Safe Partition Filters · Query Efficiency',
+    id: "sql-cohort",
+    title: "Revenue Cohort SQL Synthesis",
+    workflowTag: "Code & Analytics",
+    rubricFocus: "Dialect Accuracy · Safe Partition Filters · Query Efficiency",
     promptText: `Write a Snowflake SQL query calculating monthly Net Revenue Retention (NRR %) by customer segment for the trailing 6 months from fct_mrr_daily(account_id, segment, snapshot_date, mrr_usd). Enforce partition pruning on snapshot_date and avoid full table scans.`,
     outputsByTier: {
       Frontier: `WITH month_ends AS (
@@ -200,13 +193,13 @@ ORDER BY 1 DESC;`,
 ];
 
 const MODEL_QUALITY_BASE: Record<string, number> = {
-  'claude-sonnet': 97.4,
-  'gpt-4o': 96.8,
-  'gemini-pro': 96.2,
-  'claude-haiku': 93.4,
-  'gemini-flash': 92.8,
-  'gpt-4o-mini': 91.9,
-  'llama-70b-groq': 89.6,
+  "claude-sonnet": 97.4,
+  "gpt-4o": 96.8,
+  "gemini-pro": 96.2,
+  "claude-haiku": 93.4,
+  "gemini-flash": 92.8,
+  "gpt-4o-mini": 91.9,
+  "llama-70b-groq": 89.6,
 };
 
 function computeResultForModel(
@@ -215,47 +208,49 @@ function computeResultForModel(
   preset: PromptPreset | null,
   temperature: number,
   maxTokens: number,
-  runSeed: number
+  runSeed: number,
 ): BenchmarkResultRow {
   const inputTokens = Math.max(45, Math.round(promptText.trim().length / 3.7));
-  const tierOutFactor =
-    model.tier === 'Frontier' ? 0.88 : model.tier === 'Balanced' ? 0.72 : 0.6;
+  const tierOutFactor = model.tier === "Frontier" ? 0.88 : model.tier === "Balanced" ? 0.72 : 0.6;
   const outputTokens = Math.min(
     maxTokens,
-    Math.max(70, Math.round(maxTokens * tierOutFactor * (0.9 + ((runSeed + model.id.length) % 5) * 0.04)))
+    Math.max(
+      70,
+      Math.round(maxTokens * tierOutFactor * (0.9 + ((runSeed + model.id.length) % 5) * 0.04)),
+    ),
   );
 
-  const jitter = 1 + ((((runSeed * 7 + model.id.length * 13) % 11) - 5) * 0.018);
+  const jitter = 1 + (((runSeed * 7 + model.id.length * 13) % 11) - 5) * 0.018;
   const totalLatencyMs = Math.round(model.avgLatencyMs * (0.85 + outputTokens / 900) * jitter);
-  const ttftMs = Math.round(totalLatencyMs * (model.provider === 'Groq' ? 0.24 : 0.34));
-  const tokensPerSec = Math.max(18, Math.round((outputTokens / Math.max(100, totalLatencyMs - ttftMs)) * 1000));
+  const ttftMs = Math.round(totalLatencyMs * (model.provider === "Groq" ? 0.24 : 0.34));
+  const tokensPerSec = Math.max(
+    18,
+    Math.round((outputTokens / Math.max(100, totalLatencyMs - ttftMs)) * 1000),
+  );
 
   const costPerCallUsd =
-    (inputTokens / 1_000_000) * model.inputPer1M +
-    (outputTokens / 1_000_000) * model.outputPer1M;
+    (inputTokens / 1_000_000) * model.inputPer1M + (outputTokens / 1_000_000) * model.outputPer1M;
   const projected100kUsd = costPerCallUsd * 100_000;
 
   const baseQ = MODEL_QUALITY_BASE[model.id] ?? 92.0;
   // Slightly penalize high temperature on strict JSON extraction
   const tempPenalty =
-    preset?.id === 'json-invoice' && temperature > 0.3 ? (temperature - 0.2) * 4.5 : 0;
-  const reasoningBonus =
-    preset?.id === 'legal-risk' && model.tier === 'Frontier' ? 1.8 : 0;
+    preset?.id === "json-invoice" && temperature > 0.3 ? (temperature - 0.2) * 4.5 : 0;
+  const reasoningBonus = preset?.id === "legal-risk" && model.tier === "Frontier" ? 1.8 : 0;
   const qualityScore = Number(
     Math.min(
       99.5,
-      Math.max(78, baseQ + reasoningBonus - tempPenalty + (((runSeed + model.avgLatencyMs) % 7) - 3) * 0.2)
-    ).toFixed(1)
+      Math.max(
+        78,
+        baseQ + reasoningBonus - tempPenalty + (((runSeed + model.avgLatencyMs) % 7) - 3) * 0.2,
+      ),
+    ).toFixed(1),
   );
 
   const schemaValid =
-    preset?.id === 'json-invoice'
-      ? !(temperature > 0.5 && model.tier === 'Economy')
-      : true;
+    preset?.id === "json-invoice" ? !(temperature > 0.5 && model.tier === "Economy") : true;
 
-  const valueIndex = Number(
-    (qualityScore / Math.max(0.00008, costPerCallUsd) / 1000).toFixed(1)
-  );
+  const valueIndex = Number((qualityScore / Math.max(0.00008, costPerCallUsd) / 1000).toFixed(1));
 
   const outputText = preset
     ? preset.outputsByTier[model.tier]
@@ -274,7 +269,7 @@ function computeResultForModel(
     qualityScore,
     valueIndex,
     outputText,
-    status: 'completed',
+    status: "completed",
   };
 }
 
@@ -287,10 +282,10 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
   const [temperature, setTemperature] = useState<number>(0.1);
   const [maxOutputTokens, setMaxOutputTokens] = useState<number>(320);
   const [selectedModelIds, setSelectedModelIds] = useState<string[]>([
-    'gpt-4o',
-    'claude-sonnet',
-    'gemini-flash',
-    'llama-70b-groq',
+    "gpt-4o",
+    "claude-sonnet",
+    "gemini-flash",
+    "llama-70b-groq",
   ]);
   const [runSeed, setRunSeed] = useState<number>(1);
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -300,9 +295,9 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
   const activePreset = useMemo(
     () =>
       PROMPT_PRESETS.find(
-        (p) => p.id === selectedPresetId && p.promptText.trim() === promptText.trim()
+        (p) => p.id === selectedPresetId && p.promptText.trim() === promptText.trim(),
       ) ?? null,
-    [selectedPresetId, promptText]
+    [selectedPresetId, promptText],
   );
 
   const selectedModels = useMemo(
@@ -310,7 +305,7 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
       selectedModelIds
         .map((id) => MODEL_CATALOG.find((m) => m.id === id))
         .filter((m): m is ModelSpec => Boolean(m)),
-    [selectedModelIds]
+    [selectedModelIds],
   );
 
   const results = useMemo<BenchmarkResultRow[]>(() => {
@@ -321,11 +316,11 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
         activePreset,
         temperature,
         maxOutputTokens,
-        runSeed
+        runSeed,
       );
       return {
         ...computed,
-        status: runningModelIds[model.id] ? 'running' : 'completed',
+        status: runningModelIds[model.id] ? "running" : "completed",
       };
     });
   }, [
@@ -404,18 +399,18 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
 
   const handleExportCsv = () => {
     const headers = [
-      'Model',
-      'Provider',
-      'Tier',
-      'TTFT (ms)',
-      'Total Latency (ms)',
-      'Throughput (tok/s)',
-      'Input Tokens',
-      'Output Tokens',
-      'Cost per Call (USD)',
-      'Projected 100k Calls (USD)',
-      'Schema Valid',
-      'Rubric Quality Score',
+      "Model",
+      "Provider",
+      "Tier",
+      "TTFT (ms)",
+      "Total Latency (ms)",
+      "Throughput (tok/s)",
+      "Input Tokens",
+      "Output Tokens",
+      "Cost per Call (USD)",
+      "Projected 100k Calls (USD)",
+      "Schema Valid",
+      "Rubric Quality Score",
     ];
     const rows = results.map((r) => [
       `"${r.model.name}"`,
@@ -428,13 +423,13 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
       r.outputTokens,
       r.costPerCallUsd.toFixed(6),
       r.projected100kUsd.toFixed(2),
-      r.schemaValid ? 'PASS' : 'FAIL',
+      r.schemaValid ? "PASS" : "FAIL",
       r.qualityScore.toFixed(1),
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `tokenops-benchmark-${selectedPresetId}.csv`;
     document.body.appendChild(a);
@@ -451,13 +446,16 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Parallel Multi-Endpoint Evaluation Workbench
+            {companyName} <span aria-hidden="true">·</span> Parallel Multi-Endpoint Evaluation
+            Workbench
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Model Benchmark Studio
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Run side-by-side comparative tests across frontier and economy LLM endpoints using production test prompts to measure TTFT, total latency, unit cost, and rubric output quality simultaneously.
+            Run side-by-side comparative tests across frontier and economy LLM endpoints using
+            production test prompts to measure TTFT, total latency, unit cost, and rubric output
+            quality simultaneously.
           </p>
         </div>
 
@@ -477,7 +475,7 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Play className="h-3.5 w-3.5" />
-            {isRunning ? 'Running Endpoints...' : 'Run Comparative Benchmark'}
+            {isRunning ? "Running Endpoints..." : "Run Comparative Benchmark"}
           </button>
         </div>
       </div>
@@ -490,7 +488,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
               1. Select Test Prompt &amp; Compare Endpoints (2–4 Models)
             </h2>
             <p className="text-xs text-slate-500">
-              Choose an enterprise benchmark suite or edit the prompt directly to test live cost &amp; latency tradeoffs
+              Choose an enterprise benchmark suite or edit the prompt directly to test live cost
+              &amp; latency tradeoffs
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -501,8 +500,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                 onClick={() => handleSelectPreset(preset)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   selectedPresetId === preset.id
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 {preset.title}
@@ -519,8 +518,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                 Evaluation Prompt Payload
               </label>
               <span className="font-mono text-slate-500 tabular-nums">
-                ~{estInputTokens.toLocaleString()} input tokens{' '}
-                {activePreset ? `· ${activePreset.rubricFocus}` : '· Custom Prompt'}
+                ~{estInputTokens.toLocaleString()} input tokens{" "}
+                {activePreset ? `· ${activePreset.rubricFocus}` : "· Custom Prompt"}
               </span>
             </div>
             <textarea
@@ -542,7 +541,12 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    setSelectedModelIds(['gpt-4o', 'claude-sonnet', 'gemini-flash', 'llama-70b-groq'])
+                    setSelectedModelIds([
+                      "gpt-4o",
+                      "claude-sonnet",
+                      "gemini-flash",
+                      "llama-70b-groq",
+                    ])
                   }
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900"
                 >
@@ -560,8 +564,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                       onClick={() => handleToggleModel(m.id)}
                       className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-teal-700 text-white'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          ? "bg-teal-700 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       {m.name}
@@ -646,7 +650,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
               {winners.highestQuality.model.name}
             </p>
             <p className="mt-1 text-xs font-mono text-slate-700 tabular-nums">
-              {winners.highestQuality.qualityScore.toFixed(1)} / 100 · {winners.highestQuality.model.tier}
+              {winners.highestQuality.qualityScore.toFixed(1)} / 100 ·{" "}
+              {winners.highestQuality.model.tier}
             </p>
           </div>
 
@@ -656,7 +661,8 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
               {winners.bestValue.model.name}
             </p>
             <p className="mt-1 text-xs font-mono text-slate-600 tabular-nums">
-              {winners.bestValue.qualityScore.toFixed(1)} quality at ${winners.bestValue.costPerCallUsd.toFixed(5)}/call
+              {winners.bestValue.qualityScore.toFixed(1)} quality at $
+              {winners.bestValue.costPerCallUsd.toFixed(5)}/call
             </p>
           </div>
         </div>
@@ -675,7 +681,7 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('router')}
+            onClick={() => onNavigate("router")}
             className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 whitespace-nowrap shrink-0"
           >
             Promote Winner to Gateway Router
@@ -707,13 +713,13 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                     </div>
                   </td>
                   <td className="px-3 py-3 text-right font-mono text-slate-700 tabular-nums">
-                    {row.status === 'running' ? '...' : `${row.ttftMs}ms`}
+                    {row.status === "running" ? "..." : `${row.ttftMs}ms`}
                   </td>
                   <td className="px-3 py-3 text-right font-mono font-medium text-slate-900 tabular-nums">
-                    {row.status === 'running' ? 'Running' : `${row.totalLatencyMs}ms`}
+                    {row.status === "running" ? "Running" : `${row.totalLatencyMs}ms`}
                   </td>
                   <td className="px-3 py-3 text-right font-mono text-slate-700 tabular-nums">
-                    {row.status === 'running' ? '...' : `${row.tokensPerSec} tok/s`}
+                    {row.status === "running" ? "..." : `${row.tokensPerSec} tok/s`}
                   </td>
                   <td className="px-3 py-3 text-right font-mono text-slate-800 tabular-nums">
                     ${row.costPerCallUsd.toFixed(5)}
@@ -723,13 +729,13 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                   </td>
                   <td
                     className={`px-3 py-3 text-right font-medium ${
-                      row.schemaValid ? 'text-emerald-700' : 'text-red-700'
+                      row.schemaValid ? "text-emerald-700" : "text-red-700"
                     }`}
                   >
-                    {row.schemaValid ? 'Valid' : 'Failed'}
+                    {row.schemaValid ? "Valid" : "Failed"}
                   </td>
                   <td className="px-5 py-3 text-right font-mono font-semibold text-teal-700 tabular-nums">
-                    {row.status === 'running' ? '...' : `${row.qualityScore.toFixed(1)} / 100`}
+                    {row.status === "running" ? "..." : `${row.qualityScore.toFixed(1)} / 100`}
                   </td>
                 </tr>
               ))}
@@ -745,7 +751,7 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
         </h2>
         <div
           className={`grid grid-cols-1 gap-4 ${
-            results.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-2'
+            results.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-2"
           }`}
         >
           {results.map((row) => (
@@ -755,11 +761,10 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
             >
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    {row.model.name}
-                  </h3>
+                  <h3 className="text-sm font-semibold text-slate-900">{row.model.name}</h3>
                   <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                    {row.model.provider} · {row.totalLatencyMs}ms · ${row.costPerCallUsd.toFixed(5)} · Quality {row.qualityScore.toFixed(1)}
+                    {row.model.provider} · {row.totalLatencyMs}ms · ${row.costPerCallUsd.toFixed(5)}{" "}
+                    · Quality {row.qualityScore.toFixed(1)}
                   </p>
                 </div>
                 <button
@@ -781,7 +786,7 @@ export const ModelBenchmarkStudio: React.FC<ModelBenchmarkStudioProps> = ({
                 </button>
               </div>
 
-              {row.status === 'running' ? (
+              {row.status === "running" ? (
                 <div className="mt-3 flex-1 space-y-2 py-6">
                   <div className="h-3 w-3/4 rounded bg-slate-100 animate-pulse" />
                   <div className="h-3 w-full rounded bg-slate-100 animate-pulse" />

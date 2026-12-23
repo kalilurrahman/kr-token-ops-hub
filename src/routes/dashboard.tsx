@@ -22,6 +22,7 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 import { ForecastAndAlertsPanel } from "@/components/dashboard/ForecastAndAlertsPanel";
 import { GreenOpsEmissionsPanel } from "@/components/dashboard/GreenOpsEmissionsPanel";
 import { TeamBudgetsPanel } from "@/components/dashboard/TeamBudgetsPanel";
+import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPanel";
 import { convertFromUsd, spendToBand } from "@/lib/workspace-context";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
@@ -582,6 +583,8 @@ function DashboardPage() {
         liveCacheHitRatePct={isLive ? liveCacheHitRatePct : undefined}
         isLiveTelemetry={isLive}
       />
+
+      <MonthEndClosePackPanel runs={runs} />
     </section>
   );
 }

@@ -1,10 +1,11 @@
 # Multi-Agent Orchestration: The 2026 Cost Reality
 
-*Multi-agent systems are 5–15× more expensive per user request than single-agent equivalents. They're worth it — sometimes.*
+_Multi-agent systems are 5–15× more expensive per user request than single-agent equivalents. They're worth it — sometimes._
 
 ## The context-inheritance tax
 
 When a supervisor agent spawns three sub-agents, each sub-agent typically inherits:
+
 - The system prompt (2–8K tokens)
 - The tool schemas (5–20K tokens)
 - The conversation history so far (variable)
@@ -14,16 +15,17 @@ That prefix is paid **once per sub-agent, per tool call**. A 3-agent system doin
 
 ## The parallel-vs-serial trade
 
-| Architecture | Latency | Cost | When to use |
-|---|---|---|---|
-| **Single agent, serial** | High | 1× (baseline) | Simple pipelines; cost-sensitive |
-| **Single agent, parallel tools** | Medium | 1.2–1.5× | Independent sub-tasks; same context |
-| **Multi-agent, shared context** | Medium | 3–5× | Specialisation matters; context reuse |
-| **Multi-agent, isolated context** | Low | 8–15× | True independence; latency-critical |
+| Architecture                      | Latency | Cost          | When to use                           |
+| --------------------------------- | ------- | ------------- | ------------------------------------- |
+| **Single agent, serial**          | High    | 1× (baseline) | Simple pipelines; cost-sensitive      |
+| **Single agent, parallel tools**  | Medium  | 1.2–1.5×      | Independent sub-tasks; same context   |
+| **Multi-agent, shared context**   | Medium  | 3–5×          | Specialisation matters; context reuse |
+| **Multi-agent, isolated context** | Low     | 8–15×         | True independence; latency-critical   |
 
 ## Anthropic's published guidance
 
 Anthropic's 2025 multi-agent research report notes that their internal Claude research agent uses **~15× the tokens of a single-agent equivalent** — and they recommend multi-agent only when:
+
 1. The task has genuine parallelism (research, breadth-first search).
 2. Sub-tasks are independent enough that context isolation is a feature, not a bug.
 3. The user-facing value (latency, quality) justifies the token multiplier.

@@ -31,19 +31,19 @@ public/data/collections/
 
 ## Item
 
-| field | type | required | notes |
-|---|---|---|---|
-| id | string | yes | keep the source id; prefix with the collection id if ids collide |
-| title | string | yes | no consultancy brand names |
-| body | string | yes | the prompt, skill text or table, as Markdown |
-| summary | string | no | one line for the card |
-| tags | string[] | yes | lower-case |
-| platform | string | no | `claude`, `chatgpt`, `perplexity`, `lovable`, `any` |
-| industry | string | no | reuse the Library's industry slugs where they match |
-| collection | string | yes | the file's id |
-| access | `"free"` or `"pro"` | yes | default from the backlog task; Pro uses the existing lock |
-| sourceUrl | string | yes | the old URL, for the redirect map and credit |
-| updatedAt | string | no | ISO date if the source has one |
+| field      | type                | required | notes                                                            |
+| ---------- | ------------------- | -------- | ---------------------------------------------------------------- |
+| id         | string              | yes      | keep the source id; prefix with the collection id if ids collide |
+| title      | string              | yes      | no consultancy brand names                                       |
+| body       | string              | yes      | the prompt, skill text or table, as Markdown                     |
+| summary    | string              | no       | one line for the card                                            |
+| tags       | string[]            | yes      | lower-case                                                       |
+| platform   | string              | no       | `claude`, `chatgpt`, `perplexity`, `lovable`, `any`              |
+| industry   | string              | no       | reuse the Library's industry slugs where they match              |
+| collection | string              | yes      | the file's id                                                    |
+| access     | `"free"` or `"pro"` | yes      | default from the backlog task; Pro uses the existing lock        |
+| sourceUrl  | string              | yes      | the old URL, for the redirect map and credit                     |
+| updatedAt  | string              | no       | ISO date if the source has one                                   |
 
 ## Import rules
 

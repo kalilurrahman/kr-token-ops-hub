@@ -1,6 +1,6 @@
 # Semantic Caching in 2026: Beyond Exact-Match
 
-*Prompt caching gives you a 90% discount on exact prefixes. **Semantic caching** gives you a 100% discount — but only when you get similarity right.*
+_Prompt caching gives you a 90% discount on exact prefixes. **Semantic caching** gives you a 100% discount — but only when you get similarity right._
 
 ## The two-cache stack
 
@@ -10,18 +10,19 @@ Mature 2026 stacks now run **two caches in series**, not one:
 2. **Prompt cache** (at the provider): if semantic cache misses, the request still benefits from provider-side prefix caching on system prompt + tools.
 
 Reported hit rates from published 2026 case studies:
+
 - Customer-support FAQ workloads: **60–75%** semantic hit rate.
 - Internal developer assistants: **25–40%**.
 - Open-ended agentic tasks: **<10%** — semantic caching adds latency without payoff.
 
 ## Threshold tuning is the whole game
 
-| Threshold | Hit rate | False-positive rate | Use for |
-|---|---|---|---|
-| 0.98 | Low | Near-zero | Regulated / medical / legal |
-| 0.93–0.95 | Medium | Low | Enterprise support |
-| 0.88–0.92 | High | Non-trivial | Marketing / brainstorming |
-| <0.85 | Very high | Dangerous | Avoid — returns wrong answers |
+| Threshold | Hit rate  | False-positive rate | Use for                       |
+| --------- | --------- | ------------------- | ----------------------------- |
+| 0.98      | Low       | Near-zero           | Regulated / medical / legal   |
+| 0.93–0.95 | Medium    | Low                 | Enterprise support            |
+| 0.88–0.92 | High      | Non-trivial         | Marketing / brainstorming     |
+| <0.85     | Very high | Dangerous           | Avoid — returns wrong answers |
 
 **Rule:** run a 2-week shadow evaluation where the cache logs would-be hits but doesn't serve them; grade a sample manually before promoting the threshold to production.
 

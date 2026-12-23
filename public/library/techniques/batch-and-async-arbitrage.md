@@ -15,12 +15,12 @@ Typical qualifying workloads: nightly enrichment, backfills, evaluation suites, 
 
 ## 2. Expected economics
 
-| Lever | Typical discount |
-|---|---|
-| Batch/async tier | ~50% |
-| Batch + cached prefix | 50% plus prefix discount on the cached portion |
-| Batch + smaller model for the same task | Multiplicative — often 8–15× total |
-| Off-peak scheduling on self-hosted capacity | Utilisation-dependent |
+| Lever                                       | Typical discount                               |
+| ------------------------------------------- | ---------------------------------------------- |
+| Batch/async tier                            | ~50%                                           |
+| Batch + cached prefix                       | 50% plus prefix discount on the cached portion |
+| Batch + smaller model for the same task     | Multiplicative — often 8–15× total             |
+| Off-peak scheduling on self-hosted capacity | Utilisation-dependent                          |
 
 Batch stacks with routing and caching; treat it as a multiplier, not an alternative.
 

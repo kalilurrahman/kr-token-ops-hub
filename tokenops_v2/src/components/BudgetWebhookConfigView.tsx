@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -10,14 +10,10 @@ import {
   Send,
   Trash2,
   Webhook,
-} from 'lucide-react';
-import { FeaturePolicy, NavSection } from '../types/tokenops';
-import {
-  computeFeatureCost,
-  formatCompactNumber,
-  formatCurrency,
-} from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "lucide-react";
+import { FeaturePolicy, NavSection } from "../types/tokenops";
+import { computeFeatureCost, formatCompactNumber, formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface BudgetWebhookConfigViewProps {
   companyName: string;
@@ -25,9 +21,9 @@ interface BudgetWebhookConfigViewProps {
   onNavigate?: (section: NavSection) => void;
 }
 
-type WebhookPlatform = 'slack' | 'pagerduty';
-type TriggerSeverity = 'warning' | 'critical' | 'forecast_breach';
-type ForecastMethod = 'rolling_7d' | 'linear_4wk';
+type WebhookPlatform = "slack" | "pagerduty";
+type TriggerSeverity = "warning" | "critical" | "forecast_breach";
+type ForecastMethod = "rolling_7d" | "linear_4wk";
 
 interface BudgetWebhookEndpoint {
   id: string;
@@ -56,35 +52,35 @@ interface WebhookDeliveryReceipt {
 
 const INITIAL_ENDPOINTS: BudgetWebhookEndpoint[] = [
   {
-    id: 'wh-slack-finops',
-    name: 'Engineering FinOps Channel',
-    platform: 'slack',
-    targetUrl: 'https://hooks.slack.com/services/T04TOKENOPS/B08FINOPS/k9mP2xQ8rL4v',
-    channelOrService: '#eng-finops-alerts',
-    triggers: ['warning', 'critical', 'forecast_breach'],
+    id: "wh-slack-finops",
+    name: "Engineering FinOps Channel",
+    platform: "slack",
+    targetUrl: "https://hooks.slack.com/services/T04TOKENOPS/B08FINOPS/k9mP2xQ8rL4v",
+    channelOrService: "#eng-finops-alerts",
+    triggers: ["warning", "critical", "forecast_breach"],
     cooldownMinutes: 30,
     enabled: true,
-    lastDeliveredAt: 'Today 04:12 UTC',
+    lastDeliveredAt: "Today 04:12 UTC",
   },
   {
-    id: 'wh-pd-oncall',
-    name: 'AI Platform On-Call Escalation',
-    platform: 'pagerduty',
-    targetUrl: 'https://events.pagerduty.com/v2/enqueue',
-    channelOrService: 'TokenOps Production FinOps (P1)',
-    routingKeyMasked: 'pd_rk_91f8••••••c42a',
-    triggers: ['critical', 'forecast_breach'],
+    id: "wh-pd-oncall",
+    name: "AI Platform On-Call Escalation",
+    platform: "pagerduty",
+    targetUrl: "https://events.pagerduty.com/v2/enqueue",
+    channelOrService: "TokenOps Production FinOps (P1)",
+    routingKeyMasked: "pd_rk_91f8••••••c42a",
+    triggers: ["critical", "forecast_breach"],
     cooldownMinutes: 15,
     enabled: true,
-    lastDeliveredAt: '2026-12-06 18:45 UTC',
+    lastDeliveredAt: "2026-12-06 18:45 UTC",
   },
   {
-    id: 'wh-slack-exec',
-    name: 'VP Engineering Weekly Digest Hook',
-    platform: 'slack',
-    targetUrl: 'https://hooks.slack.com/services/T04TOKENOPS/B08EXEC/a2zN7wC1pD9s',
-    channelOrService: '#ai-margin-leadership',
-    triggers: ['forecast_breach'],
+    id: "wh-slack-exec",
+    name: "VP Engineering Weekly Digest Hook",
+    platform: "slack",
+    targetUrl: "https://hooks.slack.com/services/T04TOKENOPS/B08EXEC/a2zN7wC1pD9s",
+    channelOrService: "#ai-margin-leadership",
+    triggers: ["forecast_breach"],
     cooldownMinutes: 120,
     enabled: false,
     lastDeliveredAt: null,
@@ -93,33 +89,33 @@ const INITIAL_ENDPOINTS: BudgetWebhookEndpoint[] = [
 
 const INITIAL_RECEIPTS: WebhookDeliveryReceipt[] = [
   {
-    id: 'DEL-9204',
-    timestamp: '2026-12-08 04:12:08 UTC',
-    endpointName: 'Engineering FinOps Channel',
-    platform: 'slack',
-    triggerType: 'Forecast Warning (85%)',
+    id: "DEL-9204",
+    timestamp: "2026-12-08 04:12:08 UTC",
+    endpointName: "Engineering FinOps Channel",
+    platform: "slack",
+    triggerType: "Forecast Warning (85%)",
     httpStatus: 200,
     latencyMs: 142,
-    targetRef: '#eng-finops-alerts',
-    summary: 'Projected weekly token spend reached 87.4% of configured threshold.',
+    targetRef: "#eng-finops-alerts",
+    summary: "Projected weekly token spend reached 87.4% of configured threshold.",
   },
   {
-    id: 'DEL-9198',
-    timestamp: '2026-12-06 18:45:31 UTC',
-    endpointName: 'AI Platform On-Call Escalation',
-    platform: 'pagerduty',
-    triggerType: 'Forecast Breach (100%)',
+    id: "DEL-9198",
+    timestamp: "2026-12-06 18:45:31 UTC",
+    endpointName: "AI Platform On-Call Escalation",
+    platform: "pagerduty",
+    triggerType: "Forecast Breach (100%)",
     httpStatus: 202,
     latencyMs: 186,
-    targetRef: 'TokenOps Production FinOps (P1)',
-    summary: 'Events API v2 dedup_key=tokenops-weekly-budget-breach accepted.',
+    targetRef: "TokenOps Production FinOps (P1)",
+    summary: "Events API v2 dedup_key=tokenops-weekly-budget-breach accepted.",
   },
 ];
 
 const TRIGGER_LABELS: Record<TriggerSeverity, string> = {
-  warning: 'Warning (85% Budget)',
-  critical: 'Critical (100% Budget)',
-  forecast_breach: 'Forecast Run-Rate Breach',
+  warning: "Warning (85% Budget)",
+  critical: "Critical (100% Budget)",
+  forecast_breach: "Forecast Run-Rate Breach",
 };
 
 export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = ({
@@ -134,16 +130,13 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
     const weekMultiplier = 0.25;
     let currentWeeklyUsd = 0;
     let weeklyTokens = 0;
-    let topFeatureName = 'Inbound Ticket Triage';
+    let topFeatureName = "Inbound Ticket Triage";
     let topFeatureSpend = 0;
 
     features.forEach((f) => {
       const c = computeFeatureCost(f, weekMultiplier);
       currentWeeklyUsd += c.optimizedUsd;
-      weeklyTokens +=
-        f.monthlyCalls *
-        weekMultiplier *
-        (f.avgInputTokens + f.avgOutputTokens);
+      weeklyTokens += f.monthlyCalls * weekMultiplier * (f.avgInputTokens + f.avgOutputTokens);
       if (c.optimizedUsd > topFeatureSpend) {
         topFeatureSpend = c.optimizedUsd;
         topFeatureName = f.featureName;
@@ -166,94 +159,90 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
   const [weeklyBudgetUsd, setWeeklyBudgetUsd] = useState<number>(defaultBudget);
   const [warningThresholdPct, setWarningThresholdPct] = useState<number>(85);
   const [criticalThresholdPct, setCriticalThresholdPct] = useState<number>(100);
-  const [forecastMethod, setForecastMethod] = useState<ForecastMethod>('rolling_7d');
+  const [forecastMethod, setForecastMethod] = useState<ForecastMethod>("rolling_7d");
   const [simulateSurge, setSimulateSurge] = useState<boolean>(false);
 
   const [endpoints, setEndpoints] = useState<BudgetWebhookEndpoint[]>(INITIAL_ENDPOINTS);
-  const [selectedEndpointId, setSelectedEndpointId] = useState<string>(
-    INITIAL_ENDPOINTS[0].id
-  );
+  const [selectedEndpointId, setSelectedEndpointId] = useState<string>(INITIAL_ENDPOINTS[0].id);
   const [receipts, setReceipts] = useState<WebhookDeliveryReceipt[]>(INITIAL_RECEIPTS);
 
   // Add new endpoint form state
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newPlatform, setNewPlatform] = useState<WebhookPlatform>('slack');
-  const [newUrl, setNewUrl] = useState('');
-  const [newChannelOrService, setNewChannelOrService] = useState('');
-  const [newRoutingKey, setNewRoutingKey] = useState('');
+  const [newName, setNewName] = useState("");
+  const [newPlatform, setNewPlatform] = useState<WebhookPlatform>("slack");
+  const [newUrl, setNewUrl] = useState("");
+  const [newChannelOrService, setNewChannelOrService] = useState("");
+  const [newRoutingKey, setNewRoutingKey] = useState("");
   const [newCooldown, setNewCooldown] = useState(30);
 
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
 
   const forecastedWeeklyUsd = useMemo(() => {
-    const methodFactor = forecastMethod === 'linear_4wk' ? 1.12 : 1.06;
+    const methodFactor = forecastMethod === "linear_4wk" ? 1.12 : 1.06;
     const surgeFactor = simulateSurge ? 1.28 : 1.0;
     return weeklySnapshot.currentWeeklyUsd * methodFactor * surgeFactor;
   }, [weeklySnapshot.currentWeeklyUsd, forecastMethod, simulateSurge]);
 
-  const utilizationPct =
-    weeklyBudgetUsd > 0 ? (forecastedWeeklyUsd / weeklyBudgetUsd) * 100 : 0;
+  const utilizationPct = weeklyBudgetUsd > 0 ? (forecastedWeeklyUsd / weeklyBudgetUsd) * 100 : 0;
 
-  const breachState: 'Nominal' | 'Warning' | 'Breach' =
+  const breachState: "Nominal" | "Warning" | "Breach" =
     utilizationPct >= criticalThresholdPct
-      ? 'Breach'
+      ? "Breach"
       : utilizationPct >= warningThresholdPct
-      ? 'Warning'
-      : 'Nominal';
+        ? "Warning"
+        : "Nominal";
 
-  const selectedEndpoint =
-    endpoints.find((e) => e.id === selectedEndpointId) ?? endpoints[0];
+  const selectedEndpoint = endpoints.find((e) => e.id === selectedEndpointId) ?? endpoints[0];
 
   const generatedPayload = useMemo(() => {
-    if (!selectedEndpoint) return '{}';
+    if (!selectedEndpoint) return "{}";
     const deltaUsd = forecastedWeeklyUsd - weeklyBudgetUsd;
 
-    if (selectedEndpoint.platform === 'slack') {
+    if (selectedEndpoint.platform === "slack") {
       return JSON.stringify(
         {
           channel: selectedEndpoint.channelOrService,
-          username: 'TokenOps FinOps Guard',
+          username: "TokenOps FinOps Guard",
           text: `[${breachState.toUpperCase()}] ${companyName} Weekly Token Spend Forecast: ${formatCurrency(
-            forecastedWeeklyUsd
+            forecastedWeeklyUsd,
           )} vs ${formatCurrency(weeklyBudgetUsd)} budget (${utilizationPct.toFixed(1)}%)`,
           blocks: [
             {
-              type: 'header',
+              type: "header",
               text: {
-                type: 'plain_text',
+                type: "plain_text",
                 text: `Weekly Token Spend ${
-                  breachState === 'Breach'
-                    ? 'Budget Breach Alert'
-                    : breachState === 'Warning'
-                    ? 'Threshold Warning'
-                    : 'Health Check'
+                  breachState === "Breach"
+                    ? "Budget Breach Alert"
+                    : breachState === "Warning"
+                      ? "Threshold Warning"
+                      : "Health Check"
                 }`,
               },
             },
             {
-              type: 'section',
+              type: "section",
               fields: [
-                { type: 'mrkdwn', text: `*Workspace:*\n${companyName}` },
+                { type: "mrkdwn", text: `*Workspace:*\n${companyName}` },
                 {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*Forecasted 7d Spend:*\n${formatCurrency(forecastedWeeklyUsd)}`,
                 },
                 {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*Weekly Budget Ceiling:*\n${formatCurrency(weeklyBudgetUsd)}`,
                 },
                 {
-                  type: 'mrkdwn',
-                  text: `*Variance:*\n${deltaUsd >= 0 ? '+' : ''}${formatCurrency(deltaUsd)} (${utilizationPct.toFixed(1)}%)`,
+                  type: "mrkdwn",
+                  text: `*Variance:*\n${deltaUsd >= 0 ? "+" : ""}${formatCurrency(deltaUsd)} (${utilizationPct.toFixed(1)}%)`,
                 },
                 {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*Top Spend Driver:*\n${weeklySnapshot.topFeatureName}`,
                 },
                 {
-                  type: 'mrkdwn',
+                  type: "mrkdwn",
                   text: `*Weekly Volume:*\n${formatCompactNumber(weeklySnapshot.weeklyTokens)} tokens`,
                 },
               ],
@@ -261,34 +250,32 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           ],
         },
         null,
-        2
+        2,
       );
     }
 
     return JSON.stringify(
       {
-        routing_key: selectedEndpoint.routingKeyMasked ?? 'pd_rk_live_configured',
-        event_action: 'trigger',
+        routing_key: selectedEndpoint.routingKeyMasked ?? "pd_rk_live_configured",
+        event_action: "trigger",
         dedup_key: `tokenops-weekly-budget-${companyName
           .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')}`,
+          .replace(/[^a-z0-9]+/g, "-")}`,
         payload: {
           summary: `${companyName}: Forecasted weekly AI token spend (${formatCurrency(
-            forecastedWeeklyUsd
+            forecastedWeeklyUsd,
           )}) reached ${utilizationPct.toFixed(1)}% of ${formatCurrency(
-            weeklyBudgetUsd
+            weeklyBudgetUsd,
           )} budget ceiling`,
-          source: 'tokenops-atlas-finops-engine',
-          severity: breachState === 'Breach' ? 'critical' : 'warning',
+          source: "tokenops-atlas-finops-engine",
+          severity: breachState === "Breach" ? "critical" : "warning",
           component: selectedEndpoint.channelOrService,
           custom_details: {
             forecast_model:
-              forecastMethod === 'rolling_7d'
-                ? '7-Day Rolling Velocity'
-                : '4-Week Linear Regression',
-            current_weekly_spend_usd: Number(
-              weeklySnapshot.currentWeeklyUsd.toFixed(2)
-            ),
+              forecastMethod === "rolling_7d"
+                ? "7-Day Rolling Velocity"
+                : "4-Week Linear Regression",
+            current_weekly_spend_usd: Number(weeklySnapshot.currentWeeklyUsd.toFixed(2)),
             forecasted_weekly_spend_usd: Number(forecastedWeeklyUsd.toFixed(2)),
             weekly_budget_usd: weeklyBudgetUsd,
             top_feature: weeklySnapshot.topFeatureName,
@@ -297,7 +284,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
         },
       },
       null,
-      2
+      2,
     );
   }, [
     selectedEndpoint,
@@ -315,9 +302,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
   };
 
   const handleToggleEndpoint = (id: string) => {
-    setEndpoints((prev) =>
-      prev.map((ep) => (ep.id === id ? { ...ep, enabled: !ep.enabled } : ep))
-    );
+    setEndpoints((prev) => prev.map((ep) => (ep.id === id ? { ...ep, enabled: !ep.enabled } : ep)));
   };
 
   const handleToggleTrigger = (id: string, trigger: TriggerSeverity) => {
@@ -329,7 +314,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           ? ep.triggers.filter((t) => t !== trigger)
           : [...ep.triggers, trigger];
         return { ...ep, triggers: nextTriggers };
-      })
+      }),
     );
   };
 
@@ -342,86 +327,78 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
     }
   };
 
-  const dispatchToEndpoints = (
-    targets: BudgetWebhookEndpoint[],
-    triggerLabel: string
-  ) => {
-    const nowUtc = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`;
+  const dispatchToEndpoints = (targets: BudgetWebhookEndpoint[], triggerLabel: string) => {
+    const nowUtc = `${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC`;
     const newLogs: WebhookDeliveryReceipt[] = targets.map((ep, idx) => ({
       id: `DEL-${Math.floor(9300 + Math.random() * 699)}`,
       timestamp: nowUtc,
       endpointName: ep.name,
       platform: ep.platform,
       triggerType: triggerLabel,
-      httpStatus: ep.platform === 'pagerduty' ? 202 : 200,
+      httpStatus: ep.platform === "pagerduty" ? 202 : 200,
       latencyMs: 118 + idx * 29 + Math.floor(Math.random() * 45),
       targetRef: ep.channelOrService,
       summary: `Dispatched ${formatCurrency(forecastedWeeklyUsd)} forecast (${utilizationPct.toFixed(
-        1
+        1,
       )}% of ${formatCurrency(weeklyBudgetUsd)} budget).`,
     }));
 
     setReceipts((prev) => [...newLogs, ...prev.slice(0, 14)]);
     setEndpoints((prev) =>
       prev.map((ep) =>
-        targets.some((t) => t.id === ep.id)
-          ? { ...ep, lastDeliveredAt: nowUtc }
-          : ep
-      )
+        targets.some((t) => t.id === ep.id) ? { ...ep, lastDeliveredAt: nowUtc } : ep,
+      ),
     );
 
     recordAuditEvent({
-      category: 'System Alert',
-      severity: breachState === 'Breach' ? 'Critical' : 'Warning',
-      sourceModule: 'Budget Alert Webhooks',
+      category: "System Alert",
+      severity: breachState === "Breach" ? "Critical" : "Warning",
+      sourceModule: "Budget Alert Webhooks",
       action: `Dispatched ${triggerLabel} (${targets.length} webhook${
-        targets.length > 1 ? 's' : ''
+        targets.length > 1 ? "s" : ""
       })`,
-      resource: targets.map((t) => t.channelOrService).join(', '),
+      resource: targets.map((t) => t.channelOrService).join(", "),
       details: `Forecasted weekly spend ${formatCurrency(
-        forecastedWeeklyUsd
+        forecastedWeeklyUsd,
       )} vs ${formatCurrency(weeklyBudgetUsd)} ceiling (${utilizationPct.toFixed(1)}%).`,
     });
 
     showNotice(
       `Delivered ${triggerLabel} payload to ${targets
-        .map((t) => `${t.name} (${t.platform === 'slack' ? 'HTTP 200' : 'HTTP 202'})`)
-        .join(', ')}.`
+        .map((t) => `${t.name} (${t.platform === "slack" ? "HTTP 200" : "HTTP 202"})`)
+        .join(", ")}.`,
     );
   };
 
   const handleTestSingleEndpoint = (ep: BudgetWebhookEndpoint) => {
-    dispatchToEndpoints([ep], 'Manual Test Dispatch');
+    dispatchToEndpoints([ep], "Manual Test Dispatch");
   };
 
   const handleEvaluateAndTriggerBreach = () => {
     const activeTargets = endpoints.filter((ep) => {
       if (!ep.enabled) return false;
-      if (breachState === 'Breach') {
-        return (
-          ep.triggers.includes('critical') ||
-          ep.triggers.includes('forecast_breach')
-        );
+      if (breachState === "Breach") {
+        return ep.triggers.includes("critical") || ep.triggers.includes("forecast_breach");
       }
-      if (breachState === 'Warning') {
-        return ep.triggers.includes('warning');
+      if (breachState === "Warning") {
+        return ep.triggers.includes("warning");
       }
       return true;
     });
 
     if (activeTargets.length === 0) {
       showNotice(
-        'No enabled webhooks match the current alert severity. Enable a Slack or PagerDuty destination below.'
+        "No enabled webhooks match the current alert severity. Enable a Slack or PagerDuty destination below.",
       );
       return;
     }
 
     const label =
-      breachState === 'Breach'
+      breachState === "Breach"
         ? `Forecast Breach (${utilizationPct.toFixed(0)}%)`
-        : breachState === 'Warning'
-        ? `Budget Warning (${utilizationPct.toFixed(0)}%)`
-        : 'Scheduled Threshold Check';
+        : breachState === "Warning"
+          ? `Budget Warning (${utilizationPct.toFixed(0)}%)`
+          : "Scheduled Threshold Check";
 
     dispatchToEndpoints(activeTargets, label);
   };
@@ -433,9 +410,9 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
     if (!cleanedName || !cleanedChannel) return;
 
     const defaultUrl =
-      newPlatform === 'slack'
-        ? 'https://hooks.slack.com/services/T04TOKENOPS/B09CUSTOM/x8Q2mK4nP9vR'
-        : 'https://events.pagerduty.com/v2/enqueue';
+      newPlatform === "slack"
+        ? "https://hooks.slack.com/services/T04TOKENOPS/B09CUSTOM/x8Q2mK4nP9vR"
+        : "https://events.pagerduty.com/v2/enqueue";
 
     const created: BudgetWebhookEndpoint = {
       id: `wh-${Date.now()}`,
@@ -444,17 +421,15 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
       targetUrl: newUrl.trim() || defaultUrl,
       channelOrService: cleanedChannel,
       routingKeyMasked:
-        newPlatform === 'pagerduty'
+        newPlatform === "pagerduty"
           ? newRoutingKey.trim()
-            ? `${newRoutingKey.trim().slice(0, 6)}••••••${newRoutingKey
-                .trim()
-                .slice(-4)}`
-            : 'pd_rk_live••••••91e0'
+            ? `${newRoutingKey.trim().slice(0, 6)}••••••${newRoutingKey.trim().slice(-4)}`
+            : "pd_rk_live••••••91e0"
           : undefined,
       triggers:
-        newPlatform === 'pagerduty'
-          ? ['critical', 'forecast_breach']
-          : ['warning', 'critical', 'forecast_breach'],
+        newPlatform === "pagerduty"
+          ? ["critical", "forecast_breach"]
+          : ["warning", "critical", "forecast_breach"],
       cooldownMinutes: newCooldown,
       enabled: true,
       lastDeliveredAt: null,
@@ -462,27 +437,23 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
 
     setEndpoints((prev) => [created, ...prev]);
     setSelectedEndpointId(created.id);
-    setNewName('');
-    setNewUrl('');
-    setNewChannelOrService('');
-    setNewRoutingKey('');
+    setNewName("");
+    setNewUrl("");
+    setNewChannelOrService("");
+    setNewRoutingKey("");
     setShowAddForm(false);
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Budget Alert Webhooks',
-      action: `Added ${
-        newPlatform === 'slack' ? 'Slack' : 'PagerDuty'
-      } Budget Webhook`,
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Budget Alert Webhooks",
+      action: `Added ${newPlatform === "slack" ? "Slack" : "PagerDuty"} Budget Webhook`,
       resource: `${created.name} (${created.channelOrService})`,
       details: `Configured automated weekly spend breach notifications with ${created.cooldownMinutes}m cooldown.`,
     });
 
     showNotice(
-      `Added ${
-        newPlatform === 'slack' ? 'Slack' : 'PagerDuty'
-      } integration "${created.name}".`
+      `Added ${newPlatform === "slack" ? "Slack" : "PagerDuty"} integration "${created.name}".`,
     );
   };
 
@@ -504,7 +475,8 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Automated Slack &amp; PagerDuty Spend Guardrails
+            {companyName} <span aria-hidden="true">·</span> Automated Slack &amp; PagerDuty Spend
+            Guardrails
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Budget Alert Webhooks &amp; Forecast Thresholds
@@ -517,12 +489,12 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
             onClick={() => setSimulateSurge((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 ${
               simulateSurge
-                ? 'border-amber-600 bg-amber-50 text-amber-900'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? "border-amber-600 bg-amber-50 text-amber-900"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-            {simulateSurge ? 'Surge Simulation: +28% Active' : 'Simulate Spend Surge (+28%)'}
+            {simulateSurge ? "Surge Simulation: +28% Active" : "Simulate Spend Surge (+28%)"}
           </button>
 
           <button
@@ -566,7 +538,8 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
             {formatCurrency(weeklySnapshot.currentWeeklyUsd)}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {formatCompactNumber(weeklySnapshot.weeklyTokens)} tokens · Top: {weeklySnapshot.topFeatureName}
+            {formatCompactNumber(weeklySnapshot.weeklyTokens)} tokens · Top:{" "}
+            {weeklySnapshot.topFeatureName}
           </p>
         </div>
 
@@ -574,11 +547,11 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           <p className="text-xs font-medium text-slate-500">Forecasted Weekly Spend</p>
           <p
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
-              breachState === 'Breach'
-                ? 'text-red-700'
-                : breachState === 'Warning'
-                ? 'text-amber-700'
-                : 'text-slate-900'
+              breachState === "Breach"
+                ? "text-red-700"
+                : breachState === "Warning"
+                  ? "text-amber-700"
+                  : "text-slate-900"
             }`}
           >
             {formatCurrency(forecastedWeeklyUsd)}
@@ -592,14 +565,14 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           <p className="text-xs font-medium text-slate-500">Forecast Breach Status</p>
           <p
             className={`mt-2 inline-flex items-center gap-1.5 text-2xl font-semibold ${
-              breachState === 'Breach'
-                ? 'text-red-700'
-                : breachState === 'Warning'
-                ? 'text-amber-700'
-                : 'text-teal-700'
+              breachState === "Breach"
+                ? "text-red-700"
+                : breachState === "Warning"
+                  ? "text-amber-700"
+                  : "text-teal-700"
             }`}
           >
-            {breachState === 'Nominal' ? (
+            {breachState === "Nominal" ? (
               <CheckCircle2 className="h-5 w-5" />
             ) : (
               <AlertTriangle className="h-5 w-5" />
@@ -616,9 +589,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {enabledCount} / {endpoints.length}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Slack Block Kit &amp; PagerDuty Events v2
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Slack Block Kit &amp; PagerDuty Events v2</p>
         </div>
       </div>
 
@@ -630,13 +601,14 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
               Weekly Token Spend Forecast Policy
             </h2>
             <p className="text-xs text-slate-500">
-              Adjust weekly ceiling and breach thresholds to control when Slack and PagerDuty alerts fire
+              Adjust weekly ceiling and breach thresholds to control when Slack and PagerDuty alerts
+              fire
             </p>
           </div>
           {onNavigate && (
             <button
               type="button"
-              onClick={() => onNavigate('weeklysummary')}
+              onClick={() => onNavigate("weeklysummary")}
               className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 whitespace-nowrap shrink-0"
             >
               Open Weekly Summary Report
@@ -659,19 +631,14 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
               min={100}
               step={100}
               value={weeklyBudgetUsd}
-              onChange={(e) =>
-                setWeeklyBudgetUsd(Math.max(100, Number(e.target.value) || 100))
-              }
+              onChange={(e) => setWeeklyBudgetUsd(Math.max(100, Number(e.target.value) || 100))}
               className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 tabular-nums focus:border-teal-600 focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label
-                htmlFor="warn-threshold-range"
-                className="font-medium text-slate-700"
-              >
+              <label htmlFor="warn-threshold-range" className="font-medium text-slate-700">
                 Slack Warning Trigger
               </label>
               <span className="font-mono font-semibold text-slate-900 tabular-nums">
@@ -692,10 +659,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
 
           <div>
             <div className="flex justify-between text-xs">
-              <label
-                htmlFor="crit-threshold-range"
-                className="font-medium text-slate-700"
-              >
+              <label htmlFor="crit-threshold-range" className="font-medium text-slate-700">
                 PagerDuty Breach Trigger
               </label>
               <span className="font-mono font-semibold text-slate-900 tabular-nums">
@@ -715,9 +679,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-slate-700">
-              Forecast Engine
-            </span>
+            <span className="block text-xs font-medium text-slate-700">Forecast Engine</span>
             <div
               role="group"
               aria-label="Forecast engine"
@@ -725,22 +687,22 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
             >
               <button
                 type="button"
-                onClick={() => setForecastMethod('rolling_7d')}
+                onClick={() => setForecastMethod("rolling_7d")}
                 className={`rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                  forecastMethod === 'rolling_7d'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                  forecastMethod === "rolling_7d"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 7d Velocity
               </button>
               <button
                 type="button"
-                onClick={() => setForecastMethod('linear_4wk')}
+                onClick={() => setForecastMethod("linear_4wk")}
                 className={`rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                  forecastMethod === 'linear_4wk'
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                  forecastMethod === "linear_4wk"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 4wk Trend
@@ -753,10 +715,10 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
             <span>
-              Forecasted 7-Day Utilization:{' '}
+              Forecasted 7-Day Utilization:{" "}
               <strong className="font-mono text-slate-900">
                 {formatCurrency(forecastedWeeklyUsd)}
-              </strong>{' '}
+              </strong>{" "}
               / {formatCurrency(weeklyBudgetUsd)}
             </span>
             <span className="font-mono font-semibold text-slate-900">
@@ -766,11 +728,11 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
           <div className="h-2.5 w-full overflow-hidden rounded-sm bg-slate-100">
             <div
               className={`h-full transition-all duration-200 ${
-                breachState === 'Breach'
-                  ? 'bg-red-600'
-                  : breachState === 'Warning'
-                  ? 'bg-amber-500'
-                  : 'bg-teal-600'
+                breachState === "Breach"
+                  ? "bg-red-600"
+                  : breachState === "Warning"
+                    ? "bg-amber-500"
+                    : "bg-teal-600"
               }`}
               style={{ width: `${Math.min(100, utilizationPct)}%` }}
             />
@@ -799,28 +761,26 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Platform
-              </label>
+              <label className="block text-xs font-medium text-slate-700">Platform</label>
               <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setNewPlatform('slack')}
+                  onClick={() => setNewPlatform("slack")}
                   className={`rounded-lg border px-3 py-2 text-xs font-medium ${
-                    newPlatform === 'slack'
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    newPlatform === "slack"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   Slack Webhook
                 </button>
                 <button
                   type="button"
-                  onClick={() => setNewPlatform('pagerduty')}
+                  onClick={() => setNewPlatform("pagerduty")}
                   className={`rounded-lg border px-3 py-2 text-xs font-medium ${
-                    newPlatform === 'pagerduty'
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    newPlatform === "pagerduty"
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   PagerDuty v2
@@ -829,10 +789,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
             </div>
 
             <div>
-              <label
-                htmlFor="new-wh-name"
-                className="block text-xs font-medium text-slate-700"
-              >
+              <label htmlFor="new-wh-name" className="block text-xs font-medium text-slate-700">
                 Integration Label
               </label>
               <input
@@ -842,22 +799,17 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={
-                  newPlatform === 'slack'
-                    ? 'e.g., Core AI FinOps Channel'
-                    : 'e.g., SRE FinOps Escalation Policy'
+                  newPlatform === "slack"
+                    ? "e.g., Core AI FinOps Channel"
+                    : "e.g., SRE FinOps Escalation Policy"
                 }
                 className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="new-wh-channel"
-                className="block text-xs font-medium text-slate-700"
-              >
-                {newPlatform === 'slack'
-                  ? 'Slack Channel'
-                  : 'PagerDuty Service Name'}
+              <label htmlFor="new-wh-channel" className="block text-xs font-medium text-slate-700">
+                {newPlatform === "slack" ? "Slack Channel" : "PagerDuty Service Name"}
               </label>
               <input
                 id="new-wh-channel"
@@ -866,9 +818,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                 value={newChannelOrService}
                 onChange={(e) => setNewChannelOrService(e.target.value)}
                 placeholder={
-                  newPlatform === 'slack'
-                    ? '#ai-cost-alerts'
-                    : 'AI Gateway Budget Service'
+                  newPlatform === "slack" ? "#ai-cost-alerts" : "AI Gateway Budget Service"
                 }
                 className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
               />
@@ -877,13 +827,10 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="md:col-span-2">
-              <label
-                htmlFor="new-wh-url"
-                className="block text-xs font-medium text-slate-700"
-              >
-                {newPlatform === 'slack'
-                  ? 'Slack Incoming Webhook URL'
-                  : 'PagerDuty Events API v2 Endpoint'}
+              <label htmlFor="new-wh-url" className="block text-xs font-medium text-slate-700">
+                {newPlatform === "slack"
+                  ? "Slack Incoming Webhook URL"
+                  : "PagerDuty Events API v2 Endpoint"}
               </label>
               <input
                 id="new-wh-url"
@@ -891,20 +838,17 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                 value={newUrl}
                 onChange={(e) => setNewUrl(e.target.value)}
                 placeholder={
-                  newPlatform === 'slack'
-                    ? 'https://hooks.slack.com/services/...'
-                    : 'https://events.pagerduty.com/v2/enqueue'
+                  newPlatform === "slack"
+                    ? "https://hooks.slack.com/services/..."
+                    : "https://events.pagerduty.com/v2/enqueue"
                 }
                 className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 focus:border-teal-600 focus:bg-white focus:outline-none"
               />
             </div>
 
-            {newPlatform === 'pagerduty' ? (
+            {newPlatform === "pagerduty" ? (
               <div>
-                <label
-                  htmlFor="new-pd-key"
-                  className="block text-xs font-medium text-slate-700"
-                >
+                <label htmlFor="new-pd-key" className="block text-xs font-medium text-slate-700">
                   Integration Routing Key
                 </label>
                 <input
@@ -930,9 +874,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                   min={5}
                   max={1440}
                   value={newCooldown}
-                  onChange={(e) =>
-                    setNewCooldown(Math.max(5, Number(e.target.value) || 30))
-                  }
+                  onChange={(e) => setNewCooldown(Math.max(5, Number(e.target.value) || 30))}
                   className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 tabular-nums focus:border-teal-600 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -965,7 +907,8 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
               Configured Slack &amp; PagerDuty Destinations
             </h2>
             <p className="text-xs text-slate-500">
-              Click any destination to inspect its live JSON payload schema and trigger test dispatches
+              Click any destination to inspect its live JSON payload schema and trigger test
+              dispatches
             </p>
           </div>
 
@@ -977,7 +920,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                   key={ep.id}
                   onClick={() => setSelectedEndpointId(ep.id)}
                   className={`cursor-pointer p-5 transition-colors space-y-3 ${
-                    isSelected ? 'bg-teal-50/40' : 'hover:bg-slate-50'
+                    isSelected ? "bg-teal-50/40" : "hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -987,17 +930,15 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                         <span className="truncate">{ep.name}</span>
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        {ep.platform === 'slack'
-                          ? 'Slack Incoming Webhook'
-                          : 'PagerDuty Events API v2'}{' '}
-                        <span aria-hidden="true">·</span>{' '}
-                        <span className="font-mono text-slate-700">
-                          {ep.channelOrService}
-                        </span>
+                        {ep.platform === "slack"
+                          ? "Slack Incoming Webhook"
+                          : "PagerDuty Events API v2"}{" "}
+                        <span aria-hidden="true">·</span>{" "}
+                        <span className="font-mono text-slate-700">{ep.channelOrService}</span>
                         {ep.routingKeyMasked && (
                           <>
-                            {' '}
-                            <span aria-hidden="true">·</span>{' '}
+                            {" "}
+                            <span aria-hidden="true">·</span>{" "}
                             <span className="font-mono text-slate-500">
                               Key: {ep.routingKeyMasked}
                             </span>
@@ -1018,11 +959,11 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                         onClick={() => handleToggleEndpoint(ep.id)}
                         className={`rounded-md border px-2.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                           ep.enabled
-                            ? 'border-teal-700 bg-teal-700 text-white'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                            ? "border-teal-700 bg-teal-700 text-white"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                         }`}
                       >
-                        {ep.enabled ? 'Enabled' : 'Paused'}
+                        {ep.enabled ? "Enabled" : "Paused"}
                       </button>
 
                       <button
@@ -1053,30 +994,29 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      {(
-                        ['warning', 'critical', 'forecast_breach'] as TriggerSeverity[]
-                      ).map((trig) => {
-                        const active = ep.triggers.includes(trig);
-                        return (
-                          <button
-                            key={trig}
-                            type="button"
-                            onClick={() => handleToggleTrigger(ep.id, trig)}
-                            className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-                              active
-                                ? 'border-slate-900 bg-slate-900 text-white'
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                            }`}
-                          >
-                            {TRIGGER_LABELS[trig]}
-                          </button>
-                        );
-                      })}
+                      {(["warning", "critical", "forecast_breach"] as TriggerSeverity[]).map(
+                        (trig) => {
+                          const active = ep.triggers.includes(trig);
+                          return (
+                            <button
+                              key={trig}
+                              type="button"
+                              onClick={() => handleToggleTrigger(ep.id, trig)}
+                              className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                                active
+                                  ? "border-slate-900 bg-slate-900 text-white"
+                                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                              }`}
+                            >
+                              {TRIGGER_LABELS[trig]}
+                            </button>
+                          );
+                        },
+                      )}
                     </div>
 
                     <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                      Cooldown: {ep.cooldownMinutes}m · Last:{' '}
-                      {ep.lastDeliveredAt ?? 'Never'}
+                      Cooldown: {ep.cooldownMinutes}m · Last: {ep.lastDeliveredAt ?? "Never"}
                     </span>
                   </div>
                 </div>
@@ -1093,9 +1033,9 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                 Live Dispatch Payload Preview
               </h2>
               <p className="text-xs text-slate-500">
-                {selectedEndpoint?.platform === 'slack'
-                  ? 'Slack Block Kit JSON'
-                  : 'PagerDuty Events API v2 JSON'}{' '}
+                {selectedEndpoint?.platform === "slack"
+                  ? "Slack Block Kit JSON"
+                  : "PagerDuty Events API v2 JSON"}{" "}
                 <span aria-hidden="true">·</span> {selectedEndpoint?.name}
               </p>
             </div>
@@ -1110,7 +1050,7 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              {copiedPayload ? 'Copied' : 'Copy JSON'}
+              {copiedPayload ? "Copied" : "Copy JSON"}
             </button>
           </div>
 
@@ -1154,12 +1094,9 @@ export const BudgetWebhookConfigView: React.FC<BudgetWebhookConfigViewProps> = (
                     {rec.timestamp}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">
-                      {rec.endpointName}
-                    </div>
+                    <div className="font-medium text-slate-900">{rec.endpointName}</div>
                     <div className="font-mono text-[11px] text-slate-500">
-                      {rec.platform === 'slack' ? 'Slack' : 'PagerDuty'} ·{' '}
-                      {rec.targetRef}
+                      {rec.platform === "slack" ? "Slack" : "PagerDuty"} · {rec.targetRef}
                     </div>
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-700 whitespace-nowrap">

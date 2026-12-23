@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -7,14 +7,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Zap,
-} from 'lucide-react';
-import { FeaturePolicy, NavSection } from '../types/tokenops';
-import {
-  computeFeatureCost,
-  formatCompactNumber,
-  formatCurrency,
-} from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "lucide-react";
+import { FeaturePolicy, NavSection } from "../types/tokenops";
+import { computeFeatureCost, formatCompactNumber, formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface CostAnomalyRuleEngineProps {
   companyName: string;
@@ -23,17 +19,14 @@ interface CostAnomalyRuleEngineProps {
   onNavigate?: (section: NavSection) => void;
 }
 
-type RuleActionType =
-  | 'flag_and_alert'
-  | 'auto_route_economy'
-  | 'enable_semantic_cache';
+type RuleActionType = "flag_and_alert" | "auto_route_economy" | "enable_semantic_cache";
 
 interface AnomalyThresholdRule {
   id: string;
   name: string;
-  scopeWorkflow: 'all' | FeaturePolicy['workflowType'];
+  scopeWorkflow: "all" | FeaturePolicy["workflowType"];
   spikeThresholdPct: number;
-  windowLabel: '5-min rolling' | '15-min rolling' | '1-hr rolling';
+  windowLabel: "5-min rolling" | "15-min rolling" | "1-hr rolling";
   actionType: RuleActionType;
   enabled: boolean;
 }
@@ -42,50 +35,50 @@ interface FlaggedSpikeIncident {
   id: string;
   featureId: string;
   featureName: string;
-  workflowType: FeaturePolicy['workflowType'];
+  workflowType: FeaturePolicy["workflowType"];
   baselineTokensPerMin: number;
   observedTokensPerMin: number;
   spikePct: number;
   projectedHourlyCostUsd: number;
   matchedRuleName: string;
-  actionTaken: 'Flagged (Active)' | 'Mitigated & Throttled' | 'Dismissed';
+  actionTaken: "Flagged (Active)" | "Mitigated & Throttled" | "Dismissed";
   detectedAt: string;
 }
 
 const INITIAL_RULES: AnomalyThresholdRule[] = [
   {
-    id: 'rule-300-global',
-    name: 'Global 300% Token Surge Guard',
-    scopeWorkflow: 'all',
+    id: "rule-300-global",
+    name: "Global 300% Token Surge Guard",
+    scopeWorkflow: "all",
     spikeThresholdPct: 300,
-    windowLabel: '5-min rolling',
-    actionType: 'flag_and_alert',
+    windowLabel: "5-min rolling",
+    actionType: "flag_and_alert",
     enabled: true,
   },
   {
-    id: 'rule-350-agent',
-    name: 'Agent Reasoning Loop Protection',
-    scopeWorkflow: 'Agent Reasoning',
+    id: "rule-350-agent",
+    name: "Agent Reasoning Loop Protection",
+    scopeWorkflow: "Agent Reasoning",
     spikeThresholdPct: 300,
-    windowLabel: '5-min rolling',
-    actionType: 'auto_route_economy',
+    windowLabel: "5-min rolling",
+    actionType: "auto_route_economy",
     enabled: true,
   },
   {
-    id: 'rule-400-rag',
-    name: 'RAG Context Expansion Spike',
-    scopeWorkflow: 'RAG Support',
+    id: "rule-400-rag",
+    name: "RAG Context Expansion Spike",
+    scopeWorkflow: "RAG Support",
     spikeThresholdPct: 400,
-    windowLabel: '15-min rolling',
-    actionType: 'enable_semantic_cache',
+    windowLabel: "15-min rolling",
+    actionType: "enable_semantic_cache",
     enabled: true,
   },
 ];
 
 const ACTION_LABELS: Record<RuleActionType, string> = {
-  flag_and_alert: 'Flag Ledger & Dispatch Webhook',
-  auto_route_economy: 'Auto-Route to Economy Model',
-  enable_semantic_cache: 'Force Semantic Cache Override',
+  flag_and_alert: "Flag Ledger & Dispatch Webhook",
+  auto_route_economy: "Auto-Route to Economy Model",
+  enable_semantic_cache: "Force Semantic Cache Override",
 };
 
 export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
@@ -96,33 +89,32 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
   const [rules, setRules] = useState<AnomalyThresholdRule[]>(INITIAL_RULES);
-  const [multipliersByFeatureId, setMultipliersByFeatureId] = useState<
-    Record<string, number>
-  >(() => {
-    const map: Record<string, number> = {};
-    features.forEach((f, idx) => {
-      // Seed realistic live spike on one feature exceeding 300% baseline so rule engine catches it immediately
-      if (idx === 0) {
-        map[f.id] = 3.45; // 345% of baseline
-      } else if (idx === 2) {
-        map[f.id] = 1.42; // 142% of baseline (nominal)
-      } else {
-        map[f.id] = 1.04 + (idx % 3) * 0.08;
-      }
-    });
-    return map;
-  });
+  const [multipliersByFeatureId, setMultipliersByFeatureId] = useState<Record<string, number>>(
+    () => {
+      const map: Record<string, number> = {};
+      features.forEach((f, idx) => {
+        // Seed realistic live spike on one feature exceeding 300% baseline so rule engine catches it immediately
+        if (idx === 0) {
+          map[f.id] = 3.45; // 345% of baseline
+        } else if (idx === 2) {
+          map[f.id] = 1.42; // 142% of baseline (nominal)
+        } else {
+          map[f.id] = 1.04 + (idx % 3) * 0.08;
+        }
+      });
+      return map;
+    },
+  );
 
   const [mitigatedIds, setMitigatedIds] = useState<Record<string, boolean>>({});
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
   const [showAddRule, setShowAddRule] = useState(false);
-  const [newRuleName, setNewRuleName] = useState('');
-  const [newRuleWorkflow, setNewRuleWorkflow] = useState<
-    'all' | FeaturePolicy['workflowType']
-  >('all');
+  const [newRuleName, setNewRuleName] = useState("");
+  const [newRuleWorkflow, setNewRuleWorkflow] = useState<"all" | FeaturePolicy["workflowType"]>(
+    "all",
+  );
   const [newRuleThreshold, setNewRuleThreshold] = useState(300);
-  const [newRuleAction, setNewRuleAction] =
-    useState<RuleActionType>('flag_and_alert');
+  const [newRuleAction, setNewRuleAction] = useState<RuleActionType>("flag_and_alert");
   const [engineNotice, setEngineNotice] = useState<string | null>(null);
 
   // Sync multipliers if scenario switches
@@ -144,8 +136,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
 
   const evaluatedFeatures = useMemo(() => {
     return features.map((f) => {
-      const monthlyTokens =
-        f.monthlyCalls * (f.avgInputTokens + f.avgOutputTokens);
+      const monthlyTokens = f.monthlyCalls * (f.avgInputTokens + f.avgOutputTokens);
       const baselineTokensPerMin = Math.max(100, monthlyTokens / 43200);
       const factor = multipliersByFeatureId[f.id] ?? 1.0;
       const observedTokensPerMin = baselineTokensPerMin * factor;
@@ -157,13 +148,11 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
       const matchingRules = rules.filter(
         (r) =>
           r.enabled &&
-          (r.scopeWorkflow === 'all' || r.scopeWorkflow === f.workflowType) &&
-          spikePct >= r.spikeThresholdPct
+          (r.scopeWorkflow === "all" || r.scopeWorkflow === f.workflowType) &&
+          spikePct >= r.spikeThresholdPct,
       );
       const matchedRule =
-        matchingRules.sort(
-          (a, b) => a.spikeThresholdPct - b.spikeThresholdPct
-        )[0] ?? null;
+        matchingRules.sort((a, b) => a.spikeThresholdPct - b.spikeThresholdPct)[0] ?? null;
 
       const isBreached = matchedRule !== null;
       const isMitigated = Boolean(mitigatedIds[f.id]);
@@ -195,16 +184,14 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
         observedTokensPerMin: item.observedTokensPerMin,
         spikePct: item.spikePct,
         projectedHourlyCostUsd: item.projectedHourlyCostUsd,
-        matchedRuleName: item.matchedRule?.name ?? 'Global 300% Surge Guard',
-        actionTaken: item.isMitigated
-          ? 'Mitigated & Throttled'
-          : 'Flagged (Active)',
-        detectedAt: 'Real-time stream',
+        matchedRuleName: item.matchedRule?.name ?? "Global 300% Surge Guard",
+        actionTaken: item.isMitigated ? "Mitigated & Throttled" : "Flagged (Active)",
+        detectedAt: "Real-time stream",
       }));
   }, [evaluatedFeatures]);
 
   const activeBreachCount = flaggedIncidents.filter(
-    (inc) => inc.actionTaken === 'Flagged (Active)'
+    (inc) => inc.actionTaken === "Flagged (Active)",
   ).length;
 
   const handleSimulateSpike = (targetFeature?: FeaturePolicy) => {
@@ -223,20 +210,20 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
     setDismissedIds((prev) => ({ ...prev, [candidate.id]: false }));
 
     recordAuditEvent({
-      category: 'System Alert',
-      severity: 'Critical',
-      sourceModule: 'Cost Anomaly Rule Engine',
-      action: 'Flagged >300% Token Usage Spike',
+      category: "System Alert",
+      severity: "Critical",
+      sourceModule: "Cost Anomaly Rule Engine",
+      action: "Flagged >300% Token Usage Spike",
       resource: candidate.featureName,
       details: `Observed throughput surged to ${Math.round(
-        spikeFactor * 100
+        spikeFactor * 100,
       )}% of baseline; rule engine auto-flagged anomaly on Margin Ledger.`,
     });
 
     setEngineNotice(
       `Anomaly Rule Engine flagged "${candidate.featureName}" at ${Math.round(
-        spikeFactor * 100
-      )}% of baseline (exceeds 300% threshold).`
+        spikeFactor * 100,
+      )}% of baseline (exceeds 300% threshold).`,
     );
   };
 
@@ -255,16 +242,16 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
     }
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Warning',
-      sourceModule: 'Cost Anomaly Rule Engine',
-      action: 'Enforced Automated Spike Mitigation',
+      category: "Configuration Change",
+      severity: "Warning",
+      sourceModule: "Cost Anomaly Rule Engine",
+      action: "Enforced Automated Spike Mitigation",
       resource: inc.featureName,
       details: `Contained ${inc.spikePct}% token surge via Smart Router + Semantic Cache guardrail; rate returned to 112% of baseline.`,
     });
 
     setEngineNotice(
-      `Mitigated "${inc.featureName}": Smart Router & Semantic Cache guardrails engaged.`
+      `Mitigated "${inc.featureName}": Smart Router & Semantic Cache guardrails engaged.`,
     );
   };
 
@@ -273,18 +260,14 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
   };
 
   const handleToggleRule = (id: string) => {
-    setRules((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r))
-    );
+    setRules((prev) => prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
   };
 
   const handleUpdateRuleThreshold = (id: string, pct: number) => {
     setRules((prev) =>
       prev.map((r) =>
-        r.id === id
-          ? { ...r, spikeThresholdPct: Math.max(150, Math.min(1000, pct)) }
-          : r
-      )
+        r.id === id ? { ...r, spikeThresholdPct: Math.max(150, Math.min(1000, pct)) } : r,
+      ),
     );
   };
 
@@ -298,29 +281,29 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
       name: cleaned,
       scopeWorkflow: newRuleWorkflow,
       spikeThresholdPct: newRuleThreshold,
-      windowLabel: '5-min rolling',
+      windowLabel: "5-min rolling",
       actionType: newRuleAction,
       enabled: true,
     };
 
     setRules((prev) => [created, ...prev]);
-    setNewRuleName('');
+    setNewRuleName("");
     setNewRuleThreshold(300);
     setShowAddRule(false);
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Cost Anomaly Rule Engine',
-      action: 'Created Cost Anomaly Threshold Rule',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Cost Anomaly Rule Engine",
+      action: "Created Cost Anomaly Threshold Rule",
       resource: `${created.name} (>=${created.spikeThresholdPct}%)`,
       details: `Monitoring ${
-        created.scopeWorkflow === 'all' ? 'all workflows' : created.scopeWorkflow
+        created.scopeWorkflow === "all" ? "all workflows" : created.scopeWorkflow
       } with action: ${ACTION_LABELS[created.actionType]}.`,
     });
 
     setEngineNotice(
-      `Activated rule "${created.name}" at >=${created.spikeThresholdPct}% baseline threshold.`
+      `Activated rule "${created.name}" at >=${created.spikeThresholdPct}% baseline threshold.`,
     );
   };
 
@@ -341,16 +324,17 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
               </h2>
               <span
                 className={`font-mono text-xs font-semibold tabular-nums ${
-                  activeBreachCount > 0 ? 'text-red-700' : 'text-teal-700'
+                  activeBreachCount > 0 ? "text-red-700" : "text-teal-700"
                 }`}
               >
                 {activeBreachCount > 0
                   ? `${activeBreachCount} Active >300% Spike Flagged`
-                  : 'All Streams Within Threshold'}
+                  : "All Streams Within Threshold"}
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Evaluates rolling 5-minute token velocity across {companyName} workloads and automatically flags spikes exceeding 300% of baseline
+              Evaluates rolling 5-minute token velocity across {companyName} workloads and
+              automatically flags spikes exceeding 300% of baseline
             </p>
           </div>
         </div>
@@ -424,9 +408,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
               id="new-anomaly-workflow"
               value={newRuleWorkflow}
               onChange={(e) =>
-                setNewRuleWorkflow(
-                  e.target.value as 'all' | FeaturePolicy['workflowType']
-                )
+                setNewRuleWorkflow(e.target.value as "all" | FeaturePolicy["workflowType"])
               }
               className="mt-1 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
             >
@@ -440,10 +422,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
           </div>
 
           <div className="md:col-span-2">
-            <label
-              htmlFor="new-anomaly-pct"
-              className="block text-xs font-medium text-slate-700"
-            >
+            <label htmlFor="new-anomaly-pct" className="block text-xs font-medium text-slate-700">
               Spike Threshold (%)
             </label>
             <input
@@ -453,9 +432,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
               max={1000}
               step={25}
               value={newRuleThreshold}
-              onChange={(e) =>
-                setNewRuleThreshold(Math.max(150, Number(e.target.value) || 300))
-              }
+              onChange={(e) => setNewRuleThreshold(Math.max(150, Number(e.target.value) || 300))}
               className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 tabular-nums focus:border-teal-600 focus:outline-none"
             />
           </div>
@@ -492,7 +469,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
             {onNavigate && (
               <button
                 type="button"
-                onClick={() => onNavigate('budgetwebhooks')}
+                onClick={() => onNavigate("budgetwebhooks")}
                 className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 whitespace-nowrap shrink-0"
               >
                 Webhook Routing
@@ -525,20 +502,16 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <AlertTriangle className="h-3.5 w-3.5 text-red-600 shrink-0" />
-                      <span className="font-semibold text-slate-900">
-                        {inc.featureName}
-                      </span>
+                      <span className="font-semibold text-slate-900">{inc.featureName}</span>
                       <span className="font-mono font-semibold text-red-700 tabular-nums">
                         {inc.spikePct}% of baseline
                       </span>
                       <span className="text-slate-400">·</span>
-                      <span className="font-mono text-slate-500 tabular-nums">
-                        {inc.id}
-                      </span>
+                      <span className="font-mono text-slate-500 tabular-nums">{inc.id}</span>
                     </div>
                     <p className="font-mono text-[11px] text-slate-600 tabular-nums">
-                      Observed: {formatCompactNumber(inc.observedTokensPerMin)} tok/min vs Baseline:{' '}
-                      {formatCompactNumber(inc.baselineTokensPerMin)} tok/min · Burn:{' '}
+                      Observed: {formatCompactNumber(inc.observedTokensPerMin)} tok/min vs Baseline:{" "}
+                      {formatCompactNumber(inc.baselineTokensPerMin)} tok/min · Burn:{" "}
                       {formatCurrency(inc.projectedHourlyCostUsd, 2)}/hr
                     </p>
                     <p className="text-[11px] text-slate-500">
@@ -578,30 +551,26 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
             {rules.map((rule) => (
               <div key={rule.id} className="p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">
-                    {rule.name}
-                  </span>
+                  <span className="font-semibold text-slate-900">{rule.name}</span>
                   <button
                     type="button"
                     onClick={() => handleToggleRule(rule.id)}
                     className={`rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap shrink-0 ${
                       rule.enabled
-                        ? 'bg-teal-700 text-white'
-                        : 'border border-slate-200 bg-white text-slate-500'
+                        ? "bg-teal-700 text-white"
+                        : "border border-slate-200 bg-white text-slate-500"
                     }`}
                   >
-                    {rule.enabled ? 'Active' : 'Paused'}
+                    {rule.enabled ? "Active" : "Paused"}
                   </button>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                   <span>
-                    Scope:{' '}
+                    Scope:{" "}
                     <strong className="text-slate-700">
-                      {rule.scopeWorkflow === 'all'
-                        ? 'All Workloads'
-                        : rule.scopeWorkflow}
-                    </strong>{' '}
+                      {rule.scopeWorkflow === "all" ? "All Workloads" : rule.scopeWorkflow}
+                    </strong>{" "}
                     · {rule.windowLabel}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -614,10 +583,7 @@ export const CostAnomalyRuleEngine: React.FC<CostAnomalyRuleEngineProps> = ({
                       step={25}
                       value={rule.spikeThresholdPct}
                       onChange={(e) =>
-                        handleUpdateRuleThreshold(
-                          rule.id,
-                          Number(e.target.value) || 300
-                        )
+                        handleUpdateRuleThreshold(rule.id, Number(e.target.value) || 300)
                       }
                       className="w-16 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-right font-mono font-semibold text-slate-900 tabular-nums focus:border-teal-600 focus:outline-none"
                     />

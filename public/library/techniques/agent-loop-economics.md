@@ -13,10 +13,10 @@ total input ≈ C × T + A × T × (T − 1) / 2
 Doubling the number of turns roughly quadruples the transcript part of the bill. A 40-turn run is not twice a 20-turn run — it is closer to four times.
 
 | Turns | Input tokens (C = 8,000, A = 1,900) |
-|---|---|
-| 10 | 165,500 |
-| 20 | 521,000 |
-| 40 | 1,802,000 |
+| ----- | ----------------------------------- |
+| 10    | 165,500                             |
+| 20    | 521,000                             |
+| 40    | 1,802,000                           |
 
 ## The four controls that matter, in order
 
@@ -38,4 +38,4 @@ Track per run: turns, input tokens, cached input tokens, output tokens, tool cal
 
 Use the **Agent loop cost** calculator on the Calculators page to model your own runs.
 
-*Estimates are illustrative. Verify current provider prices and caching rules before planning budgets.*
+_Estimates are illustrative. Verify current provider prices and caching rules before planning budgets._

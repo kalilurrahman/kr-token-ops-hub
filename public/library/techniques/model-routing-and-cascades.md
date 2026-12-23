@@ -18,13 +18,13 @@ A cascade only wins when `p_escalate` is low. With a small model at 1/20th the p
 
 ## 2. Task-to-tier mapping
 
-| Task class | Tier | Notes |
-|---|---|---|
-| Classification, routing, tagging, PII redaction | Nano / small | Often a fine-tuned or open-weight 3–8B model |
-| Extraction, summarisation, format conversion | Small | Strict schema; low reasoning |
-| Drafting, rewriting, standard code edits | Mid | Cache the style guide prefix |
-| Multi-file refactor, hard analysis, planning | Flagship | Reasoning budget medium/high |
-| Adversarial, safety-critical, legal review | Flagship + human | Never auto-approve |
+| Task class                                      | Tier             | Notes                                        |
+| ----------------------------------------------- | ---------------- | -------------------------------------------- |
+| Classification, routing, tagging, PII redaction | Nano / small     | Often a fine-tuned or open-weight 3–8B model |
+| Extraction, summarisation, format conversion    | Small            | Strict schema; low reasoning                 |
+| Drafting, rewriting, standard code edits        | Mid              | Cache the style guide prefix                 |
+| Multi-file refactor, hard analysis, planning    | Flagship         | Reasoning budget medium/high                 |
+| Adversarial, safety-critical, legal review      | Flagship + human | Never auto-approve                           |
 
 ## 3. Escalation signals that actually work
 
@@ -43,7 +43,7 @@ Keep them separate in code and in metrics:
 - **Routing** is a cost decision, made before the call.
 - **Fallback** is an availability decision, made after a 429/5xx.
 
-Fallback should prefer a *different provider at similar quality*, not a cheaper tier — silently degrading quality during an incident is how routing programs lose trust.
+Fallback should prefer a _different provider at similar quality_, not a cheaper tier — silently degrading quality during an incident is how routing programs lose trust.
 
 ## 5. Quality gates before a swap
 

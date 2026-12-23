@@ -1,8 +1,19 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ComponentType } from "react";
-import { ArrowLeft, Calculator, BookOpen, Compass, SlidersHorizontal, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Calculator,
+  BookOpen,
+  Compass,
+  SlidersHorizontal,
+  X,
+  Activity,
+} from "lucide-react";
 import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
+import { useWorkspace } from "@/components/WorkspaceProvider";
+import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
+import { summarizeTokenRuns } from "@/lib/token-tracker";
 import type { NavSection } from "../../tokenops_v2/src/types/tokenops";
 import type { StudioRolePreset, TokenOpsStudioProps } from "../../tokenops_v2/src/App";
 
@@ -98,10 +109,13 @@ const ROLE_PRESETS: readonly {
 function OpsStudioPage() {
   const { section } = Route.useSearch();
   const navigate = useNavigate({ from: "/studio" });
+  const { profile, formatMoney } = useWorkspace();
   const [StudioApp, setStudioApp] = useState<ComponentType<TokenOpsStudioProps> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rolePreset, setRolePreset] = useState<StudioRolePreset>("all");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [runCount, setRunCount] = useState(0);
+  const [runSpendUsd, setRunSpendUsd] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -116,8 +130,22 @@ function OpsStudioPage() {
           setLoadError(err instanceof Error ? err.message : "Failed to load Ops Studio");
         }
       });
+    const load = () => {
+      void listTokenRuns()
+        .then((items) => {
+          if (active) {
+            const sum = summarizeTokenRuns(items);
+            setRunCount(sum.runs);
+            setRunSpendUsd(sum.actualCostUsd);
+          }
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener(TOKEN_TRACKER_CHANGED, load);
     return () => {
       active = false;
+      window.removeEventListener(TOKEN_TRACKER_CHANGED, load);
     };
   }, []);
 
@@ -202,6 +230,47 @@ function OpsStudioPage() {
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Atlas Home</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-b border-border bg-card px-4 py-2 text-xs tabular-nums lg:px-8">
+        <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <Activity size={14} className="text-saving" aria-hidden="true" />
+              <span>Live Telemetry Bridge ({profile.orgName})</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Monthly Budget:{" "}
+              <strong className="text-foreground font-mono">
+                {formatMoney(profile.monthlyAiBudgetUsd)}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              EDP Discount:{" "}
+              <strong className="text-money-text font-mono">
+                -{profile.enterpriseDiscountPct}%
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Cache Hit Rate:{" "}
+              <strong className="text-saving font-mono">{profile.cacheHitRatePct}%</strong>
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+            <span>
+              Local Tracker:{" "}
+              <strong className="text-foreground font-mono">
+                {runCount} run{runCount === 1 ? "" : "s"} ({formatMoney(runSpendUsd)})
+              </strong>
+            </span>
+            <Link to="/token-tracker" className="font-semibold text-money-text hover:underline">
+              Open Tracker →
             </Link>
           </div>
         </div>

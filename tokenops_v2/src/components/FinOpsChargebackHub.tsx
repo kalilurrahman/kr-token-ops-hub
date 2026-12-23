@@ -1,14 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Check,
-  Copy,
-  Database,
-  Download,
-  RefreshCw,
-  Tag,
-} from 'lucide-react';
-import { FeaturePolicy } from '../types/tokenops';
-import { computeFeatureCost, formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Database, Download, RefreshCw, Tag } from "lucide-react";
+import { FeaturePolicy } from "../types/tokenops";
+import { computeFeatureCost, formatCurrency } from "../utils/costCalculator";
 
 interface FinOpsChargebackHubProps {
   companyName: string;
@@ -28,8 +21,8 @@ interface CostCenterRow {
 interface ConnectorItem {
   id: string;
   name: string;
-  category: 'Billing' | 'Warehouse' | 'IaC / GitOps' | 'ERP / GL';
-  status: 'Connected' | 'Ready to Connect';
+  category: "Billing" | "Warehouse" | "IaC / GitOps" | "ERP / GL";
+  status: "Connected" | "Ready to Connect";
   lastSync: string;
   description: string;
   snippet: string;
@@ -37,46 +30,46 @@ interface ConnectorItem {
 
 const INITIAL_COST_CENTERS: CostCenterRow[] = [
   {
-    id: 'cc-support',
-    department: 'Customer Support Operations',
-    glCode: 'GL-6120',
-    owner: 'VP Customer Success',
+    id: "cc-support",
+    department: "Customer Support Operations",
+    glCode: "GL-6120",
+    owner: "VP Customer Success",
     monthlyBudgetUsd: 3200,
     sharePct: 0.42,
     untagged: false,
   },
   {
-    id: 'cc-eng',
-    department: 'Core Product Engineering',
-    glCode: 'GL-6210',
-    owner: 'VP Engineering',
+    id: "cc-eng",
+    department: "Core Product Engineering",
+    glCode: "GL-6210",
+    owner: "VP Engineering",
     monthlyBudgetUsd: 2400,
     sharePct: 0.28,
     untagged: false,
   },
   {
-    id: 'cc-legal',
-    department: 'Legal, Risk & Compliance',
-    glCode: 'GL-6450',
-    owner: 'General Counsel',
+    id: "cc-legal",
+    department: "Legal, Risk & Compliance",
+    glCode: "GL-6450",
+    owner: "General Counsel",
     monthlyBudgetUsd: 1500,
     sharePct: 0.16,
     untagged: false,
   },
   {
-    id: 'cc-sales',
-    department: 'Revenue & Sales Enablement',
-    glCode: 'GL-6305',
-    owner: 'CRO',
+    id: "cc-sales",
+    department: "Revenue & Sales Enablement",
+    glCode: "GL-6305",
+    owner: "CRO",
     monthlyBudgetUsd: 900,
     sharePct: 0.08,
     untagged: false,
   },
   {
-    id: 'cc-untagged',
-    department: 'Untagged Shadow AI Traffic',
-    glCode: 'UNASSIGNED',
-    owner: 'Pending Attribution',
+    id: "cc-untagged",
+    department: "Untagged Shadow AI Traffic",
+    glCode: "UNASSIGNED",
+    owner: "Pending Attribution",
     monthlyBudgetUsd: 0,
     sharePct: 0.06,
     untagged: true,
@@ -85,13 +78,13 @@ const INITIAL_COST_CENTERS: CostCenterRow[] = [
 
 const INITIAL_CONNECTORS: ConnectorItem[] = [
   {
-    id: 'conn-stripe',
-    name: 'Stripe Metered AI Billing',
-    category: 'Billing',
-    status: 'Connected',
-    lastSync: '4 mins ago',
+    id: "conn-stripe",
+    name: "Stripe Metered AI Billing",
+    category: "Billing",
+    status: "Connected",
+    lastSync: "4 mins ago",
     description:
-      'Reports verified per-tenant token consumption to Stripe Billing Meters for usage-based AI monetization.',
+      "Reports verified per-tenant token consumption to Stripe Billing Meters for usage-based AI monetization.",
     snippet: `// TokenOps -> Stripe Billing Meter Webhook Payload
 {
   "event_name": "ai_tokens_consumed",
@@ -103,13 +96,13 @@ const INITIAL_CONNECTORS: ConnectorItem[] = [
 }`,
   },
   {
-    id: 'conn-snowflake',
-    name: 'Snowflake / BigQuery Warehouse Stream',
-    category: 'Warehouse',
-    status: 'Connected',
-    lastSync: '12 mins ago',
+    id: "conn-snowflake",
+    name: "Snowflake / BigQuery Warehouse Stream",
+    category: "Warehouse",
+    status: "Connected",
+    lastSync: "12 mins ago",
     description:
-      'Streams FOCUS 1.0 hourly Parquet batches directly into your BI warehouse for Looker, Tableau, or Power BI.',
+      "Streams FOCUS 1.0 hourly Parquet batches directly into your BI warehouse for Looker, Tableau, or Power BI.",
     snippet: `-- Query TokenOps FOCUS 1.0 Ledger in Snowflake / BigQuery
 SELECT CostCenter, GLAccount, ProviderName,
        ROUND(SUM(ListCost), 2) AS BaselineUsd,
@@ -120,13 +113,13 @@ WHERE BillingPeriodStart >= DATE_TRUNC('month', CURRENT_DATE())
 GROUP BY 1, 2, 3;`,
   },
   {
-    id: 'conn-erp',
-    name: 'NetSuite & QuickBooks GL Journal Export',
-    category: 'ERP / GL',
-    status: 'Ready to Connect',
-    lastSync: 'Not synced',
+    id: "conn-erp",
+    name: "NetSuite & QuickBooks GL Journal Export",
+    category: "ERP / GL",
+    status: "Ready to Connect",
+    lastSync: "Not synced",
     description:
-      'Generates monthly department journal entries grouped by GL account code for automated close-of-books.',
+      "Generates monthly department journal entries grouped by GL account code for automated close-of-books.",
     snippet: `POST https://api.tokenops.kalilurrahman.com/v1/finops/erp-journal
 Authorization: Bearer tok_admin_...
 {
@@ -136,13 +129,13 @@ Authorization: Bearer tok_admin_...
 }`,
   },
   {
-    id: 'conn-terraform',
-    name: 'Terraform Provider (FinOps-as-Code)',
-    category: 'IaC / GitOps',
-    status: 'Ready to Connect',
-    lastSync: 'Not synced',
+    id: "conn-terraform",
+    name: "Terraform Provider (FinOps-as-Code)",
+    category: "IaC / GitOps",
+    status: "Ready to Connect",
+    lastSync: "Not synced",
     description:
-      'Provision workspaces, virtual keys, budget caps, and department GL mappings directly via Terraform.',
+      "Provision workspaces, virtual keys, budget caps, and department GL mappings directly via Terraform.",
     snippet: `resource "tokenops_cost_center" "support_ops" {
   department_name    = "Customer Support Operations"
   gl_account_code    = "GL-6120"
@@ -158,9 +151,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
 }) => {
   const [strictTagging, setStrictTagging] = useState(false);
   const [connectors, setConnectors] = useState<ConnectorItem[]>(INITIAL_CONNECTORS);
-  const [activeConnectorId, setActiveConnectorId] = useState<string>(
-    INITIAL_CONNECTORS[0].id
-  );
+  const [activeConnectorId, setActiveConnectorId] = useState<string>(INITIAL_CONNECTORS[0].id);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
@@ -173,7 +164,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
         acc.savings += c.totalSavingsUsd;
         return acc;
       },
-      { baseline: 0, optimized: 0, savings: 0 }
+      { baseline: 0, optimized: 0, savings: 0 },
     );
   }, [features]);
 
@@ -183,7 +174,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
       let effectiveShare = cc.sharePct;
       if (strictTagging) {
         if (cc.untagged) effectiveShare = 0;
-        if (cc.id === 'cc-eng') effectiveShare = cc.sharePct + 0.06;
+        if (cc.id === "cc-eng") effectiveShare = cc.sharePct + 0.06;
       }
 
       const baselineSpend = totalTotals.baseline * effectiveShare;
@@ -203,26 +194,25 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
   }, [totalTotals, strictTagging]);
 
   const tagCoveragePct = strictTagging ? 100.0 : 94.0;
-  const activeConnector =
-    connectors.find((c) => c.id === activeConnectorId) ?? connectors[0];
+  const activeConnector = connectors.find((c) => c.id === activeConnectorId) ?? connectors[0];
 
   const handleExportFocusCsv = () => {
     const headers = [
-      'BillingPeriodStart',
-      'WorkspaceName',
-      'CostCenter',
-      'GLAccount',
-      'Owner',
-      'ListCostUsd',
-      'EffectiveCostUsd',
-      'TokenOpsSavingsUsd',
-      'MonthlyBudgetUsd',
-      'BudgetVarianceUsd',
+      "BillingPeriodStart",
+      "WorkspaceName",
+      "CostCenter",
+      "GLAccount",
+      "Owner",
+      "ListCostUsd",
+      "EffectiveCostUsd",
+      "TokenOpsSavingsUsd",
+      "MonthlyBudgetUsd",
+      "BudgetVarianceUsd",
     ];
     const rows = allocatedRows
       .filter((r) => r.netSpend > 0 || !r.untagged)
       .map((r) => [
-        '2026-12-01',
+        "2026-12-01",
         `"${companyName}"`,
         `"${r.department}"`,
         r.glCode,
@@ -234,12 +224,12 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
         r.varianceUsd.toFixed(2),
       ]);
 
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = 'tokenops_focus_v1_chargeback.csv';
+    link.download = "tokenops_focus_v1_chargeback.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -252,18 +242,18 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
         c.id === id
           ? {
               ...c,
-              status: c.status === 'Connected' ? 'Ready to Connect' : 'Connected',
-              lastSync: c.status === 'Connected' ? 'Disconnected' : 'Just now',
+              status: c.status === "Connected" ? "Ready to Connect" : "Connected",
+              lastSync: c.status === "Connected" ? "Disconnected" : "Just now",
             }
-          : c
-      )
+          : c,
+      ),
     );
     const target = connectors.find((c) => c.id === id);
     if (target) {
       setSyncNotice(
-        target.status === 'Connected'
+        target.status === "Connected"
           ? `Paused ${target.name} sync.`
-          : `Connected ${target.name} and verified test payload delivery.`
+          : `Connected ${target.name} and verified test payload delivery.`,
       );
       setTimeout(() => setSyncNotice(null), 3000);
     }
@@ -280,7 +270,8 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Enterprise FinOps &amp; ERP Readiness <span aria-hidden="true">·</span> FOCUS 1.0 Standard &amp; GL Allocation
+            Enterprise FinOps &amp; ERP Readiness <span aria-hidden="true">·</span> FOCUS 1.0
+            Standard &amp; GL Allocation
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             FinOps Chargeback &amp; Enterprise Connectors
@@ -293,14 +284,12 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
             onClick={() => setStrictTagging((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 ${
               strictTagging
-                ? 'bg-teal-700 text-white hover:bg-teal-800'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? "bg-teal-700 text-white hover:bg-teal-800"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             <Tag className="h-3.5 w-3.5" />
-            {strictTagging
-              ? 'Strict Cost-Center Tags Enforced'
-              : 'Enforce Strict Tag Attribution'}
+            {strictTagging ? "Strict Cost-Center Tags Enforced" : "Enforce Strict Tag Attribution"}
           </button>
 
           <button
@@ -328,7 +317,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
             {tagCoveragePct.toFixed(1)}%
           </p>
           <p className="mt-1.5 text-xs text-slate-500">
-            {strictTagging ? 'Zero untagged shadow AI spend' : '6.0% unallocated shadow traffic'}
+            {strictTagging ? "Zero untagged shadow AI spend" : "6.0% unallocated shadow traffic"}
           </p>
         </div>
 
@@ -337,9 +326,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {formatCurrency(totalTotals.optimized)}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Across 4 GL cost centers
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Across 4 GL cost centers</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -347,19 +334,15 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
           <p className="mt-2 font-mono text-2xl font-semibold text-teal-700 tabular-nums">
             {formatCurrency(totalTotals.savings)}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Reconciled to FinOps FOCUS 1.0
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Reconciled to FinOps FOCUS 1.0</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">Active Data Connectors</p>
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-            {connectors.filter((c) => c.status === 'Connected').length} / {connectors.length}
+            {connectors.filter((c) => c.status === "Connected").length} / {connectors.length}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Stripe, Warehouse, ERP &amp; IaC
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Stripe, Warehouse, ERP &amp; IaC</p>
         </div>
       </div>
 
@@ -370,7 +353,8 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
             Department &amp; GL Account Chargeback Ledger
           </h2>
           <p className="text-xs text-slate-500">
-            Automatically groups gateway requests via `x-tokenops-cost-center` for monthly finance close
+            Automatically groups gateway requests via `x-tokenops-cost-center` for monthly finance
+            close
           </p>
         </div>
 
@@ -399,7 +383,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
                     </td>
                     <td className="px-4 py-3 font-mono text-slate-700">{row.glCode}</td>
                     <td className="px-4 py-3 text-right font-mono text-slate-600 tabular-nums">
-                      {row.untagged ? '—' : formatCurrency(row.monthlyBudgetUsd)}
+                      {row.untagged ? "—" : formatCurrency(row.monthlyBudgetUsd)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-medium text-slate-900 tabular-nums">
                       {formatCurrency(row.netSpend)}
@@ -413,9 +397,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
                       ) : row.untagged ? (
                         <span className="text-emerald-700">Resolved ($0)</span>
                       ) : isOver ? (
-                        <span className="text-red-600">
-                          {formatCurrency(row.varianceUsd)} Over
-                        </span>
+                        <span className="text-red-600">{formatCurrency(row.varianceUsd)} Over</span>
                       ) : (
                         <span className="text-emerald-700">
                           +{formatCurrency(row.varianceUsd)} Under
@@ -448,22 +430,22 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
                   key={conn.id}
                   onClick={() => setActiveConnectorId(conn.id)}
                   className={`flex cursor-pointer flex-col gap-2 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                    isSelected ? 'bg-teal-50/40 -mx-2 px-2 rounded-md' : ''
+                    isSelected ? "bg-teal-50/40 -mx-2 px-2 rounded-md" : ""
                   }`}
                 >
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{conn.name}</p>
                     <p className="text-xs text-slate-500">
-                      {conn.category} <span aria-hidden="true">·</span>{' '}
+                      {conn.category} <span aria-hidden="true">·</span>{" "}
                       <span
                         className={
-                          conn.status === 'Connected'
-                            ? 'font-medium text-emerald-700'
-                            : 'text-slate-500'
+                          conn.status === "Connected"
+                            ? "font-medium text-emerald-700"
+                            : "text-slate-500"
                         }
                       >
                         {conn.status}
-                      </span>{' '}
+                      </span>{" "}
                       <span aria-hidden="true">·</span> {conn.lastSync}
                     </p>
                   </div>
@@ -475,13 +457,13 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
                       handleToggleConnector(conn.id);
                     }}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                      conn.status === 'Connected'
-                        ? 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
+                      conn.status === "Connected"
+                        ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        : "bg-slate-900 text-white hover:bg-slate-800"
                     }`}
                   >
                     <RefreshCw className="h-3 w-3" />
-                    {conn.status === 'Connected' ? 'Pause Sync' : 'Connect'}
+                    {conn.status === "Connected" ? "Pause Sync" : "Connect"}
                   </button>
                 </div>
               );
@@ -498,9 +480,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
             <h2 className="mt-0.5 text-base font-semibold text-slate-900">
               {activeConnector.name}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {activeConnector.description}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{activeConnector.description}</p>
           </div>
 
           <pre className="mt-3 max-h-64 overflow-auto rounded-md border border-slate-200 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
@@ -517,7 +497,7 @@ export const FinOpsChargebackHub: React.FC<FinOpsChargebackHubProps> = ({
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copiedSnippet ? 'Copied Integration Blueprint' : 'Copy Integration Code'}
+            {copiedSnippet ? "Copied Integration Blueprint" : "Copy Integration Code"}
           </button>
         </div>
       </div>

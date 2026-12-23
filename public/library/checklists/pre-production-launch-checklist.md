@@ -155,7 +155,7 @@
 ## 5. Operations ✦ SRE/Platform
 
 - [ ] **Budget alerts configured**  
-      Alert at: 50% ($____), 75% ($\_**\_), 90% ($\_\_**), 100% ($\__\_\_)
+      Alert at: 50% ($___*), 75% ($\_**\_), 90% ($\_\_**), 100% ($\_*\_\_)
       \_Why: Graduated alerts enable proactive cost management._
 
 - [ ] **Cost anomaly alert configured**  

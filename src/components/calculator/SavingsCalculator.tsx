@@ -25,11 +25,12 @@ import {
 import { SemanticCacheSimulator, StructuredOutputCalculator } from "./CacheAndSchemaCalculators";
 import { GpuBreakEvenCalculator } from "./GpuBreakEvenCalculator";
 import { CascadeRoutingCalculator } from "./CascadeRoutingCalculator";
+import { RagRerankerTcoCalculator } from "./RagRerankerTcoCalculator";
 
 type CalcCategory = "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (28)" },
+  { id: "all", label: "All calculators (29)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
   { id: "multimodal", label: "Voice & Vision" },
@@ -123,6 +124,13 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     title: "Batch API 50% Arbitrage & SLA Calculator",
     keywords: "batch api 50 discount sla async queue",
     render: () => <BatchArbitrageCalculator />,
+  },
+  {
+    id: "rag-reranker-tco",
+    category: "routing",
+    title: "RAG Chunking, Vector Churn & Reranker TCO Simulator",
+    keywords: "rag chunk overlap embedding churn vector db reranker top k tco",
+    render: () => <RagRerankerTcoCalculator />,
   },
   {
     id: "rag-pipeline",
@@ -304,10 +312,11 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Twenty-eight calculators derived from the model catalogue verified {pricingReviewedDate} —
+          Twenty-nine calculators derived from the model catalogue verified {pricingReviewedDate} —
           covering cached-read rates, cache-write surcharges, reasoning-token taxes, confidence
-          cascade routing, long-context cliffs, SaaS power-user margins, MCP fan-out, Voice/Realtime
-          audio, Vision/PDF hybrid routing, fine-tune break-even, and self-hosted GPU economics.
+          cascade routing, RAG chunking and reranker TCO, long-context cliffs, SaaS power-user
+          margins, MCP fan-out, Voice/Realtime audio, Vision/PDF hybrid routing, fine-tune
+          break-even, and self-hosted GPU economics.
         </p>
         <LastReviewed page="/calculator" />
       </div>

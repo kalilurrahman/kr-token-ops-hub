@@ -6,14 +6,14 @@ Compression is the cheapest lever in TokenOps: it touches every request, needs n
 
 Apply in order. Stop when quality regresses on your eval set.
 
-| Rung | Technique | Typical input reduction | Effort |
-|---|---|---|---|
-| 1 | Strip boilerplate politeness, restated instructions, duplicated schemas | 8–15% | Hours |
-| 2 | Convert prose instructions to terse bullet directives | 10–25% | Hours |
-| 3 | Replace verbose JSON examples with a single schema + one exemplar | 15–30% | Days |
-| 4 | Move stable instructions to a cached prefix (see caching) | 0% tokens, 60–90% cost on prefix | Days |
-| 5 | Automatic context compression (LLMLingua-style token pruning) | 20–50% on retrieved context | Weeks |
-| 6 | Learned summarisation of conversation history | 40–70% on long chats | Weeks |
+| Rung | Technique                                                               | Typical input reduction          | Effort |
+| ---- | ----------------------------------------------------------------------- | -------------------------------- | ------ |
+| 1    | Strip boilerplate politeness, restated instructions, duplicated schemas | 8–15%                            | Hours  |
+| 2    | Convert prose instructions to terse bullet directives                   | 10–25%                           | Hours  |
+| 3    | Replace verbose JSON examples with a single schema + one exemplar       | 15–30%                           | Days   |
+| 4    | Move stable instructions to a cached prefix (see caching)               | 0% tokens, 60–90% cost on prefix | Days   |
+| 5    | Automatic context compression (LLMLingua-style token pruning)           | 20–50% on retrieved context      | Weeks  |
+| 6    | Learned summarisation of conversation history                           | 40–70% on long chats             | Weeks  |
 
 ## 2. Instruction hygiene rules
 

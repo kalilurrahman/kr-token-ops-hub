@@ -21,7 +21,7 @@ export const HERO_PUNCHLINES = [
   {
     kicker: "Category Architecture",
     headline: "The operating system for AI token economics.",
-    subline: "One pricing truth across 28 calculators, Policy-as-Code, and Ops Studio.",
+    subline: "One pricing truth across 29 calculators, Policy-as-Code, and Ops Studio.",
   },
   {
     kicker: "Unit Economics",

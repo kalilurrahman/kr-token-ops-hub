@@ -1,6 +1,6 @@
 # Fine-Tuning vs Prompting Economics (2026)
 
-*The prompting-only era is ending for high-volume workloads. Here's when to fine-tune, when to distil, and when to stay stateless.*
+_The prompting-only era is ending for high-volume workloads. Here's when to fine-tune, when to distil, and when to stay stateless._
 
 ## The decision framework
 
@@ -13,13 +13,13 @@
 
 ## The 2026 fine-tuning cost snapshot
 
-| Approach | One-time cost | Ongoing cost | Break-even vs GPT-5 |
-|---|---|---|---|
-| **OpenAI GPT-5 Mini fine-tune** | $3–15 (small dataset) | 1.5× base inference | ~200K similar-shape calls |
-| **Anthropic Claude Haiku fine-tune** | Enterprise-tier | 1.5× base inference | ~500K calls |
-| **LoRA on 8B (self-hosted)** | ~$5–30 GPU time | ~$0.05/M tokens hosted | ~1M calls |
-| **Full fine-tune 8B** | $200–2000 | Same hosting | >5M calls |
-| **DPO / RLHF alignment** | $500–5000 | Same as base | Rarely justified on cost alone |
+| Approach                             | One-time cost         | Ongoing cost           | Break-even vs GPT-5            |
+| ------------------------------------ | --------------------- | ---------------------- | ------------------------------ |
+| **OpenAI GPT-5 Mini fine-tune**      | $3–15 (small dataset) | 1.5× base inference    | ~200K similar-shape calls      |
+| **Anthropic Claude Haiku fine-tune** | Enterprise-tier       | 1.5× base inference    | ~500K calls                    |
+| **LoRA on 8B (self-hosted)**         | ~$5–30 GPU time       | ~$0.05/M tokens hosted | ~1M calls                      |
+| **Full fine-tune 8B**                | $200–2000             | Same hosting           | >5M calls                      |
+| **DPO / RLHF alignment**             | $500–5000             | Same as base           | Rarely justified on cost alone |
 
 ## The distillation pattern (highest ROI in 2026)
 
@@ -41,6 +41,7 @@
 ## The hidden cost: eval infrastructure
 
 A fine-tune with no continuous eval is a liability. Budget:
+
 - Golden dataset: 500–2000 hand-labeled examples, refreshed quarterly.
 - Automated eval: Ragas / Promptfoo / DeepEval on every candidate.
 - Shadow deployment: 2 weeks minimum before cutover.

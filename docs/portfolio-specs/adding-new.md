@@ -5,6 +5,7 @@ The programme cut 51 hosts to a working set because each new site started from z
 ## The test before anything new
 
 Add it only if you can answer all four:
+
 1. **Buyer.** Who pays, and for which offer (briefing, Baseline, fractional, assurance, training, KR Library plan)?
 2. **Home.** Which group does it live in: VERITRAIL, GCC Compass, KR Library or the front door?
 3. **Capture.** Which `interest` value does its call to action send to the Lead API?

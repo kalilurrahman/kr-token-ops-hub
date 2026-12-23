@@ -13,7 +13,7 @@ There is currently **zero gating infrastructure** — no auth, no server functio
 3. **Direct download links.** `downloadLibraryFile()` (`src/tokenops/data.ts:256–263`) and `downloadTemplate()` (`src/tokenops/data.ts:118–125`) just set `a.href = "/library/..."` / `"/templates/..."` — the site's own UI documents the raw URLs.
 4. **Discovery is actively encouraged.** `robots.txt` is allow-all, `sitemap[.]xml.ts` enumerates the routes, and `public/llms.txt` advertises the site to AI crawlers as "the open reference" — a positioning that must be rewritten alongside gating (messaging handled in 04-marketing-and-launch.md).
 
-Any client-side "lock" over this is decorative. And one honest conclusion follows (this is the locked rationale behind decision D5): the current library is **already leaked** — world-readable, in web archives, and embedded in every cached copy of the JS bundle. Gating retroactively protects almost nothing. The paid product's value is the **corrected, unified, and new material plus the freshness stream** (monthly briefings, living pricing dataset, edition updates), and the architecture below exists to protect that *forward* stream: new premium docs never touch `/public` or the client bundle, and binary artifacts are stamped per buyer at download time.
+Any client-side "lock" over this is decorative. And one honest conclusion follows (this is the locked rationale behind decision D5): the current library is **already leaked** — world-readable, in web archives, and embedded in every cached copy of the JS bundle. Gating retroactively protects almost nothing. The paid product's value is the **corrected, unified, and new material plus the freshness stream** (monthly briefings, living pricing dataset, edition updates), and the architecture below exists to protect that _forward_ stream: new premium docs never touch `/public` or the client bundle, and binary artifacts are stamped per buyer at download time.
 
 ---
 
@@ -55,19 +55,19 @@ import { sha256Hex } from "./session.server";
 
 export type Tier = "handbook" | "pro" | "team";
 export type Entitlement =
-  | "handbook"      // stamped PDF/EPUB downloads, 2026–27 edition
-  | "toolkit"       // .xlsx / .pptx / .docx / companion repo
-  | "web"           // premium reading: trends archive, playbooks, advanced, operating templates
-  | "calculators"   // scenario save/compare/CSV export
-  | "dataset";      // living pricing JSON + changelog feed
+  | "handbook" // stamped PDF/EPUB downloads, 2026–27 edition
+  | "toolkit" // .xlsx / .pptx / .docx / companion repo
+  | "web" // premium reading: trends archive, playbooks, advanced, operating templates
+  | "calculators" // scenario save/compare/CSV export
+  | "dataset"; // living pricing JSON + changelog feed
 
 export interface LicenseIdentity {
   platform: "polar" | "gumroad";
-  keyHash: string;              // sha256(raw key) — raw key is never persisted
-  email: string;                // purchaser email, needed for watermarking
+  keyHash: string; // sha256(raw key) — raw key is never persisted
+  email: string; // purchaser email, needed for watermarking
   tier: Tier;
   entitlements: Entitlement[];
-  activationId?: string;        // Polar activation instance; absent on Gumroad
+  activationId?: string; // Polar activation instance; absent on Gumroad
 }
 
 export type LicenseResult =
@@ -118,39 +118,57 @@ export const polarAdapter: LicenseService = {
     let res: Response;
     try {
       res = await polarCall("activate", { key, label }); // label e.g. "web-2026-07-26"
-    } catch { return { ok: false, reason: "upstream_down" }; }
+    } catch {
+      return { ok: false, reason: "upstream_down" };
+    }
     if (res.status >= 500) return { ok: false, reason: "upstream_down" };
     if (res.status === 403) return { ok: false, reason: "activation_cap" }; // platform-enforced limit
-    if (!res.ok) return { ok: false, reason: "invalid" };  // unknown, expired, or auto-revoked key
-    const data = await res.json() as {
-      id: string;                                          // activation instance id
+    if (!res.ok) return { ok: false, reason: "invalid" }; // unknown, expired, or auto-revoked key
+    const data = (await res.json()) as {
+      id: string; // activation instance id
       license_key: { key: string; product_id: string; customer: { email: string } };
     };
     const tier = polarTier(data.license_key.product_id);
-    return { ok: true, identity: {
-      platform: "polar", keyHash: await sha256Hex(key),
-      email: data.license_key.customer.email, tier,
-      entitlements: TIER_ENTITLEMENTS[tier], activationId: data.id,
-    }};
+    return {
+      ok: true,
+      identity: {
+        platform: "polar",
+        keyHash: await sha256Hex(key),
+        email: data.license_key.customer.email,
+        tier,
+        entitlements: TIER_ENTITLEMENTS[tier],
+        activationId: data.id,
+      },
+    };
   },
 
   async verify(key, activationId) {
     let res: Response;
     try {
       res = await polarCall("validate", { key, activation_id: activationId });
-    } catch { return { ok: false, reason: "upstream_down" }; }
+    } catch {
+      return { ok: false, reason: "upstream_down" };
+    }
     if (res.status >= 500) return { ok: false, reason: "upstream_down" };
     // Polar auto-revokes keys on refund/benefit revocation → validate fails; that IS our revocation signal.
     if (!res.ok) return { ok: false, reason: "revoked" };
-    const data = await res.json() as {
-      key: string; product_id: string; customer: { email: string };
+    const data = (await res.json()) as {
+      key: string;
+      product_id: string;
+      customer: { email: string };
     };
     const tier = polarTier(data.product_id);
-    return { ok: true, identity: {
-      platform: "polar", keyHash: await sha256Hex(key),
-      email: data.customer.email, tier,
-      entitlements: TIER_ENTITLEMENTS[tier], activationId,
-    }};
+    return {
+      ok: true,
+      identity: {
+        platform: "polar",
+        keyHash: await sha256Hex(key),
+        email: data.customer.email,
+        tier,
+        entitlements: TIER_ENTITLEMENTS[tier],
+        activationId,
+      },
+    };
   },
 
   async deactivate(key, activationId) {
@@ -163,17 +181,23 @@ Notes: activation limits (5 for individual tiers, **10 for Team** per D3) are co
 
 ### 3.2 GumroadAdapter (secondary storefront)
 
-Gumroad's [`POST /v2/licenses/verify`](https://gumroad.com/help/article/76-license-keys) is form-urlencoded, needs no OAuth, and has one famous foot-gun: **`increment_uses_count` defaults to `"true"`** — every verify call bumps the counter unless you explicitly pass `"false"`. Activation on Gumroad is therefore *modeled*, not enforced: increment only on `/unlock` (a genuine new device), send `false` on every re-verify, and reject in code when `uses` exceeds the cap. Refunds never kill the key upstream — a refunded key still verifies `success: true` — so the adapter checks the `refunded` / `chargebacked` / `disputed && !dispute_won` / `subscription_*_at` flags and writes the denylist itself.
+Gumroad's [`POST /v2/licenses/verify`](https://gumroad.com/help/article/76-license-keys) is form-urlencoded, needs no OAuth, and has one famous foot-gun: **`increment_uses_count` defaults to `"true"`** — every verify call bumps the counter unless you explicitly pass `"false"`. Activation on Gumroad is therefore _modeled_, not enforced: increment only on `/unlock` (a genuine new device), send `false` on every re-verify, and reject in code when `uses` exceeds the cap. Refunds never kill the key upstream — a refunded key still verifies `success: true` — so the adapter checks the `refunded` / `chargebacked` / `disputed && !dispute_won` / `subscription_*_at` flags and writes the denylist itself.
 
 ```ts
 const GUMROAD_VERIFY = "https://api.gumroad.com/v2/licenses/verify";
 
 interface GumroadVerify {
-  success: boolean; uses: number;
+  success: boolean;
+  uses: number;
   purchase?: {
-    email: string; product_id: string; refunded: boolean; disputed: boolean;
-    dispute_won: boolean; chargebacked?: boolean;
-    subscription_ended_at: string | null; subscription_cancelled_at: string | null;
+    email: string;
+    product_id: string;
+    refunded: boolean;
+    disputed: boolean;
+    dispute_won: boolean;
+    chargebacked?: boolean;
+    subscription_ended_at: string | null;
+    subscription_cancelled_at: string | null;
     subscription_failed_at: string | null;
   };
 }
@@ -195,35 +219,51 @@ async function gumroadCheck(key: string, increment: boolean): Promise<LicenseRes
   const kh = await sha256Hex(key);
   for (const [productId, tier] of Object.entries(products)) {
     let res: Response;
-    try { res = await gumroadVerify(key, productId, increment); }
-    catch { return { ok: false, reason: "upstream_down" }; }
+    try {
+      res = await gumroadVerify(key, productId, increment);
+    } catch {
+      return { ok: false, reason: "upstream_down" };
+    }
     if (res.status >= 500) return { ok: false, reason: "upstream_down" };
-    const data = await res.json() as GumroadVerify;   // wrong product / bad key → 404 + success:false
-    if (!data.success || !data.purchase) continue;    // try the next configured product
+    const data = (await res.json()) as GumroadVerify; // wrong product / bad key → 404 + success:false
+    if (!data.success || !data.purchase) continue; // try the next configured product
 
     const p = data.purchase;
-    const dead = p.refunded || p.chargebacked || (p.disputed && !p.dispute_won) ||
-      p.subscription_ended_at || p.subscription_cancelled_at || p.subscription_failed_at;
+    const dead =
+      p.refunded ||
+      p.chargebacked ||
+      (p.disputed && !p.dispute_won) ||
+      p.subscription_ended_at ||
+      p.subscription_cancelled_at ||
+      p.subscription_failed_at;
     if (dead) {
-      await env.LICENSE_KV.put(`deny:${kh}`, "revoked");   // Gumroad never blocks keys — we do
+      await env.LICENSE_KV.put(`deny:${kh}`, "revoked"); // Gumroad never blocks keys — we do
       return { ok: false, reason: "revoked" };
     }
     if (increment && data.uses > Number(env.ACTIVATION_CAP))
-      return { ok: false, reason: "activation_cap" };      // uses-counter-as-soft-cap
-    return { ok: true, identity: {
-      platform: "gumroad", keyHash: kh, email: p.email, tier,
-      entitlements: TIER_ENTITLEMENTS[tier],
-    }};
+      return { ok: false, reason: "activation_cap" }; // uses-counter-as-soft-cap
+    return {
+      ok: true,
+      identity: {
+        platform: "gumroad",
+        keyHash: kh,
+        email: p.email,
+        tier,
+        entitlements: TIER_ENTITLEMENTS[tier],
+      },
+    };
   }
   return { ok: false, reason: "invalid" };
 }
 
 export const gumroadAdapter: LicenseService = {
   activate: (key, _label) => gumroadCheck(key, true),
-  verify:   (key)         => gumroadCheck(key, false),
+  verify: (key) => gumroadCheck(key, false),
   // Freeing a "seat" = PUT /v2/licenses/decrement_uses_count (requires GUMROAD_ACCESS_TOKEN);
   // wired into the support flow (05-operations-legal-sustainability.md), not self-service.
-  deactivate: async () => { /* support-driven via authenticated decrement endpoint */ },
+  deactivate: async () => {
+    /* support-driven via authenticated decrement endpoint */
+  },
 };
 ```
 
@@ -242,24 +282,32 @@ import type { Entitlement, Tier } from "./license.server";
 
 export interface LicenseSession {
   v: 1;
-  kh: string;            // sha256(licenseKey) hex
-  em: string;            // purchaser email (watermarking)
+  kh: string; // sha256(licenseKey) hex
+  em: string; // purchaser email (watermarking)
   tr: Tier;
   en: Entitlement[];
   pf: "polar" | "gumroad";
-  ai?: string;           // Polar activation id
-  iat: number;           // issued (s)
-  exp: number;           // hard expiry: iat + 30d
-  rv: number;            // soft re-verify due: iat + 7d
+  ai?: string; // Polar activation id
+  iat: number; // issued (s)
+  exp: number; // hard expiry: iat + 30d
+  rv: number; // soft re-verify due: iat + 7d
 }
 
 const enc = new TextEncoder();
 const b64u = (b: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  btoa(String.fromCharCode(...new Uint8Array(b)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
 
 async function hmacKey() {
-  return crypto.subtle.importKey("raw", enc.encode(env.SESSION_SECRET),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  return crypto.subtle.importKey(
+    "raw",
+    enc.encode(env.SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
 }
 
 export async function sha256Hex(s: string) {
@@ -277,14 +325,18 @@ export async function readSession(token: string | undefined): Promise<LicenseSes
   if (!token) return null;
   const [body, mac] = token.split(".");
   if (!body || !mac) return null;
-  const raw = Uint8Array.from(atob(mac.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+  const raw = Uint8Array.from(atob(mac.replaceAll("-", "+").replaceAll("_", "/")), (c) =>
+    c.charCodeAt(0),
+  );
   const ok = await crypto.subtle.verify("HMAC", await hmacKey(), raw, enc.encode(body)); // constant-time
   if (!ok) return null;
   try {
     const p = JSON.parse(atob(body.replaceAll("-", "+").replaceAll("_", "/"))) as LicenseSession;
     if (p.v !== 1 || p.exp * 1000 < Date.now()) return null;
     return p;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 ```
 
@@ -327,39 +379,41 @@ The guard (`requireLicense()` / `requireEntitlement("web")` in `src/fn/license.t
 
 Uniform trust model for both platforms: **a webhook is a hint, not a fact.** On any refund/revocation event, re-check the key against the platform's verify API and only denylist when the API confirms. A forged webhook then cannot deny service to a legitimate buyer, and a missed webhook self-heals within 7 days via the soft re-verify.
 
-**Polar** does most of the work platform-side: refund or benefit revocation **automatically revokes the license key**, so `validate` starts failing with no code on our side ([benefit docs](https://polar.apidocumentation.com/documentation/features/benefits/license-keys)). The webhook's job is only to make revocation *immediate* rather than waiting out the 24 h verify cache and 7-day soft window: verify the signature (Polar webhooks are properly signed with your endpoint secret — pin the exact header/scheme against Polar's webhook docs at implementation time), then purge the cache and sync the denylist.
+**Polar** does most of the work platform-side: refund or benefit revocation **automatically revokes the license key**, so `validate` starts failing with no code on our side ([benefit docs](https://polar.apidocumentation.com/documentation/features/benefits/license-keys)). The webhook's job is only to make revocation _immediate_ rather than waiting out the 24 h verify cache and 7-day soft window: verify the signature (Polar webhooks are properly signed with your endpoint secret — pin the exact header/scheme against Polar's webhook docs at implementation time), then purge the cache and sync the denylist.
 
 ```ts
 // src/routes/api/webhooks/polar.ts  (same unified-route idiom as src/routes/sitemap[.]xml.ts)
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/api/webhooks/polar")({
-  server: { handlers: {
-    POST: async ({ request }) => {
-      const { env } = await import("cloudflare:workers");
-      const { verifyPolarSignature } = await import("@/lib/webhooks.server"); // HMAC over raw body
-      const { adapterFor } = await import("@/lib/license.server");
-      const { sha256Hex } = await import("@/lib/session.server");
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const { env } = await import("cloudflare:workers");
+        const { verifyPolarSignature } = await import("@/lib/webhooks.server"); // HMAC over raw body
+        const { adapterFor } = await import("@/lib/license.server");
+        const { sha256Hex } = await import("@/lib/session.server");
 
-      const raw = await request.text();
-      if (!(await verifyPolarSignature(raw, request.headers, env.POLAR_WEBHOOK_SECRET)))
-        return new Response("bad signature", { status: 401 });
+        const raw = await request.text();
+        if (!(await verifyPolarSignature(raw, request.headers, env.POLAR_WEBHOOK_SECRET)))
+          return new Response("bad signature", { status: 401 });
 
-      const event = JSON.parse(raw) as { type: string; data: Record<string, unknown> };
-      if (/refund|revoked|canceled/.test(event.type)) {
-        const key = extractLicenseKey(event.data);          // defensive: shape may evolve
-        if (key) {
-          const check = await adapterFor(key).verify(key);  // confirm: hint → fact
-          if (!check.ok && check.reason === "revoked") {
-            const kh = await sha256Hex(key);
-            await env.LICENSE_KV.put(`deny:${kh}`, event.type);   // no TTL — permanent
-            await env.LICENSE_KV.delete(`verify:${kh}`);
+        const event = JSON.parse(raw) as { type: string; data: Record<string, unknown> };
+        if (/refund|revoked|canceled/.test(event.type)) {
+          const key = extractLicenseKey(event.data); // defensive: shape may evolve
+          if (key) {
+            const check = await adapterFor(key).verify(key); // confirm: hint → fact
+            if (!check.ok && check.reason === "revoked") {
+              const kh = await sha256Hex(key);
+              await env.LICENSE_KV.put(`deny:${kh}`, event.type); // no TTL — permanent
+              await env.LICENSE_KV.delete(`verify:${kh}`);
+            }
           }
         }
-      }
-      return new Response("ok");
+        return new Response("ok");
+      },
     },
-  }},
+  },
 });
 ```
 
@@ -401,11 +455,11 @@ Note the asymmetry this buys you: on Polar a refund revokes access even if the w
 
 Polar's decisive structural advantage ([license-key mechanics comparison](https://polar.sh/docs/features/benefits/license-keys)): **benefits decouple entitlement from key.** The key is a stable identifier; what it grants is a set of benefits that can change without regenerating the key.
 
-| Tier (from 01-product-and-packaging.md) | Polar product | Benefits granted | Activation limit | Entitlements resolved |
-|---|---|---|---|---|
-| The Handbook — $59 (presale $39) | "TokenOps Handbook 2026" | license key + "Start here" PDF | 5 | `handbook` |
-| TokenOps Pro — $149 (presale $99) | "TokenOps Pro" | license key + "Start here" PDF | 5 | `handbook, toolkit, web, calculators, dataset` |
-| Team — $599 (presale $449) | "TokenOps Pro — Team" | license key + "Start here" PDF | **10** | same as Pro |
+| Tier (from 01-product-and-packaging.md) | Polar product            | Benefits granted               | Activation limit | Entitlements resolved                          |
+| --------------------------------------- | ------------------------ | ------------------------------ | ---------------- | ---------------------------------------------- |
+| The Handbook — $59 (presale $39)        | "TokenOps Handbook 2026" | license key + "Start here" PDF | 5                | `handbook`                                     |
+| TokenOps Pro — $149 (presale $99)       | "TokenOps Pro"           | license key + "Start here" PDF | 5                | `handbook, toolkit, web, calculators, dataset` |
+| Team — $599 (presale $449)              | "TokenOps Pro — Team"    | license key + "Start here" PDF | **10**           | same as Pro                                    |
 
 - **Team = one key, 10 activations** (D3). No per-seat key distribution problem: the buyer forwards one key; each teammate activates on their own browser; the platform enforces the cap; and **seat churn is self-service** — a departing teammate's activation is freed in Polar's hosted customer portal without a support email to you. License terms define Team as 10 named users (05-operations-legal-sustainability.md).
 - **Tier resolution** is a one-line map (`POLAR_PRODUCT_TIERS` / `GUMROAD_PRODUCT_TIERS` vars) from product id to tier; key metadata (Polar supports up to 50 key-value pairs) can carry edition tags as a belt-and-suspenders signal.
@@ -473,7 +527,7 @@ GET: async ({ request, params }) => {
 
 Gating must not read as cloaking, and must not vaporize the pages Google already indexed (critique #4; full transition plan and Search Console monitoring cadence in 04-marketing-and-launch.md). The rules:
 
-- **Server-render an honest teaser for everyone.** Title, description, TOC, and the first **15–20%** of each premium doc, identical for anonymous humans, logged-out buyers, and Googlebot. Full content renders below only when the cookie validates. Because Google receives exactly what an anonymous human receives, this is *flexible sampling*, not cloaking. Never special-case crawler user-agents to receive full content — that **is** cloaking, and it leaks the content via Google's cache besides.
+- **Server-render an honest teaser for everyone.** Title, description, TOC, and the first **15–20%** of each premium doc, identical for anonymous humans, logged-out buyers, and Googlebot. Full content renders below only when the cookie validates. Because Google receives exactly what an anonymous human receives, this is _flexible sampling_, not cloaking. Never special-case crawler user-agents to receive full content — that **is** cloaking, and it leaks the content via Google's cache besides.
 - **Paywall structured data.** Each gated page carries JSON-LD `Article`/`CreativeWork` with `"isAccessibleForFree": false` and `hasPart: { "@type": "WebPageElement", "isAccessibleForFree": false, "cssSelector": ".premium-body" }` — Google's documented mechanism for distinguishing paywall from cloaking.
 - **301 the old raw `.md` URLs.** Once premium files leave `public/`, requests for `/library/advanced/llm-gateway-architecture.md` fall through to the Worker. Do not let them 404: a redirect map (in the `src/start.ts` request middleware or a catch-all route) 301s every previously-indexed raw file path to its teaser route (`/read/advanced/llm-gateway-architecture`). Raw URLs are almost certainly indexed; 301s preserve their equity, 404s burn it. Free docs' raw URLs 301 to their reader routes too, for consistency.
 - **Sitemap and llms.txt rewrite.** Teaser routes stay in `sitemap.xml` (locked pages with paywall markup are legitimate index citizens); `public/llms.txt` is rewritten to point at teaser routes, drop raw `.md` links, fix the stale "29 guides" count (actual: 46 documents — D6), and carry the repositioned framing ("the reference stays free; the operator's edition is paid" — wording in 04-marketing-and-launch.md).
@@ -494,7 +548,7 @@ Gating must not read as cloaking, and must not vaporize the pages Google already
 
 - **DRM / encrypted EPUB** — hostile to legitimate buyers, trivially stripped, support-ticket generator.
 - **Right-click/copy/paste blocking, canvas-rendered text, blur overlays** — breaks accessibility and screen readers, defeats nobody who can open DevTools, and screenshots exist.
-- **Browser fingerprinting for device binding** — GDPR-fraught, brittle across browser updates, and redundant: the HttpOnly cookie *is* the device binding.
+- **Browser fingerprinting for device binding** — GDPR-fraught, brittle across browser updates, and redundant: the HttpOnly cookie _is_ the device binding.
 - **Chasing individual sharers.** Price fairly, watermark, accept residual leakage as marketing. The real moat — per D5's locked rationale — is that leaked copies go stale: the living pricing dataset, monthly briefings, and edition updates only flow to live keys. A lightweight DMCA-takedown routine for aggregator rips lives in 05-operations-legal-sustainability.md; it is an occasional email, not an architecture.
 
 ---
@@ -518,8 +572,8 @@ Gating must not read as cloaking, and must not vaporize the pages Google already
     "POLAR_PRODUCT_TIERS": "{\"prod_handbook\":\"handbook\",\"prod_pro\":\"pro\",\"prod_team\":\"team\"}",
     "GUMROAD_PRODUCT_TIERS": "{\"<gumroad product id>\":\"pro\"}",
     "ACTIVATION_CAP": "5",
-    "TURNSTILE_SITE_KEY": "<public site key>"
-  }
+    "TURNSTILE_SITE_KEY": "<public site key>",
+  },
 }
 ```
 
@@ -527,41 +581,41 @@ Secrets via `wrangler secret put` (local dev: `.dev.vars`): `SESSION_SECRET` (32
 
 ### 10.2 File-by-file change list
 
-| Action | Path | Purpose |
-|---|---|---|
-| Move | `public/library/{trends*,playbooks,advanced,templates,checklists†}/**` → `content/premium/**` | Premium sources out of static assets, per the canonical D5 split (†: the free lead-magnet templates and free-tier docs stay; the 2 newest trend briefings are flagged free for their first 30 days) |
-| Delete | `public/library/INTEGRATION.md` | Internal build instructions shipped publicly (D6) |
-| Add | `scripts/build-content.mjs` | Emits `free-documents.json` + `premium-documents.json` + pandoc inputs from the markdown trees; `npm run build` prestep; fails on premium-in-public regressions |
-| Add | `src/tokenops/premium.server.ts` | Sole importer of `premium-documents.json`; lookup + `teaserOf(doc, 0.15..0.20)` slicing. Server-only. |
-| Add | `src/lib/session.server.ts` | HMAC cookie sign/verify (§4 sketch) |
-| Add | `src/lib/license.server.ts` | `LicenseService` + PolarAdapter + GumroadAdapter + KV cache/denylist/rate-limit helpers (§3) |
-| Add | `src/lib/webhooks.server.ts` | Polar signature verification over raw body |
-| Add | `src/fn/license.ts` | `createServerFn`s: `activateLicense`, `getLicenseStatus`, `getPremiumDoc`; `requireLicense` / `requireEntitlement` guards; dynamic `.server` imports per [TanStack/router #6185](https://github.com/TanStack/router/issues/6185) |
-| Add | `src/routes/unlock.tsx` | Key form + Turnstile widget + success/error states; links to the Polar checkout |
-| Add | `src/routes/api/webhooks/polar.ts` | Signed webhook → confirm → denylist sync (§5) |
-| Add | `src/routes/api/webhooks/gumroad.ts` | Secret-URL webhook → confirm via verify API → denylist (§5) |
-| Add | `src/routes/api/download/$.ts` | Entitlement-checked, pdf-lib-stamped streaming from R2 (§7) |
-| Change | `src/routes/read.$.tsx` | Loader calls `getPremiumDoc` for premium paths (teaser vs. full + JSON-LD paywall markup); free docs keep the client path via `free-documents.json`; kill the top-level `documents.json` import (line 5) |
-| Change | `src/tokenops/data.ts` | `downloadLibraryFile`/`downloadTemplate` route premium files to `/api/download/…`; add `premium: boolean` to `LibraryItem` |
-| Change | `src/routes/library.tsx` | Lock badge + "Unlock" CTA on premium cards (all 46 cards stay visible per D5); fix stale "29 guides" copy |
-| Change | `src/tokenops/content.json` | `premium: true` flags per the D5 map |
-| Change | `src/start.ts` | 301 redirect map: old raw `/library/**.md` + `/templates/**` URLs → teaser routes (§8) |
-| Change | `wrangler.jsonc` | Bindings + vars above |
-| Change | `public/llms.txt`, `src/routes/sitemap[.]xml.ts` | Teaser routes, `/unlock`, corrected counts, repositioned framing |
-| Add (CI) | `.github/workflows/artifacts.yml` | pandoc/typst → base PDF/EPUB → `wrangler r2 object put` (§7) |
-| Add (CI) | leak check in build workflow | grep built client assets for a premium-only sentinel phrase |
+| Action   | Path                                                                                          | Purpose                                                                                                                                                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Move     | `public/library/{trends*,playbooks,advanced,templates,checklists†}/**` → `content/premium/**` | Premium sources out of static assets, per the canonical D5 split (†: the free lead-magnet templates and free-tier docs stay; the 2 newest trend briefings are flagged free for their first 30 days)                              |
+| Delete   | `public/library/INTEGRATION.md`                                                               | Internal build instructions shipped publicly (D6)                                                                                                                                                                                |
+| Add      | `scripts/build-content.mjs`                                                                   | Emits `free-documents.json` + `premium-documents.json` + pandoc inputs from the markdown trees; `npm run build` prestep; fails on premium-in-public regressions                                                                  |
+| Add      | `src/tokenops/premium.server.ts`                                                              | Sole importer of `premium-documents.json`; lookup + `teaserOf(doc, 0.15..0.20)` slicing. Server-only.                                                                                                                            |
+| Add      | `src/lib/session.server.ts`                                                                   | HMAC cookie sign/verify (§4 sketch)                                                                                                                                                                                              |
+| Add      | `src/lib/license.server.ts`                                                                   | `LicenseService` + PolarAdapter + GumroadAdapter + KV cache/denylist/rate-limit helpers (§3)                                                                                                                                     |
+| Add      | `src/lib/webhooks.server.ts`                                                                  | Polar signature verification over raw body                                                                                                                                                                                       |
+| Add      | `src/fn/license.ts`                                                                           | `createServerFn`s: `activateLicense`, `getLicenseStatus`, `getPremiumDoc`; `requireLicense` / `requireEntitlement` guards; dynamic `.server` imports per [TanStack/router #6185](https://github.com/TanStack/router/issues/6185) |
+| Add      | `src/routes/unlock.tsx`                                                                       | Key form + Turnstile widget + success/error states; links to the Polar checkout                                                                                                                                                  |
+| Add      | `src/routes/api/webhooks/polar.ts`                                                            | Signed webhook → confirm → denylist sync (§5)                                                                                                                                                                                    |
+| Add      | `src/routes/api/webhooks/gumroad.ts`                                                          | Secret-URL webhook → confirm via verify API → denylist (§5)                                                                                                                                                                      |
+| Add      | `src/routes/api/download/$.ts`                                                                | Entitlement-checked, pdf-lib-stamped streaming from R2 (§7)                                                                                                                                                                      |
+| Change   | `src/routes/read.$.tsx`                                                                       | Loader calls `getPremiumDoc` for premium paths (teaser vs. full + JSON-LD paywall markup); free docs keep the client path via `free-documents.json`; kill the top-level `documents.json` import (line 5)                         |
+| Change   | `src/tokenops/data.ts`                                                                        | `downloadLibraryFile`/`downloadTemplate` route premium files to `/api/download/…`; add `premium: boolean` to `LibraryItem`                                                                                                       |
+| Change   | `src/routes/library.tsx`                                                                      | Lock badge + "Unlock" CTA on premium cards (all 46 cards stay visible per D5); fix stale "29 guides" copy                                                                                                                        |
+| Change   | `src/tokenops/content.json`                                                                   | `premium: true` flags per the D5 map                                                                                                                                                                                             |
+| Change   | `src/start.ts`                                                                                | 301 redirect map: old raw `/library/**.md` + `/templates/**` URLs → teaser routes (§8)                                                                                                                                           |
+| Change   | `wrangler.jsonc`                                                                              | Bindings + vars above                                                                                                                                                                                                            |
+| Change   | `public/llms.txt`, `src/routes/sitemap[.]xml.ts`                                              | Teaser routes, `/unlock`, corrected counts, repositioned framing                                                                                                                                                                 |
+| Add (CI) | `.github/workflows/artifacts.yml`                                                             | pandoc/typst → base PDF/EPUB → `wrangler r2 object put` (§7)                                                                                                                                                                     |
+| Add (CI) | leak check in build workflow                                                                  | grep built client assets for a premium-only sentinel phrase                                                                                                                                                                      |
 
 ### 10.3 Rollout order and effort
 
 **Step 0 — the week-1 blocker spike (before committing to anything above; critique #16).** Deploys currently run through Lovable's pipeline, and nothing confirms it passes `wrangler.jsonc` bindings and secrets through to the deployed Worker. Spike: create the KV namespace, add the binding plus one throwaway secret, deploy through the existing pipeline, and hit a temporary debug endpoint that reads both. If either fails to arrive, **move deploys to plain `wrangler deploy` in GitHub Actions** before writing any gating code — this spike can invalidate the deployment story for the whole architecture, which is why it is step zero, not a caveat. (~half a day, including the CI fallback if needed.)
 
-| Step | Work | Ship gate | Effort |
-|---|---|---|---|
-| 0 | Lovable bindings spike (above) | Bindings + secrets readable in production | 0.5 day |
-| 1 | Content split + build script; premium files out of `public/`; `read.$.tsx` on server loader for premium paths — everything still free-to-read; 301 map live | CI leak-grep passes; old raw URLs 301 | 1 day |
-| 2 | KV binding + `LicenseService` + `/unlock` + session guard, all items still `premium: false`; test with a $0 Polar product's keys (and a $0 Gumroad product for the second adapter) | Activate/re-verify/deactivate round-trips on both platforms | 1–1.5 days |
-| 3 | Webhook routes + registration; sandbox refund on each platform → denylist entry within minutes | Refund kills access on both paths | 0.5–1 day |
-| 4 | Flip `premium: true` per the D5 map; llms.txt/sitemap/JSON-LD; Plausible funnel events; announce per 04-marketing-and-launch.md | Teasers render for anonymous; full content for licensed | 0.5 day |
-| 5 | CI artifact pipeline + R2 + stamped downloads (independent track, can overlap 2–4) | Stamped PDF downloads for entitled sessions | 1–2 days |
+| Step | Work                                                                                                                                                                               | Ship gate                                                   | Effort     |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------- |
+| 0    | Lovable bindings spike (above)                                                                                                                                                     | Bindings + secrets readable in production                   | 0.5 day    |
+| 1    | Content split + build script; premium files out of `public/`; `read.$.tsx` on server loader for premium paths — everything still free-to-read; 301 map live                        | CI leak-grep passes; old raw URLs 301                       | 1 day      |
+| 2    | KV binding + `LicenseService` + `/unlock` + session guard, all items still `premium: false`; test with a $0 Polar product's keys (and a $0 Gumroad product for the second adapter) | Activate/re-verify/deactivate round-trips on both platforms | 1–1.5 days |
+| 3    | Webhook routes + registration; sandbox refund on each platform → denylist entry within minutes                                                                                     | Refund kills access on both paths                           | 0.5–1 day  |
+| 4    | Flip `premium: true` per the D5 map; llms.txt/sitemap/JSON-LD; Plausible funnel events; announce per 04-marketing-and-launch.md                                                    | Teasers render for anonymous; full content for licensed     | 0.5 day    |
+| 5    | CI artifact pipeline + R2 + stamped downloads (independent track, can overlap 2–4)                                                                                                 | Stamped PDF downloads for entitled sessions                 | 1–2 days   |
 
 Total: **roughly 5–6.5 focused days**, with step 5 parallelizable. New runtime dependencies: `pdf-lib` (plus `fflate` when EPUB stamping lands) — nothing else. Steps 1–4 must precede the presale window in 06-roadmap-90-days.md; step 5 must precede first paid delivery. Support flows this architecture creates (seat resets via Polar's portal or Gumroad's `decrement_uses_count`, failed activations, refund handling) are budgeted inside the ~4 hrs/week ops allowance in 05-operations-legal-sustainability.md.

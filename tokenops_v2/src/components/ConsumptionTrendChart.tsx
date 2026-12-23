@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   CartesianGrid,
   Legend,
@@ -8,8 +8,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { TimeframeFilter } from '../types/tokenops';
+} from "recharts";
+import { TimeframeFilter } from "../types/tokenops";
 
 interface ConsumptionTrendChartProps {
   timeframe: TimeframeFilter;
@@ -23,18 +23,13 @@ export const ConsumptionTrendChart: React.FC<ConsumptionTrendChartProps> = ({
   optimizedTotalUsd,
 }) => {
   const data = React.useMemo(() => {
-    const points = timeframe === '7d' ? 7 : timeframe === '90d' ? 12 : 30;
+    const points = timeframe === "7d" ? 7 : timeframe === "90d" ? 12 : 30;
     const baseStep = baselineTotalUsd / points;
     const optStep = optimizedTotalUsd / points;
 
     const result = [];
     for (let i = 1; i <= points; i += 1) {
-      const label =
-        timeframe === '7d'
-          ? `Day ${i}`
-          : timeframe === '90d'
-          ? `Wk ${i}`
-          : `Day ${i}`;
+      const label = timeframe === "7d" ? `Day ${i}` : timeframe === "90d" ? `Wk ${i}` : `Day ${i}`;
 
       // Add minor realistic jitter
       const jitter = Math.sin(i * 1.5) * 0.08 + 1;
@@ -43,8 +38,8 @@ export const ConsumptionTrendChart: React.FC<ConsumptionTrendChartProps> = ({
 
       result.push({
         date: label,
-        'Unoptimized Spend': baseline,
-        'Net TokenOps Spend': optimized,
+        "Unoptimized Spend": baseline,
+        "Net TokenOps Spend": optimized,
       });
     }
     return result;
@@ -67,29 +62,19 @@ export const ConsumptionTrendChart: React.FC<ConsumptionTrendChartProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-            <XAxis
-              dataKey="date"
-              stroke="#64748b"
-              fontSize={11}
-              tickLine={false}
-            />
-            <YAxis
-              stroke="#64748b"
-              fontSize={11}
-              tickLine={false}
-              tickFormatter={(v) => `$${v}`}
-            />
+            <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickLine={false} />
+            <YAxis stroke="#64748b" fontSize={11} tickLine={false} tickFormatter={(v) => `$${v}`} />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#ffffff',
-                borderColor: '#e2e8f0',
-                borderRadius: '8px',
-                fontSize: '12px',
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+                backgroundColor: "#ffffff",
+                borderColor: "#e2e8f0",
+                borderRadius: "8px",
+                fontSize: "12px",
+                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
               }}
-              formatter={(value: any) => [`$${Number(value).toLocaleString()}`, '']}
+              formatter={(value: any) => [`$${Number(value).toLocaleString()}`, ""]}
             />
-            <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+            <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }} />
             <Line
               type="monotone"
               dataKey="Unoptimized Spend"

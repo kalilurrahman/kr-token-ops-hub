@@ -165,6 +165,36 @@ export function GlobalSearchCommand({
                 <span>Governance → Executive QBR Deck</span>
               </CommandItem>
               <CommandItem
+                value="open provider invoice vs token tracker reconciler audit"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/token-tracker", hash: "invoice-reconciler" });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Tracker → Provider Invoice vs. Token Tracker Reconciler</span>
+              </CommandItem>
+              <CommandItem
+                value="open month-end finops close pack dashboard exporter"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "month-end-close-pack" });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Month-End FinOps Close Pack Exporter</span>
+              </CommandItem>
+              <CommandItem
+                value="open central reader margin notes hub reading lists"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/reading-lists", hash: "margin-notes-hub" });
+                }}
+              >
+                <BookOpen strokeWidth={1.75} aria-hidden="true" />
+                <span>Reading Lists → Central Reader Margin Notes Hub</span>
+              </CommandItem>
+              <CommandItem
                 value="open vendor rfq scorecard procurement governance tab"
                 onSelect={() => {
                   setOpen(false);

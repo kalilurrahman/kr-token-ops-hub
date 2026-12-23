@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import { FeaturePolicy } from '../types/tokenops';
-import { computeFeatureCost } from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { createContext, useContext, useMemo, useState } from "react";
+import { FeaturePolicy } from "../types/tokenops";
+import { computeFeatureCost } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
-export type BillingSourceId = 'stripe' | 'aws';
+export type BillingSourceId = "stripe" | "aws";
 
 export interface BillingConnectorConfig {
   id: BillingSourceId;
@@ -11,7 +11,7 @@ export interface BillingConnectorConfig {
   integrationLabel: string;
   accountIdentifier: string;
   credentialRef: string;
-  syncFrequency: 'Every 15m' | 'Hourly' | 'Daily';
+  syncFrequency: "Every 15m" | "Hourly" | "Daily";
   connected: boolean;
   isSyncing: boolean;
   lastSyncAt: string;
@@ -28,12 +28,12 @@ export interface SyncedBillingRecord {
   invoiceOrBatchId: string;
   featureId: string;
   featureName: string;
-  environment: 'production' | 'staging';
+  environment: "production" | "staging";
   estimatedUsd: number;
   actualBilledUsd: number;
   varianceUsd: number;
   variancePct: number;
-  status: 'Reconciled' | 'Minor Variance' | 'Requires Review';
+  status: "Reconciled" | "Minor Variance" | "Requires Review";
   syncedAt: string;
 }
 
@@ -44,7 +44,7 @@ export interface BillingSyncHistoryItem {
   timestamp: string;
   recordsProcessed: number;
   totalBilledUsd: number;
-  status: 'Succeeded' | 'Partial';
+  status: "Succeeded" | "Partial";
   summary: string;
 }
 
@@ -53,14 +53,11 @@ interface FinOpsConnectorContextValue {
   syncHistory: BillingSyncHistoryItem[];
   syncNonce: number;
   toggleConnection: (id: BillingSourceId) => void;
-  updateConnectorConfig: (
-    id: BillingSourceId,
-    patch: Partial<BillingConnectorConfig>
-  ) => void;
-  triggerSync: (id: BillingSourceId | 'all', features: FeaturePolicy[]) => void;
+  updateConnectorConfig: (id: BillingSourceId, patch: Partial<BillingConnectorConfig>) => void;
+  triggerSync: (id: BillingSourceId | "all", features: FeaturePolicy[]) => void;
   computeReconciliation: (
     features: FeaturePolicy[],
-    multiplier?: number
+    multiplier?: number,
   ) => {
     records: SyncedBillingRecord[];
     byFeatureId: Record<
@@ -72,7 +69,7 @@ interface FinOpsConnectorContextValue {
         estimatedUsd: number;
         varianceUsd: number;
         variancePct: number;
-        status: SyncedBillingRecord['status'];
+        status: SyncedBillingRecord["status"];
       }
     >;
     totals: {
@@ -87,63 +84,61 @@ interface FinOpsConnectorContextValue {
   };
 }
 
-const FinOpsConnectorContext = createContext<FinOpsConnectorContextValue | null>(
-  null
-);
+const FinOpsConnectorContext = createContext<FinOpsConnectorContextValue | null>(null);
 
 const INITIAL_CONNECTORS: Record<BillingSourceId, BillingConnectorConfig> = {
   stripe: {
-    id: 'stripe',
-    providerName: 'Stripe Billing',
-    integrationLabel: 'Metered AI Usage & Customer Invoices',
-    accountIdentifier: 'acct_1Q9xTokenOpsLive',
-    credentialRef: 'rk_live_••••••••••••89a2',
-    syncFrequency: 'Every 15m',
+    id: "stripe",
+    providerName: "Stripe Billing",
+    integrationLabel: "Metered AI Usage & Customer Invoices",
+    accountIdentifier: "acct_1Q9xTokenOpsLive",
+    credentialRef: "rk_live_••••••••••••89a2",
+    syncFrequency: "Every 15m",
     connected: true,
     isSyncing: false,
-    lastSyncAt: '2 mins ago',
+    lastSyncAt: "2 mins ago",
     recordsSynced: 1428,
     includeCreditsAndDiscounts: true,
     varianceMultiplier: 1.018,
-    notes: 'Reconciles metered AI billing line items, overage fees, and invoice credits.',
+    notes: "Reconciles metered AI billing line items, overage fees, and invoice credits.",
   },
   aws: {
-    id: 'aws',
-    providerName: 'AWS Billing (CUR)',
-    integrationLabel: 'AWS Cost & Usage Report (Bedrock + AI Infra)',
-    accountIdentifier: '4920-8814-3301 (us-east-1)',
-    credentialRef: 'arn:aws:iam::492088143301:role/TokenOpsCURReader',
-    syncFrequency: 'Hourly',
+    id: "aws",
+    providerName: "AWS Billing (CUR)",
+    integrationLabel: "AWS Cost & Usage Report (Bedrock + AI Infra)",
+    accountIdentifier: "4920-8814-3301 (us-east-1)",
+    credentialRef: "arn:aws:iam::492088143301:role/TokenOpsCURReader",
+    syncFrequency: "Hourly",
     connected: true,
     isSyncing: false,
-    lastSyncAt: '9 mins ago',
+    lastSyncAt: "9 mins ago",
     recordsSynced: 3890,
     includeCreditsAndDiscounts: true,
     varianceMultiplier: 0.964,
-    notes: 'Ingests hourly Parquet CUR exports with EDP volume discounts & data transfer fees.',
+    notes: "Ingests hourly Parquet CUR exports with EDP volume discounts & data transfer fees.",
   },
 };
 
 const INITIAL_HISTORY: BillingSyncHistoryItem[] = [
   {
-    id: 'sync-101',
-    source: 'stripe',
-    sourceLabel: 'Stripe Billing',
-    timestamp: 'Today 02:07 UTC',
+    id: "sync-101",
+    source: "stripe",
+    sourceLabel: "Stripe Billing",
+    timestamp: "Today 02:07 UTC",
     recordsProcessed: 312,
     totalBilledUsd: 4280.45,
-    status: 'Succeeded',
-    summary: 'Pulled latest metered usage events and customer invoice settlements.',
+    status: "Succeeded",
+    summary: "Pulled latest metered usage events and customer invoice settlements.",
   },
   {
-    id: 'sync-102',
-    source: 'aws',
-    sourceLabel: 'AWS Billing (CUR)',
-    timestamp: 'Today 02:00 UTC',
+    id: "sync-102",
+    source: "aws",
+    sourceLabel: "AWS Billing (CUR)",
+    timestamp: "Today 02:00 UTC",
     recordsProcessed: 845,
     totalBilledUsd: 5912.18,
-    status: 'Succeeded',
-    summary: 'Ingested s3://finops-cur-us-east-1/hourly Parquet partition with EDP credits.',
+    status: "Succeeded",
+    summary: "Ingested s3://finops-cur-us-east-1/hourly Parquet partition with EDP credits.",
   },
 ];
 
@@ -151,23 +146,21 @@ const INITIAL_HISTORY: BillingSyncHistoryItem[] = [
 function getFeatureBillingSplit(
   feature: FeaturePolicy,
   syncNonce: number,
-  includeCredits: boolean
+  includeCredits: boolean,
 ): {
   stripeShare: number;
   awsShare: number;
   stripeOffsetFactor: number;
   awsOffsetFactor: number;
 } {
-  const hash = feature.id
-    .split('')
-    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const hash = feature.id.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const jitter = ((hash + syncNonce * 7) % 11) - 5; // -5..+5
 
   // Workflows heavy on Amazon/Anthropic or RAG use more AWS Billing; customer-facing metered SaaS uses Stripe
   const isAwsHeavy =
-    feature.targetModelId.includes('claude') ||
-    feature.baselineModelId.includes('claude') ||
-    feature.workflowType === 'RAG Support';
+    feature.targetModelId.includes("claude") ||
+    feature.baselineModelId.includes("claude") ||
+    feature.workflowType === "RAG Support";
 
   const stripeShare = isAwsHeavy ? 0.38 : 0.62;
   const awsShare = 1 - stripeShare;
@@ -179,14 +172,11 @@ function getFeatureBillingSplit(
   return { stripeShare, awsShare, stripeOffsetFactor, awsOffsetFactor };
 }
 
-export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
+export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
   const [connectors, setConnectors] =
     useState<Record<BillingSourceId, BillingConnectorConfig>>(INITIAL_CONNECTORS);
-  const [syncHistory, setSyncHistory] =
-    useState<BillingSyncHistoryItem[]>(INITIAL_HISTORY);
+  const [syncHistory, setSyncHistory] = useState<BillingSyncHistoryItem[]>(INITIAL_HISTORY);
   const [syncNonce, setSyncNonce] = useState(0);
 
   const toggleConnection = (id: BillingSourceId) => {
@@ -197,14 +187,14 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
       [id]: {
         ...prev[id],
         connected: nextConnected,
-        lastSyncAt: nextConnected ? 'Just connected' : 'Paused',
+        lastSyncAt: nextConnected ? "Just connected" : "Paused",
       },
     }));
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: nextConnected ? 'Info' : 'Warning',
-      sourceModule: 'FinOps Connector',
+      category: "Configuration Change",
+      severity: nextConnected ? "Info" : "Warning",
+      sourceModule: "FinOps Connector",
       action: nextConnected
         ? `Connected ${current.providerName}`
         : `Disconnected ${current.providerName}`,
@@ -215,25 +205,17 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
     });
   };
 
-  const updateConnectorConfig = (
-    id: BillingSourceId,
-    patch: Partial<BillingConnectorConfig>
-  ) => {
+  const updateConnectorConfig = (id: BillingSourceId, patch: Partial<BillingConnectorConfig>) => {
     setConnectors((prev) => ({
       ...prev,
       [id]: { ...prev[id], ...patch },
     }));
   };
 
-  const triggerSync = (
-    target: BillingSourceId | 'all',
-    features: FeaturePolicy[]
-  ) => {
+  const triggerSync = (target: BillingSourceId | "all", features: FeaturePolicy[]) => {
     const targets: BillingSourceId[] =
-      target === 'all'
-        ? (['stripe', 'aws'] as BillingSourceId[]).filter(
-            (id) => connectors[id].connected
-          )
+      target === "all"
+        ? (["stripe", "aws"] as BillingSourceId[]).filter((id) => connectors[id].connected)
         : [target];
 
     if (targets.length === 0) return;
@@ -251,24 +233,21 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
     window.setTimeout(() => {
       setSyncNonce(nextNonce);
       const now = new Date();
-      const hh = String(now.getUTCHours()).padStart(2, '0');
-      const mm = String(now.getUTCMinutes()).padStart(2, '0');
+      const hh = String(now.getUTCHours()).padStart(2, "0");
+      const mm = String(now.getUTCMinutes()).padStart(2, "0");
       const timeLabel = `Today ${hh}:${mm} UTC`;
 
-      const estimatedSum = features.reduce(
-        (sum, f) => sum + computeFeatureCost(f).optimizedUsd,
-        0
-      );
+      const estimatedSum = features.reduce((sum, f) => sum + computeFeatureCost(f).optimizedUsd, 0);
 
       setConnectors((prev) => {
         const next = { ...prev };
         targets.forEach((id) => {
-          const addedRecords = id === 'stripe' ? 248 : 614;
+          const addedRecords = id === "stripe" ? 248 : 614;
           next[id] = {
             ...next[id],
             connected: true,
             isSyncing: false,
-            lastSyncAt: 'Just now',
+            lastSyncAt: "Just now",
             recordsSynced: prev[id].recordsSynced + addedRecords,
           };
         });
@@ -277,21 +256,21 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
 
       const newHistoryEntries: BillingSyncHistoryItem[] = targets.map((id) => {
         const cfg = connectors[id];
-        const splitRatio = id === 'stripe' ? 0.52 : 0.48;
-        const factor = id === 'stripe' ? 1.018 : cfg.includeCreditsAndDiscounts ? 0.964 : 1.012;
+        const splitRatio = id === "stripe" ? 0.52 : 0.48;
+        const factor = id === "stripe" ? 1.018 : cfg.includeCreditsAndDiscounts ? 0.964 : 1.012;
         const billed = Number((estimatedSum * splitRatio * factor).toFixed(2));
         return {
           id: `sync-${Date.now()}-${id}`,
           source: id,
           sourceLabel: cfg.providerName,
           timestamp: timeLabel,
-          recordsProcessed: id === 'stripe' ? 248 : 614,
+          recordsProcessed: id === "stripe" ? 248 : 614,
           totalBilledUsd: billed,
-          status: 'Succeeded',
+          status: "Succeeded",
           summary:
-            id === 'stripe'
+            id === "stripe"
               ? `Synced metered usage & Stripe invoices for ${features.length} features.`
-              : `Ingested AWS CUR partition (${cfg.includeCreditsAndDiscounts ? 'with EDP discounts' : 'list pricing'}).`,
+              : `Ingested AWS CUR partition (${cfg.includeCreditsAndDiscounts ? "with EDP discounts" : "list pricing"}).`,
         };
       });
 
@@ -300,9 +279,9 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
       targets.forEach((id) => {
         const cfg = connectors[id];
         recordAuditEvent({
-          category: 'Configuration Change',
-          severity: 'Info',
-          sourceModule: 'FinOps Connector',
+          category: "Configuration Change",
+          severity: "Info",
+          sourceModule: "FinOps Connector",
           action: `Synced ${cfg.providerName} Ledger`,
           resource: cfg.accountIdentifier,
           details: `Reconciled actual billed spend across ${features.length} AI features for Margin Ledger comparison.`,
@@ -312,141 +291,137 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
   };
 
   const computeReconciliation = useMemo(
-    () => (features: FeaturePolicy[], multiplier = 1) => {
-      const stripeConnected = connectors.stripe.connected;
-      const awsConnected = connectors.aws.connected;
-      const anyConnected = stripeConnected || awsConnected;
+    () =>
+      (features: FeaturePolicy[], multiplier = 1) => {
+        const stripeConnected = connectors.stripe.connected;
+        const awsConnected = connectors.aws.connected;
+        const anyConnected = stripeConnected || awsConnected;
 
-      const records: SyncedBillingRecord[] = [];
-      const byFeatureId: Record<
-        string,
-        {
-          actualUsd: number;
-          stripeActualUsd: number;
-          awsActualUsd: number;
-          estimatedUsd: number;
-          varianceUsd: number;
-          variancePct: number;
-          status: SyncedBillingRecord['status'];
-        }
-      > = {};
+        const records: SyncedBillingRecord[] = [];
+        const byFeatureId: Record<
+          string,
+          {
+            actualUsd: number;
+            stripeActualUsd: number;
+            awsActualUsd: number;
+            estimatedUsd: number;
+            varianceUsd: number;
+            variancePct: number;
+            status: SyncedBillingRecord["status"];
+          }
+        > = {};
 
-      let totalEstimated = 0;
-      let totalActual = 0;
-      let totalStripe = 0;
-      let totalAws = 0;
+        let totalEstimated = 0;
+        let totalActual = 0;
+        let totalStripe = 0;
+        let totalAws = 0;
 
-      features.forEach((feature, idx) => {
-        const cost = computeFeatureCost(feature, multiplier);
-        const est = cost.optimizedUsd;
-        const {
-          stripeShare,
-          awsShare,
-          stripeOffsetFactor,
-          awsOffsetFactor,
-        } = getFeatureBillingSplit(
-          feature,
-          syncNonce,
-          connectors.aws.includeCreditsAndDiscounts
-        );
+        features.forEach((feature, idx) => {
+          const cost = computeFeatureCost(feature, multiplier);
+          const est = cost.optimizedUsd;
+          const { stripeShare, awsShare, stripeOffsetFactor, awsOffsetFactor } =
+            getFeatureBillingSplit(feature, syncNonce, connectors.aws.includeCreditsAndDiscounts);
 
-        const estStripePortion = est * stripeShare;
-        const estAwsPortion = est * awsShare;
+          const estStripePortion = est * stripeShare;
+          const estAwsPortion = est * awsShare;
 
-        const stripeActual = stripeConnected
-          ? estStripePortion * stripeOffsetFactor
-          : estStripePortion;
-        const awsActual = awsConnected
-          ? estAwsPortion * awsOffsetFactor
-          : estAwsPortion;
+          const stripeActual = stripeConnected
+            ? estStripePortion * stripeOffsetFactor
+            : estStripePortion;
+          const awsActual = awsConnected ? estAwsPortion * awsOffsetFactor : estAwsPortion;
 
-        const actualTotal = stripeActual + awsActual;
-        const varianceUsd = actualTotal - est;
-        const variancePct = est > 0 ? (varianceUsd / est) * 100 : 0;
+          const actualTotal = stripeActual + awsActual;
+          const varianceUsd = actualTotal - est;
+          const variancePct = est > 0 ? (varianceUsd / est) * 100 : 0;
 
-        const absPct = Math.abs(variancePct);
-        const status: SyncedBillingRecord['status'] =
-          absPct > 4.5
-            ? 'Requires Review'
-            : absPct > 1.8
-            ? 'Minor Variance'
-            : 'Reconciled';
+          const absPct = Math.abs(variancePct);
+          const status: SyncedBillingRecord["status"] =
+            absPct > 4.5 ? "Requires Review" : absPct > 1.8 ? "Minor Variance" : "Reconciled";
 
-        byFeatureId[feature.id] = {
-          actualUsd: actualTotal,
-          stripeActualUsd: stripeActual,
-          awsActualUsd: awsActual,
-          estimatedUsd: est,
-          varianceUsd,
-          variancePct,
-          status,
+          byFeatureId[feature.id] = {
+            actualUsd: actualTotal,
+            stripeActualUsd: stripeActual,
+            awsActualUsd: awsActual,
+            estimatedUsd: est,
+            varianceUsd,
+            variancePct,
+            status,
+          };
+
+          totalEstimated += est;
+          totalActual += actualTotal;
+          totalStripe += stripeConnected ? stripeActual : 0;
+          totalAws += awsConnected ? awsActual : 0;
+
+          if (stripeConnected) {
+            const sVar = stripeActual - estStripePortion;
+            const sPct = estStripePortion > 0 ? (sVar / estStripePortion) * 100 : 0;
+            records.push({
+              id: `rec-stripe-${feature.id}`,
+              source: "stripe",
+              sourceLabel: "Stripe Billing",
+              invoiceOrBatchId: `in_1Q9x${104 + idx}A`,
+              featureId: feature.id,
+              featureName: feature.featureName,
+              environment: feature.environment,
+              estimatedUsd: estStripePortion,
+              actualBilledUsd: stripeActual,
+              varianceUsd: sVar,
+              variancePct: sPct,
+              status:
+                Math.abs(sPct) > 4.5
+                  ? "Requires Review"
+                  : Math.abs(sPct) > 1.8
+                    ? "Minor Variance"
+                    : "Reconciled",
+              syncedAt: connectors.stripe.lastSyncAt,
+            });
+          }
+
+          if (awsConnected) {
+            const aVar = awsActual - estAwsPortion;
+            const aPct = estAwsPortion > 0 ? (aVar / estAwsPortion) * 100 : 0;
+            records.push({
+              id: `rec-aws-${feature.id}`,
+              source: "aws",
+              sourceLabel: "AWS Billing (CUR)",
+              invoiceOrBatchId: `cur-202612-${String(210 + idx)}`,
+              featureId: feature.id,
+              featureName: feature.featureName,
+              environment: feature.environment,
+              estimatedUsd: estAwsPortion,
+              actualBilledUsd: awsActual,
+              varianceUsd: aVar,
+              variancePct: aPct,
+              status:
+                Math.abs(aPct) > 4.5
+                  ? "Requires Review"
+                  : Math.abs(aPct) > 1.8
+                    ? "Minor Variance"
+                    : "Reconciled",
+              syncedAt: connectors.aws.lastSyncAt,
+            });
+          }
+        });
+
+        const totalVarianceUsd = totalActual - totalEstimated;
+        const totalVariancePct = totalEstimated > 0 ? (totalVarianceUsd / totalEstimated) * 100 : 0;
+
+        return {
+          records,
+          byFeatureId,
+          totals: {
+            estimatedUsd: totalEstimated,
+            actualUsd: totalActual,
+            stripeActualUsd: totalStripe,
+            awsActualUsd: totalAws,
+            varianceUsd: totalVarianceUsd,
+            variancePct: totalVariancePct,
+            anyConnected,
+          },
         };
-
-        totalEstimated += est;
-        totalActual += actualTotal;
-        totalStripe += stripeConnected ? stripeActual : 0;
-        totalAws += awsConnected ? awsActual : 0;
-
-        if (stripeConnected) {
-          const sVar = stripeActual - estStripePortion;
-          const sPct = estStripePortion > 0 ? (sVar / estStripePortion) * 100 : 0;
-          records.push({
-            id: `rec-stripe-${feature.id}`,
-            source: 'stripe',
-            sourceLabel: 'Stripe Billing',
-            invoiceOrBatchId: `in_1Q9x${104 + idx}A`,
-            featureId: feature.id,
-            featureName: feature.featureName,
-            environment: feature.environment,
-            estimatedUsd: estStripePortion,
-            actualBilledUsd: stripeActual,
-            varianceUsd: sVar,
-            variancePct: sPct,
-            status: Math.abs(sPct) > 4.5 ? 'Requires Review' : Math.abs(sPct) > 1.8 ? 'Minor Variance' : 'Reconciled',
-            syncedAt: connectors.stripe.lastSyncAt,
-          });
-        }
-
-        if (awsConnected) {
-          const aVar = awsActual - estAwsPortion;
-          const aPct = estAwsPortion > 0 ? (aVar / estAwsPortion) * 100 : 0;
-          records.push({
-            id: `rec-aws-${feature.id}`,
-            source: 'aws',
-            sourceLabel: 'AWS Billing (CUR)',
-            invoiceOrBatchId: `cur-202612-${String(210 + idx)}`,
-            featureId: feature.id,
-            featureName: feature.featureName,
-            environment: feature.environment,
-            estimatedUsd: estAwsPortion,
-            actualBilledUsd: awsActual,
-            varianceUsd: aVar,
-            variancePct: aPct,
-            status: Math.abs(aPct) > 4.5 ? 'Requires Review' : Math.abs(aPct) > 1.8 ? 'Minor Variance' : 'Reconciled',
-            syncedAt: connectors.aws.lastSyncAt,
-          });
-        }
-      });
-
-      const totalVarianceUsd = totalActual - totalEstimated;
-      const totalVariancePct =
-        totalEstimated > 0 ? (totalVarianceUsd / totalEstimated) * 100 : 0;
-
-      return {
-        records,
-        byFeatureId,
-        totals: {
-          estimatedUsd: totalEstimated,
-          actualUsd: totalActual,
-          stripeActualUsd: totalStripe,
-          awsActualUsd: totalAws,
-          varianceUsd: totalVarianceUsd,
-          variancePct: totalVariancePct,
-          anyConnected,
-        },
-      };
-    },
-    [connectors, syncNonce]
+      },
+    [connectors, syncNonce],
   );
 
   return (
@@ -469,9 +444,7 @@ export const FinOpsConnectorProvider: React.FC<{ children: React.ReactNode }> = 
 export function useFinOpsConnector(): FinOpsConnectorContextValue {
   const ctx = useContext(FinOpsConnectorContext);
   if (!ctx) {
-    throw new Error(
-      'useFinOpsConnector must be used within a FinOpsConnectorProvider'
-    );
+    throw new Error("useFinOpsConnector must be used within a FinOpsConnectorProvider");
   }
   return ctx;
 }

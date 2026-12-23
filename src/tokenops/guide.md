@@ -885,13 +885,13 @@ Alert: Cost per request spiked 12%. Investigate model changes or prompt growth.
 
 #### **For Finance & FinOps**
 
-| Metric                 | Formula                   | Target                                         |
-| ---------------------- | ------------------------- | ---------------------------------------------- |
-| Cost by team           | Sum of costs per team     | For chargeback/allocation                      |
-| Cost trend             | Month-over-month change   | Should be flat or declining (if optimizing)    |
-| Cost per feature       | Sum of costs per feature  | Prioritize high-cost features for optimization |
-| Token velocity         | Tokens consumed per day   | Should show optimization flattening curve      |
-| Blended cost per 1M tokens | Total cost ÷ total tokens (millions) | Target 20-30% reduction YoY        |
+| Metric                     | Formula                              | Target                                         |
+| -------------------------- | ------------------------------------ | ---------------------------------------------- |
+| Cost by team               | Sum of costs per team                | For chargeback/allocation                      |
+| Cost trend                 | Month-over-month change              | Should be flat or declining (if optimizing)    |
+| Cost per feature           | Sum of costs per feature             | Prioritize high-cost features for optimization |
+| Token velocity             | Tokens consumed per day              | Should show optimization flattening curve      |
+| Blended cost per 1M tokens | Total cost ÷ total tokens (millions) | Target 20-30% reduction YoY                    |
 
 **Dashboard:**
 

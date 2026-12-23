@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Download, RotateCcw, Search, ShieldAlert } from 'lucide-react';
-import { CustomerMarginRow } from '../types/tokenops';
-import { formatCompactNumber, formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { AlertTriangle, Download, RotateCcw, Search, ShieldAlert } from "lucide-react";
+import { CustomerMarginRow } from "../types/tokenops";
+import { formatCompactNumber, formatCurrency } from "../utils/costCalculator";
 
 interface MarginGuardrailsProps {
   customers: CustomerMarginRow[];
@@ -19,15 +19,15 @@ interface LoopIncident {
   reason: string;
 }
 
-type MarginFilter = 'all' | 'healthy' | 'at_risk' | 'negative';
+type MarginFilter = "all" | "healthy" | "at_risk" | "negative";
 
 export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
   customers,
   onToggleThrottle,
   onSimulateLoopBlocked,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [marginFilter, setMarginFilter] = useState<MarginFilter>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [marginFilter, setMarginFilter] = useState<MarginFilter>("all");
 
   // Guardrail Policy State
   const [orgMonthlyCapUsd, setOrgMonthlyCapUsd] = useState(8500);
@@ -37,22 +37,22 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
 
   const [incidents, setIncidents] = useState<LoopIncident[]>([
     {
-      id: 'inc-1',
-      timestamp: 'Today 09:14 UTC',
-      customerName: 'Brightleaf Retail Group',
-      workflow: 'Helpdesk Draft Copilot',
+      id: "inc-1",
+      timestamp: "Today 09:14 UTC",
+      customerName: "Brightleaf Retail Group",
+      workflow: "Helpdesk Draft Copilot",
       turnsBlocked: 19,
       savedUsd: 46.8,
       reason: `Halted at turn ${maxAgentTurns}: identical tool_call signature repeated`,
     },
     {
-      id: 'inc-2',
-      timestamp: 'Yesterday 18:42 UTC',
-      customerName: 'Kestrel Freight Tech',
-      workflow: 'Billing Dispute Agent',
+      id: "inc-2",
+      timestamp: "Yesterday 18:42 UTC",
+      customerName: "Kestrel Freight Tech",
+      workflow: "Billing Dispute Agent",
       turnsBlocked: 11,
       savedUsd: 29.0,
-      reason: 'Customer AI COGS exceeded 80% of Starter ($99) MRR threshold',
+      reason: "Customer AI COGS exceeded 80% of Starter ($99) MRR threshold",
     },
   ]);
 
@@ -60,32 +60,30 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
     return customers.map((c) => {
       const marginUsd = c.mrrUsd - c.aiSpendUsd;
       const marginPct = c.mrrUsd > 0 ? (marginUsd / c.mrrUsd) * 100 : 0;
-      const status: 'healthy' | 'at_risk' | 'negative' =
-        marginPct < 0 ? 'negative' : marginPct < 55 ? 'at_risk' : 'healthy';
+      const status: "healthy" | "at_risk" | "negative" =
+        marginPct < 0 ? "negative" : marginPct < 55 ? "at_risk" : "healthy";
       return { ...c, marginUsd, marginPct, status };
     });
   }, [customers]);
 
   const filteredCustomers = useMemo(() => {
     return enrichedCustomers
-      .filter((c) => marginFilter === 'all' || c.status === marginFilter)
-      .filter((c) =>
-        c.companyName.toLowerCase().includes(searchQuery.trim().toLowerCase())
-      );
+      .filter((c) => marginFilter === "all" || c.status === marginFilter)
+      .filter((c) => c.companyName.toLowerCase().includes(searchQuery.trim().toLowerCase()));
   }, [enrichedCustomers, marginFilter, searchQuery]);
 
   const handleTriggerLoopSimulation = () => {
     const targetCustomer =
-      enrichedCustomers.find((c) => c.status !== 'healthy') ?? enrichedCustomers[0];
+      enrichedCustomers.find((c) => c.status !== "healthy") ?? enrichedCustomers[0];
     const savedUsd = Number((maxAgentTurns * 6.4).toFixed(2));
     onSimulateLoopBlocked(savedUsd);
 
     setIncidents((prev) => [
       {
         id: `inc-${Date.now()}`,
-        timestamp: 'Just now',
-        customerName: targetCustomer?.companyName ?? 'Brightleaf Retail Group',
-        workflow: 'Billing Dispute Agent',
+        timestamp: "Just now",
+        customerName: targetCustomer?.companyName ?? "Brightleaf Retail Group",
+        workflow: "Billing Dispute Agent",
         turnsBlocked: 24 - maxAgentTurns,
         savedUsd,
         reason: `Circuit-breaker tripped at turn ${maxAgentTurns} (Context cap: ${maxContextTokens.toLocaleString()} tok)`,
@@ -96,14 +94,14 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
 
   const handleExportCsv = () => {
     const headers = [
-      'Customer Name',
-      'Plan Name',
-      'MRR (USD)',
-      'Monthly Calls',
-      'AI Spend (USD)',
-      'Gross Margin (%)',
-      'Margin Status',
-      'Throttled',
+      "Customer Name",
+      "Plan Name",
+      "MRR (USD)",
+      "Monthly Calls",
+      "AI Spend (USD)",
+      "Gross Margin (%)",
+      "Margin Status",
+      "Throttled",
     ];
 
     const rows = enrichedCustomers.map((c) => [
@@ -114,17 +112,16 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
       c.aiSpendUsd.toFixed(2),
       c.marginPct.toFixed(1),
       c.status,
-      c.throttled ? 'Yes' : 'No',
+      c.throttled ? "Yes" : "No",
     ]);
 
-    const csvContent =
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.setAttribute('download', 'tokenops_customer_margin_ledger.csv');
+    link.setAttribute("download", "tokenops_customer_margin_ledger.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -136,7 +133,8 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Scale Upsell Module <span aria-hidden="true">·</span> B2B SaaS AI COGS &amp; Loop Circuit Breakers
+            Scale Upsell Module <span aria-hidden="true">·</span> B2B SaaS AI COGS &amp; Loop
+            Circuit Breakers
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Customer Margins &amp; Runtime Guardrails
@@ -295,7 +293,8 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
                 </div>
                 <p className="mt-0.5 text-xs text-slate-600">{inc.reason}</p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {inc.timestamp} <span aria-hidden="true">·</span> {inc.turnsBlocked} runaway turns prevented
+                  {inc.timestamp} <span aria-hidden="true">·</span> {inc.turnsBlocked} runaway turns
+                  prevented
                 </p>
               </div>
             ))}
@@ -330,10 +329,10 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
             <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5">
               {(
                 [
-                  { id: 'all', label: 'All' },
-                  { id: 'healthy', label: 'Healthy' },
-                  { id: 'at_risk', label: 'At Risk' },
-                  { id: 'negative', label: 'Negative' },
+                  { id: "all", label: "All" },
+                  { id: "healthy", label: "Healthy" },
+                  { id: "at_risk", label: "At Risk" },
+                  { id: "negative", label: "Negative" },
                 ] as { id: MarginFilter; label: string }[]
               ).map((tab) => (
                 <button
@@ -342,8 +341,8 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
                   onClick={() => setMarginFilter(tab.id)}
                   className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                     marginFilter === tab.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {tab.label}
@@ -376,8 +375,7 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
               ) : (
                 filteredCustomers.map((c) => {
                   const exceedsPolicy =
-                    (c.aiSpendUsd / Math.max(1, c.mrrUsd)) * 100 >
-                    perCustomerCeilingPct;
+                    (c.aiSpendUsd / Math.max(1, c.mrrUsd)) * 100 > perCustomerCeilingPct;
 
                   return (
                     <tr key={c.id} className="hover:bg-slate-50">
@@ -398,22 +396,22 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
                       </td>
                       <td
                         className={`px-4 py-3 text-right font-mono font-semibold tabular-nums ${
-                          c.status === 'negative'
-                            ? 'text-red-600'
-                            : c.status === 'at_risk'
-                            ? 'text-amber-700'
-                            : 'text-emerald-700'
+                          c.status === "negative"
+                            ? "text-red-600"
+                            : c.status === "at_risk"
+                              ? "text-amber-700"
+                              : "text-emerald-700"
                         }`}
                       >
                         {c.marginPct.toFixed(1)}%
                       </td>
                       <td className="px-4 py-3">
-                        {c.status === 'negative' ? (
+                        {c.status === "negative" ? (
                           <span className="inline-flex items-center gap-1 font-medium text-red-600">
                             <AlertTriangle className="h-3.5 w-3.5" />
                             Negative Margin
                           </span>
-                        ) : exceedsPolicy || c.status === 'at_risk' ? (
+                        ) : exceedsPolicy || c.status === "at_risk" ? (
                           <span className="font-medium text-amber-700">
                             Exceeds {perCustomerCeilingPct}% COGS Ceiling
                           </span>
@@ -427,11 +425,11 @@ export const MarginGuardrails: React.FC<MarginGuardrailsProps> = ({
                           onClick={() => onToggleThrottle(c.id)}
                           className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                             c.throttled
-                              ? 'bg-amber-600 text-white'
-                              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                              ? "bg-amber-600 text-white"
+                              : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
                           }`}
                         >
-                          {c.throttled ? 'Economy Throttled' : 'Throttle to Economy'}
+                          {c.throttled ? "Economy Throttled" : "Throttle to Economy"}
                         </button>
                       </td>
                     </tr>

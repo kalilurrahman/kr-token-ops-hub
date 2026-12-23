@@ -1,8 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Check, FileSpreadsheet, Play, RotateCcw, Upload } from 'lucide-react';
-import { DEFAULT_AUDIT_ITEMS, SAMPLE_BILLING_CSV } from '../data/mockData';
-import { AuditLineItem, NavSection } from '../types/tokenops';
-import { formatCompactNumber, formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useRef, useState } from "react";
+import { Check, FileSpreadsheet, Play, RotateCcw, Upload } from "lucide-react";
+import { DEFAULT_AUDIT_ITEMS, SAMPLE_BILLING_CSV } from "../data/mockData";
+import { AuditLineItem, NavSection } from "../types/tokenops";
+import { formatCompactNumber, formatCurrency } from "../utils/costCalculator";
 
 interface WasteAuditToolProps {
   onApplyRecommendedPolicies: () => void;
@@ -18,13 +18,13 @@ function parseBillingCsv(raw: string): { items: AuditLineItem[]; error: string |
   if (lines.length < 2) {
     return {
       items: [],
-      error: 'Include a header row and at least one billing line item.',
+      error: "Include a header row and at least one billing line item.",
     };
   }
 
   const parsed: AuditLineItem[] = [];
   for (let i = 1; i < lines.length; i += 1) {
-    const cols = lines[i].split(',').map((c) => c.trim());
+    const cols = lines[i].split(",").map((c) => c.trim());
     if (cols.length < 7) {
       return {
         items: [],
@@ -80,38 +80,33 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
       const lowerModel = item.model.toLowerCase();
       const lowerFeature = item.feature.toLowerCase();
       const isFrontier =
-        lowerModel.includes('4o') ||
-        lowerModel.includes('sonnet') ||
-        lowerModel.includes('pro') ||
-        lowerModel.includes('opus');
+        lowerModel.includes("4o") ||
+        lowerModel.includes("sonnet") ||
+        lowerModel.includes("pro") ||
+        lowerModel.includes("opus");
       const isComplexAgent =
-        lowerFeature.includes('agent') ||
-        lowerFeature.includes('dispute') ||
-        lowerFeature.includes('redline');
+        lowerFeature.includes("agent") ||
+        lowerFeature.includes("dispute") ||
+        lowerFeature.includes("redline");
 
       // Realistic recoverable waste estimates
       const overProvisionedSavings =
         isFrontier && !isComplexAgent ? item.spendUsd * 0.44 : item.spendUsd * 0.08;
       const prefixCacheSavings = item.spendUsd * 0.12;
-      const semanticDupSavings = isComplexAgent
-        ? item.spendUsd * 0.04
-        : item.spendUsd * 0.14;
+      const semanticDupSavings = isComplexAgent ? item.spendUsd * 0.04 : item.spendUsd * 0.14;
       const contextBloatSavings = item.spendUsd * 0.06;
 
       const totalRowSavings = Math.min(
         item.spendUsd * 0.78,
-        overProvisionedSavings +
-          prefixCacheSavings +
-          semanticDupSavings +
-          contextBloatSavings
+        overProvisionedSavings + prefixCacheSavings + semanticDupSavings + contextBloatSavings,
       );
 
       const recommendation =
         isFrontier && !isComplexAgent
-          ? 'Route 80% traffic to Flash/Mini + Prefix Cache'
+          ? "Route 80% traffic to Flash/Mini + Prefix Cache"
           : isComplexAgent
-          ? 'Keep Frontier + Enable Loop Cap & Prefix Cache'
-          : 'Enable Semantic Cache + Batch API';
+            ? "Keep Frontier + Enable Loop Cap & Prefix Cache"
+            : "Enable Semantic Cache + Batch API";
 
       return {
         item,
@@ -124,26 +119,11 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
       };
     });
 
-    const overProvisionedTotal = rowBreakdowns.reduce(
-      (s, r) => s + r.overProvisionedSavings,
-      0
-    );
-    const prefixTotal = rowBreakdowns.reduce(
-      (s, r) => s + r.prefixCacheSavings,
-      0
-    );
-    const semanticTotal = rowBreakdowns.reduce(
-      (s, r) => s + r.semanticDupSavings,
-      0
-    );
-    const loopBloatTotal = rowBreakdowns.reduce(
-      (s, r) => s + r.contextBloatSavings,
-      0
-    );
-    const monthlySavings = rowBreakdowns.reduce(
-      (s, r) => s + r.totalRowSavings,
-      0
-    );
+    const overProvisionedTotal = rowBreakdowns.reduce((s, r) => s + r.overProvisionedSavings, 0);
+    const prefixTotal = rowBreakdowns.reduce((s, r) => s + r.prefixCacheSavings, 0);
+    const semanticTotal = rowBreakdowns.reduce((s, r) => s + r.semanticDupSavings, 0);
+    const loopBloatTotal = rowBreakdowns.reduce((s, r) => s + r.contextBloatSavings, 0);
+    const monthlySavings = rowBreakdowns.reduce((s, r) => s + r.totalRowSavings, 0);
     const annualizedSavings = monthlySavings * 12;
     const growthPlanCost = 299;
     const paybackMultiple = monthlySavings / growthPlanCost;
@@ -156,23 +136,23 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
       paybackMultiple,
       levers: [
         {
-          name: 'Over-Provisioned Frontier Models',
-          detail: 'Classification, evals, and extraction running on GPT-4o / Sonnet',
+          name: "Over-Provisioned Frontier Models",
+          detail: "Classification, evals, and extraction running on GPT-4o / Sonnet",
           amount: overProvisionedTotal,
         },
         {
-          name: 'Semantic & Exact Query Duplicates',
-          detail: 'Repeated support/triage queries without vector cache deduplication',
+          name: "Semantic & Exact Query Duplicates",
+          detail: "Repeated support/triage queries without vector cache deduplication",
           amount: semanticTotal,
         },
         {
-          name: 'Uncached System Prompts & Tool Schemas',
-          detail: 'Dynamic variables placed before static instructions breaking prefix cache',
+          name: "Uncached System Prompts & Tool Schemas",
+          detail: "Dynamic variables placed before static instructions breaking prefix cache",
           amount: prefixTotal,
         },
         {
-          name: 'Context Bloat & Retry Loops',
-          detail: 'Oversized RAG chunks and unthrottled agent retries',
+          name: "Context Bloat & Retry Loops",
+          detail: "Oversized RAG chunks and unthrottled agent retries",
           amount: loopBloatTotal,
         },
       ],
@@ -196,7 +176,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const content = String(reader.result ?? '');
+      const content = String(reader.result ?? "");
       setCsvText(content);
       const result = parseBillingCsv(content);
       if (result.error) {
@@ -248,7 +228,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
             className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs font-medium text-white hover:bg-teal-800 whitespace-nowrap shrink-0"
           >
             {applied ? <Check className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {applied ? 'Policies Applied' : 'Apply Recommended Policies'}
+            {applied ? "Policies Applied" : "Apply Recommended Policies"}
           </button>
         </div>
       </div>
@@ -273,7 +253,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
           <p className="mt-1.5 text-xs text-slate-600 tabular-nums">
             {analysis.totalSpend > 0
               ? `${((analysis.monthlySavings / analysis.totalSpend) * 100).toFixed(1)}% immediate reduction`
-              : '0% reduction'}
+              : "0% reduction"}
           </p>
         </div>
 
@@ -292,9 +272,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
           <p className="mt-2 font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
             {analysis.paybackMultiple.toFixed(1)}x ROI
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Versus Growth Plan ($299/mo)
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Versus Growth Plan ($299/mo)</p>
         </div>
       </div>
 
@@ -304,9 +282,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <FileSpreadsheet className="h-4 w-4 text-slate-500" />
-              <h2 className="text-base font-semibold text-slate-900">
-                Billing Export Input (CSV)
-              </h2>
+              <h2 className="text-base font-semibold text-slate-900">Billing Export Input (CSV)</h2>
             </div>
             <button
               type="button"
@@ -323,7 +299,9 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
           </div>
 
           <p className="mt-3 text-xs text-slate-500">
-            Paste exported provider usage rows (`provider,model,feature,calls,input_tokens,output_tokens,spend_usd`) or upload a file to recalculate waste.
+            Paste exported provider usage rows
+            (`provider,model,feature,calls,input_tokens,output_tokens,spend_usd`) or upload a file
+            to recalculate waste.
           </p>
 
           <textarea
@@ -334,9 +312,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
             className="mt-3 w-full rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800 focus:border-teal-600 focus:bg-white focus:outline-none"
           />
 
-          {parseError && (
-            <p className="mt-2 text-xs font-medium text-red-600">{parseError}</p>
-          )}
+          {parseError && <p className="mt-2 text-xs font-medium text-red-600">{parseError}</p>}
 
           <div className="mt-3 flex items-center justify-between gap-3">
             <button
@@ -349,7 +325,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
             {applied && (
               <button
                 type="button"
-                onClick={() => onNavigate('router')}
+                onClick={() => onNavigate("router")}
                 className="text-xs font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
               >
                 Inspect Active Policies in Smart Router
@@ -371,15 +347,11 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
           <div className="mt-4 divide-y divide-slate-100">
             {analysis.levers.map((lever) => {
               const share =
-                analysis.monthlySavings > 0
-                  ? (lever.amount / analysis.monthlySavings) * 100
-                  : 0;
+                analysis.monthlySavings > 0 ? (lever.amount / analysis.monthlySavings) * 100 : 0;
               return (
                 <div key={lever.name} className="py-3 first:pt-0 last:pb-0">
                   <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-sm font-medium text-slate-900">
-                      {lever.name}
-                    </span>
+                    <span className="text-sm font-medium text-slate-900">{lever.name}</span>
                     <span className="font-mono text-sm font-semibold text-teal-700 tabular-nums">
                       +{formatCurrency(lever.amount, 0)}/mo
                     </span>
@@ -398,9 +370,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
       {/* Line-Item Recommendations Table */}
       <div className="rounded-lg border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-900">
-            Workload-Level Recommendations
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">Workload-Level Recommendations</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">

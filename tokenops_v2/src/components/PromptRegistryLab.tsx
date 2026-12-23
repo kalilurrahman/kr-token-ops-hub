@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Cpu, GitPullRequest, RotateCcw } from 'lucide-react';
-import { PROMPT_RECORDS } from '../data/mockData';
-import { FeaturePolicy, PromptVersionRecord } from '../types/tokenops';
-import { formatCompactNumber, formatCurrency } from '../utils/costCalculator';
+import React, { useMemo, useState } from "react";
+import { Check, Cpu, GitPullRequest, RotateCcw } from "lucide-react";
+import { PROMPT_RECORDS } from "../data/mockData";
+import { FeaturePolicy, PromptVersionRecord } from "../types/tokenops";
+import { formatCompactNumber, formatCurrency } from "../utils/costCalculator";
 
 interface PromptRegistryLabProps {
   features: FeaturePolicy[];
@@ -21,31 +21,31 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
     id: string;
     promptSnippet: string;
     outputSnippet: string;
-    label: 'Helpful' | 'Unhelpful' | 'Unrated';
+    label: "Helpful" | "Unhelpful" | "Unrated";
     timestamp: string;
   }
   const [feedbackList, setFeedbackList] = useState<FeedbackItem[]>([
     {
-      id: 'fb-1',
-      promptSnippet: 'Summarize customer churn risk for Enterprise account Acme Corp.',
-      outputSnippet: 'Risk score: 0.12 (Low churn risk, expansion candidate).',
-      label: 'Helpful',
-      timestamp: 'Today 08:30 UTC',
+      id: "fb-1",
+      promptSnippet: "Summarize customer churn risk for Enterprise account Acme Corp.",
+      outputSnippet: "Risk score: 0.12 (Low churn risk, expansion candidate).",
+      label: "Helpful",
+      timestamp: "Today 08:30 UTC",
     },
     {
-      id: 'fb-2',
-      promptSnippet: 'Extract billing address from unstructured invoice PDF #9981.',
-      outputSnippet: 'Address parsing failed due to multi-column OCR artifact.',
-      label: 'Unhelpful',
-      timestamp: 'Today 09:04 UTC',
+      id: "fb-2",
+      promptSnippet: "Extract billing address from unstructured invoice PDF #9981.",
+      outputSnippet: "Address parsing failed due to multi-column OCR artifact.",
+      label: "Unhelpful",
+      timestamp: "Today 09:04 UTC",
     },
   ]);
 
-  const handleTagFeedback = (id: string, label: 'Helpful' | 'Unhelpful') => {
-    setFeedbackList((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, label } : f))
+  const handleTagFeedback = (id: string, label: "Helpful" | "Unhelpful") => {
+    setFeedbackList((prev) => prev.map((f) => (f.id === id ? { ...f, label } : f)));
+    setStatusNotice(
+      `Tagged output as "${label}". Saved to labeled dataset for fine-tuning pipeline training.`,
     );
-    setStatusNotice(`Tagged output as "${label}". Saved to labeled dataset for fine-tuning pipeline training.`);
   };
 
   // Batch Processing Estimator State
@@ -54,7 +54,7 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
 
   const activeRecord = useMemo(
     () => records.find((r) => r.id === selectedId) ?? records[0],
-    [records, selectedId]
+    [records, selectedId],
   );
 
   const matchedFeature = useMemo(
@@ -62,35 +62,27 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
       features.find(
         (f) =>
           f.id === activeRecord.featureId ||
-          f.featureName.toLowerCase() === activeRecord.featureName.toLowerCase()
+          f.featureName.toLowerCase() === activeRecord.featureName.toLowerCase(),
       ) ?? features[0],
-    [features, activeRecord]
+    [features, activeRecord],
   );
 
   const tokenDelta = activeRecord.unoptimizedTokens - activeRecord.optimizedTokens;
   const tokenReductionPct =
-    activeRecord.unoptimizedTokens > 0
-      ? (tokenDelta / activeRecord.unoptimizedTokens) * 100
-      : 0;
+    activeRecord.unoptimizedTokens > 0 ? (tokenDelta / activeRecord.unoptimizedTokens) * 100 : 0;
 
   const monthlyCalls = matchedFeature?.monthlyCalls ?? 150000;
   // Estimate $2.50/1M frontier input + prefix caching uplift
   const projectedMonthlySavingsUsd =
-    ((monthlyCalls * tokenDelta) / 1_000_000) *
-    2.5 *
-    (activeRecord.canaryTrafficPct / 100);
+    ((monthlyCalls * tokenDelta) / 1_000_000) * 2.5 * (activeRecord.canaryTrafficPct / 100);
 
-  const fullRolloutSavingsUsd =
-    ((monthlyCalls * tokenDelta) / 1_000_000) * 2.5;
+  const fullRolloutSavingsUsd = ((monthlyCalls * tokenDelta) / 1_000_000) * 2.5;
 
   // Batch Processing Savings Estimate Calculation
   const batchEstimates = useMemo(() => {
-    const totalMonthlySpend =
-      ((monthlyCalls * activeRecord.optimizedTokens) / 1_000_000) * 2.5;
-    const batchEligibleSpend =
-      totalMonthlySpend * (batchEligibleSharePct / 100);
-    const monthlyBatchSavingsUsd =
-      batchEligibleSpend * (batchDiscountPct / 100);
+    const totalMonthlySpend = ((monthlyCalls * activeRecord.optimizedTokens) / 1_000_000) * 2.5;
+    const batchEligibleSpend = totalMonthlySpend * (batchEligibleSharePct / 100);
+    const monthlyBatchSavingsUsd = batchEligibleSpend * (batchDiscountPct / 100);
     const annualBatchSavingsUsd = monthlyBatchSavingsUsd * 12;
 
     return {
@@ -103,9 +95,7 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
 
   const updateCanaryPct = (pct: number) => {
     setRecords((prev) =>
-      prev.map((r) =>
-        r.id === activeRecord.id ? { ...r, canaryTrafficPct: pct } : r
-      )
+      prev.map((r) => (r.id === activeRecord.id ? { ...r, canaryTrafficPct: pct } : r)),
     );
     setStatusNotice(null);
   };
@@ -114,14 +104,14 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
     updateCanaryPct(100);
     onApplyPromptSavings(activeRecord.featureName, activeRecord.optimizedTokens);
     setStatusNotice(
-      `Promoted ${activeRecord.canaryVersion} to 100% production traffic and synced token profile.`
+      `Promoted ${activeRecord.canaryVersion} to 100% production traffic and synced token profile.`,
     );
   };
 
   const handleRollback = () => {
     updateCanaryPct(0);
     setStatusNotice(
-      `Rolled back traffic to stable ${activeRecord.activeVersion} (<1s edge propagation).`
+      `Rolled back traffic to stable ${activeRecord.activeVersion} (<1s edge propagation).`,
     );
   };
 
@@ -130,7 +120,8 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Product Operations Release Control <span aria-hidden="true">·</span> Prefix Caching &amp; Batch Offloading
+            Product Operations Release Control <span aria-hidden="true">·</span> Prefix Caching
+            &amp; Batch Offloading
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Prompt Registry &amp; Canary Rollouts
@@ -188,7 +179,7 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             -{tokenDelta} tok (-{tokenReductionPct.toFixed(0)}%)
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {activeRecord.unoptimizedTokens.toLocaleString()} -&gt;{' '}
+            {activeRecord.unoptimizedTokens.toLocaleString()} -&gt;{" "}
             {activeRecord.optimizedTokens.toLocaleString()} tokens/call
           </p>
         </div>
@@ -209,7 +200,7 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             {activeRecord.canaryTrafficPct}%
           </p>
           <p className="mt-1.5 text-xs text-slate-500">
-            {activeRecord.canaryVersion} <span aria-hidden="true">·</span>{' '}
+            {activeRecord.canaryVersion} <span aria-hidden="true">·</span>{" "}
             {activeRecord.schemaPassRate.toFixed(1)}% schema pass
           </p>
         </div>
@@ -220,7 +211,8 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             +{formatCurrency(projectedMonthlySavingsUsd, 0)}/mo
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {formatCurrency(fullRolloutSavingsUsd, 0)}/mo at 100% ({formatCompactNumber(monthlyCalls)} calls)
+            {formatCurrency(fullRolloutSavingsUsd, 0)}/mo at 100% (
+            {formatCompactNumber(monthlyCalls)} calls)
           </p>
         </div>
       </div>
@@ -256,7 +248,8 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
                 className="mt-2 w-full accent-teal-700"
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                Non-realtime jobs (evals, digests, bulk extractions) offloaded to 24-hr batch queues.
+                Non-realtime jobs (evals, digests, bulk extractions) offloaded to 24-hr batch
+                queues.
               </p>
             </div>
 
@@ -304,7 +297,9 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             </div>
 
             <div className="mt-4 border-t border-teal-200/60 pt-3 text-xs text-slate-600">
-              By routing {batchEligibleSharePct}% of {activeRecord.featureName} calls through TokenOps async batch queues, you capture an additional {batchDiscountPct}% off standard inference rates without altering prompt quality.
+              By routing {batchEligibleSharePct}% of {activeRecord.featureName} calls through
+              TokenOps async batch queues, you capture an additional {batchDiscountPct}% off
+              standard inference rates without altering prompt quality.
             </div>
           </div>
         </div>
@@ -313,11 +308,10 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
       {/* Canary Traffic Controller + GitHub PR Cost Check */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-lg border border-slate-200 bg-white p-5 lg:col-span-5">
-          <h2 className="text-base font-semibold text-slate-900">
-            Canary Traffic Splitter
-          </h2>
+          <h2 className="text-base font-semibold text-slate-900">Canary Traffic Splitter</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Gradually shift live production requests from {activeRecord.activeVersion} to {activeRecord.canaryVersion}
+            Gradually shift live production requests from {activeRecord.activeVersion} to{" "}
+            {activeRecord.canaryVersion}
           </p>
 
           <div className="mt-4">
@@ -348,11 +342,11 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
                   onClick={() => updateCanaryPct(pct)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium tabular-nums whitespace-nowrap shrink-0 ${
                     activeRecord.canaryTrafficPct === pct
-                      ? 'bg-slate-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      ? "bg-slate-900 text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
-                  {pct === 0 ? '0% (Off)' : `${pct}%`}
+                  {pct === 0 ? "0% (Off)" : `${pct}%`}
                 </button>
               ))}
             </div>
@@ -373,23 +367,20 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             </span>
           </div>
 
-          <p className="mt-3 text-xs font-medium text-slate-900">
-            {activeRecord.prTitle}
-          </p>
+          <p className="mt-3 text-xs font-medium text-slate-900">{activeRecord.prTitle}</p>
 
           <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-800 space-y-1.5">
             <p className="font-semibold text-slate-900">
               TokenOps CI Check — Cost &amp; Regression Estimate
             </p>
             <p>
-              • Prompt Tokens: {activeRecord.unoptimizedTokens} -&gt;{' '}
-              {activeRecord.optimizedTokens} ({-tokenReductionPct.toFixed(1)}%)
+              • Prompt Tokens: {activeRecord.unoptimizedTokens} -&gt; {activeRecord.optimizedTokens}{" "}
+              ({-tokenReductionPct.toFixed(1)}%)
             </p>
+            <p>• Est. Monthly Savings at 100%: {formatCurrency(fullRolloutSavingsUsd, 0)}/mo</p>
             <p>
-              • Est. Monthly Savings at 100%: {formatCurrency(fullRolloutSavingsUsd, 0)}/mo
-            </p>
-            <p>
-              • Staging Replay (250 traces): {activeRecord.schemaPassRate.toFixed(1)}% JSON schema pass (Passed gate)
+              • Staging Replay (250 traces): {activeRecord.schemaPassRate.toFixed(1)}% JSON schema
+              pass (Passed gate)
             </p>
           </div>
         </div>
@@ -402,14 +393,16 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
             Prompt Prefix Restructuring Diff
           </h2>
           <p className="text-xs text-slate-500">
-            Moving dynamic variables out of the leading lines unlocks provider-native prompt caching discounts
+            Moving dynamic variables out of the leading lines unlocks provider-native prompt caching
+            discounts
           </p>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>
             <p className="text-xs font-medium text-slate-500">
-              Active {activeRecord.activeVersion} · {activeRecord.unoptimizedTokens} tokens · Dynamic header breaks cache
+              Active {activeRecord.activeVersion} · {activeRecord.unoptimizedTokens} tokens ·
+              Dynamic header breaks cache
             </p>
             <pre className="mt-2 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">
               {activeRecord.unoptimizedPrompt}
@@ -418,7 +411,8 @@ export const PromptRegistryLab: React.FC<PromptRegistryLabProps> = ({
 
           <div>
             <p className="text-xs font-medium text-teal-700">
-              Canary {activeRecord.canaryVersion} · {activeRecord.optimizedTokens} tokens · Static prefix ({activeRecord.prefixCacheHitPct}% hit rate)
+              Canary {activeRecord.canaryVersion} · {activeRecord.optimizedTokens} tokens · Static
+              prefix ({activeRecord.prefixCacheHitPct}% hit rate)
             </p>
             <pre className="mt-2 overflow-x-auto rounded-md border border-teal-200 bg-teal-50/30 p-4 font-mono text-xs leading-relaxed text-slate-900 whitespace-pre-wrap">
               {activeRecord.optimizedPrompt}

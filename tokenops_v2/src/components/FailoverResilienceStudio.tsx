@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -9,19 +9,19 @@ import {
   RotateCcw,
   ShieldAlert,
   Zap,
-} from 'lucide-react';
-import { MODEL_CATALOG } from '../data/mockData';
-import { FeaturePolicy } from '../types/tokenops';
-import { formatCurrency, getModelById } from '../utils/costCalculator';
+} from "lucide-react";
+import { MODEL_CATALOG } from "../data/mockData";
+import { FeaturePolicy } from "../types/tokenops";
+import { formatCurrency, getModelById } from "../utils/costCalculator";
 
 interface FailoverResilienceStudioProps {
   companyName: string;
   features: FeaturePolicy[];
 }
 
-type ProviderName = 'OpenAI' | 'Anthropic' | 'Google' | 'Groq';
-type FaultType = 'none' | 'openai_503' | 'anthropic_429' | 'latency_spike';
-type ConfigFormat = 'yaml' | 'terraform' | 'json';
+type ProviderName = "OpenAI" | "Anthropic" | "Google" | "Groq";
+type FaultType = "none" | "openai_503" | "anthropic_429" | "latency_spike";
+type ConfigFormat = "yaml" | "terraform" | "json";
 
 interface ProviderHealth {
   provider: ProviderName;
@@ -30,7 +30,7 @@ interface ProviderHealth {
   tpmUsedK: number;
   tpmLimitK: number;
   p95Ms: number;
-  status: 'Nominal' | 'Rate Limited (429)' | 'Outage (503)' | 'Degraded Latency';
+  status: "Nominal" | "Rate Limited (429)" | "Outage (503)" | "Degraded Latency";
 }
 
 interface ChaosRunSummary {
@@ -49,77 +49,77 @@ export const FailoverResilienceStudio: React.FC<FailoverResilienceStudioProps> =
   companyName,
   features,
 }) => {
-  const [selectedFeatureId, setSelectedFeatureId] = useState(features[0]?.id ?? '');
+  const [selectedFeatureId, setSelectedFeatureId] = useState(features[0]?.id ?? "");
   const [chainModelIds, setChainModelIds] = useState<string[]>([
-    'gpt-4o',
-    'claude-sonnet',
-    'gemini-flash',
+    "gpt-4o",
+    "claude-sonnet",
+    "gemini-flash",
   ]);
   const [latencyCutoffMs, setLatencyCutoffMs] = useState<number>(1800);
   const [spilloverTpmPct, setSpilloverTpmPct] = useState<number>(85);
   const [maxRetries, setMaxRetries] = useState<number>(2);
-  const [activeFault, setActiveFault] = useState<FaultType>('none');
-  const [configFormat, setConfigFormat] = useState<ConfigFormat>('yaml');
+  const [activeFault, setActiveFault] = useState<FaultType>("none");
+  const [configFormat, setConfigFormat] = useState<ConfigFormat>("yaml");
   const [copiedConfig, setCopiedConfig] = useState(false);
 
   const activeFeature = useMemo(
     () => features.find((f) => f.id === selectedFeatureId) ?? features[0],
-    [features, selectedFeatureId]
+    [features, selectedFeatureId],
   );
 
   const providerHealthList: ProviderHealth[] = useMemo(() => {
     return [
       {
-        provider: 'OpenAI',
-        rpmUsed: activeFault === 'openai_503' ? 0 : 1840,
+        provider: "OpenAI",
+        rpmUsed: activeFault === "openai_503" ? 0 : 1840,
         rpmLimit: 3500,
-        tpmUsedK: activeFault === 'openai_503' ? 0 : 410,
+        tpmUsedK: activeFault === "openai_503" ? 0 : 410,
         tpmLimitK: 800,
-        p95Ms: activeFault === 'latency_spike' ? 2840 : 880,
+        p95Ms: activeFault === "latency_spike" ? 2840 : 880,
         status:
-          activeFault === 'openai_503'
-            ? 'Outage (503)'
-            : activeFault === 'latency_spike'
-            ? 'Degraded Latency'
-            : 'Nominal',
+          activeFault === "openai_503"
+            ? "Outage (503)"
+            : activeFault === "latency_spike"
+              ? "Degraded Latency"
+              : "Nominal",
       },
       {
-        provider: 'Anthropic',
-        rpmUsed: activeFault === 'anthropic_429' ? 2000 : 1120,
+        provider: "Anthropic",
+        rpmUsed: activeFault === "anthropic_429" ? 2000 : 1120,
         rpmLimit: 2000,
-        tpmUsedK: activeFault === 'anthropic_429' ? 400 : 215,
+        tpmUsedK: activeFault === "anthropic_429" ? 400 : 215,
         tpmLimitK: 400,
-        p95Ms: activeFault === 'latency_spike' ? 2420 : 1040,
+        p95Ms: activeFault === "latency_spike" ? 2420 : 1040,
         status:
-          activeFault === 'anthropic_429'
-            ? 'Rate Limited (429)'
-            : activeFault === 'latency_spike'
-            ? 'Degraded Latency'
-            : 'Nominal',
+          activeFault === "anthropic_429"
+            ? "Rate Limited (429)"
+            : activeFault === "latency_spike"
+              ? "Degraded Latency"
+              : "Nominal",
       },
       {
-        provider: 'Google',
-        rpmUsed: activeFault === 'none' ? 1420 : 2680,
+        provider: "Google",
+        rpmUsed: activeFault === "none" ? 1420 : 2680,
         rpmLimit: 4000,
-        tpmUsedK: activeFault === 'none' ? 320 : 610,
+        tpmUsedK: activeFault === "none" ? 320 : 610,
         tpmLimitK: 1000,
         p95Ms: 340,
-        status: 'Nominal',
+        status: "Nominal",
       },
       {
-        provider: 'Groq',
-        rpmUsed: activeFault === 'none' ? 620 : 1190,
+        provider: "Groq",
+        rpmUsed: activeFault === "none" ? 620 : 1190,
         rpmLimit: 3000,
-        tpmUsedK: activeFault === 'none' ? 140 : 290,
+        tpmUsedK: activeFault === "none" ? 140 : 290,
         tpmLimitK: 600,
         p95Ms: 215,
-        status: 'Nominal',
+        status: "Nominal",
       },
     ];
   }, [activeFault]);
 
   const chaosSummary: ChaosRunSummary | null = useMemo(() => {
-    if (activeFault === 'none') return null;
+    if (activeFault === "none") return null;
 
     const healthMap = new Map(providerHealthList.map((p) => [p.provider, p]));
     const chainModels = chainModelIds.map((id) => getModelById(id));
@@ -128,7 +128,7 @@ export const FailoverResilienceStudio: React.FC<FailoverResilienceStudioProps> =
       const m = getModelById(modelId);
       const h = healthMap.get(m.provider);
       if (!h) return true;
-      if (h.status === 'Outage (503)' || h.status === 'Rate Limited (429)') {
+      if (h.status === "Outage (503)" || h.status === "Rate Limited (429)") {
         return false;
       }
       if (h.p95Ms > latencyCutoffMs) {
@@ -144,17 +144,17 @@ export const FailoverResilienceStudio: React.FC<FailoverResilienceStudioProps> =
     if (!firstHealthy) {
       return {
         faultLabel:
-          activeFault === 'openai_503'
-            ? 'OpenAI 503 Regional Outage'
-            : activeFault === 'anthropic_429'
-            ? 'Anthropic 429 TPM Quota Exhaustion'
-            : 'Primary Provider Latency Spike (>2.4s)',
+          activeFault === "openai_503"
+            ? "OpenAI 503 Regional Outage"
+            : activeFault === "anthropic_429"
+              ? "Anthropic 429 TPM Quota Exhaustion"
+              : "Primary Provider Latency Spike (>2.4s)",
         requestsTested,
         salvagedByFailover: 0,
         primarySucceeded: 0,
         droppedRequests: requestsTested,
         effectiveSlaPct: 0,
-        routedToModel: 'None (All hops degraded)',
+        routedToModel: "None (All hops degraded)",
         avgFailoverOverheadMs: 0,
         costDeltaUsd: 0,
       };
@@ -164,20 +164,18 @@ export const FailoverResilienceStudio: React.FC<FailoverResilienceStudioProps> =
     const salvagedByFailover = primaryHealthy ? 0 : 498;
     const primarySucceeded = primaryHealthy ? 500 : 0;
     const droppedRequests = primaryHealthy ? 0 : 2;
-    const costPerReqPrimary =
-      (1.8 * primary.inputPer1M + 0.35 * primary.outputPer1M) / 1000;
+    const costPerReqPrimary = (1.8 * primary.inputPer1M + 0.35 * primary.outputPer1M) / 1000;
     const costPerReqFallback =
       (1.8 * firstHealthy.inputPer1M + 0.35 * firstHealthy.outputPer1M) / 1000;
-    const costDeltaUsd =
-      (costPerReqFallback - costPerReqPrimary) * salvagedByFailover;
+    const costDeltaUsd = (costPerReqFallback - costPerReqPrimary) * salvagedByFailover;
 
     return {
       faultLabel:
-        activeFault === 'openai_503'
-          ? 'OpenAI 503 Regional Outage'
-          : activeFault === 'anthropic_429'
-          ? 'Anthropic 429 TPM Quota Exhaustion'
-          : `Latency Spike Exceeding ${latencyCutoffMs}ms SLA`,
+        activeFault === "openai_503"
+          ? "OpenAI 503 Regional Outage"
+          : activeFault === "anthropic_429"
+            ? "Anthropic 429 TPM Quota Exhaustion"
+            : `Latency Spike Exceeding ${latencyCutoffMs}ms SLA`,
       requestsTested,
       salvagedByFailover,
       primarySucceeded,
@@ -202,17 +200,15 @@ export const FailoverResilienceStudio: React.FC<FailoverResilienceStudioProps> =
   };
 
   const handleChangeHopModel = (index: number, newModelId: string) => {
-    setChainModelIds((prev) =>
-      prev.map((id, i) => (i === index ? newModelId : id))
-    );
+    setChainModelIds((prev) => prev.map((id, i) => (i === index ? newModelId : id)));
   };
 
   const exportedPolicy = useMemo(() => {
-    const slug = (activeFeature?.featureName ?? 'default_workflow')
+    const slug = (activeFeature?.featureName ?? "default_workflow")
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_');
+      .replace(/[^a-z0-9]+/g, "_");
 
-    if (configFormat === 'yaml') {
+    if (configFormat === "yaml") {
       return `apiVersion: tokenops.io/v1
 kind: ResiliencePolicy
 metadata:
@@ -228,17 +224,17 @@ ${chainModelIds
     const m = getModelById(id);
     return `    - priority: ${i + 1}\n      provider: ${m.provider.toLowerCase()}\n      model: ${m.id}`;
   })
-  .join('\n')}`;
+  .join("\n")}`;
     }
 
-    if (configFormat === 'terraform') {
+    if (configFormat === "terraform") {
       return `resource "tokenops_resilience_policy" "${slug}" {
   workspace_name            = "${companyName}"
   feature_slug              = "${slug}"
   latency_sla_cutoff_ms     = ${latencyCutoffMs}
   tpm_spillover_percent     = ${spilloverTpmPct}
   max_retries_per_hop       = ${maxRetries}
-  ordered_fallback_models   = [${chainModelIds.map((id) => `"${id}"`).join(', ')}]
+  ordered_fallback_models   = [${chainModelIds.map((id) => `"${id}"`).join(", ")}]
 }`;
     }
 
@@ -256,9 +252,17 @@ ${chainModelIds
         })),
       },
       null,
-      2
+      2,
     );
-  }, [activeFeature, companyName, configFormat, chainModelIds, latencyCutoffMs, spilloverTpmPct, maxRetries]);
+  }, [
+    activeFeature,
+    companyName,
+    configFormat,
+    chainModelIds,
+    latencyCutoffMs,
+    spilloverTpmPct,
+    maxRetries,
+  ]);
 
   const handleCopyConfig = () => {
     navigator.clipboard?.writeText(exportedPolicy);
@@ -271,7 +275,8 @@ ${chainModelIds
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            Zero-Downtime AI Operations <span aria-hidden="true">·</span> Multi-Provider Failover &amp; Chaos Testing
+            Zero-Downtime AI Operations <span aria-hidden="true">·</span> Multi-Provider Failover
+            &amp; Chaos Testing
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Failover Resilience &amp; Rate-Limit Spillover Studio
@@ -292,10 +297,10 @@ ${chainModelIds
             ))}
           </select>
 
-          {activeFault !== 'none' && (
+          {activeFault !== "none" && (
             <button
               type="button"
-              onClick={() => setActiveFault('none')}
+              onClick={() => setActiveFault("none")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -313,27 +318,26 @@ ${chainModelIds
               Chaos Fault Injector (Test Failover SLA)
             </h2>
             <p className="text-xs text-slate-500">
-              Inject upstream provider outages or 429 rate-limit walls to verify automatic cross-provider rerouting
+              Inject upstream provider outages or 429 rate-limit walls to verify automatic
+              cross-provider rerouting
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { id: 'openai_503', label: 'Inject OpenAI 503 Outage' },
-                { id: 'anthropic_429', label: 'Inject Anthropic 429 Limit' },
-                { id: 'latency_spike', label: 'Inject p99 Latency Spike' },
+                { id: "openai_503", label: "Inject OpenAI 503 Outage" },
+                { id: "anthropic_429", label: "Inject Anthropic 429 Limit" },
+                { id: "latency_spike", label: "Inject p99 Latency Spike" },
               ] as { id: FaultType; label: string }[]
             ).map((btn) => (
               <button
                 key={btn.id}
                 type="button"
-                onClick={() =>
-                  setActiveFault((prev) => (prev === btn.id ? 'none' : btn.id))
-                }
+                onClick={() => setActiveFault((prev) => (prev === btn.id ? "none" : btn.id))}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeFault === btn.id
-                    ? 'bg-red-700 text-white'
-                    : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                    ? "bg-red-700 text-white"
+                    : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
                 }`}
               >
                 <Zap className="h-3.5 w-3.5" />
@@ -347,14 +351,14 @@ ${chainModelIds
           <div className="mt-4 grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-xs text-slate-500">Active Fault Scenario</p>
-              <p className="mt-1 text-xs font-semibold text-red-700">
-                {chaosSummary.faultLabel}
-              </p>
+              <p className="mt-1 text-xs font-semibold text-red-700">{chaosSummary.faultLabel}</p>
             </div>
             <div>
               <p className="text-xs text-slate-500">Effective SLA Preserved</p>
               <p className="mt-1 font-mono text-lg font-semibold text-emerald-700 tabular-nums">
-                {chaosSummary.effectiveSlaPct.toFixed(1)}% ({chaosSummary.salvagedByFailover + chaosSummary.primarySucceeded}/{chaosSummary.requestsTested})
+                {chaosSummary.effectiveSlaPct.toFixed(1)}% (
+                {chaosSummary.salvagedByFailover + chaosSummary.primarySucceeded}/
+                {chaosSummary.requestsTested})
               </p>
             </div>
             <div>
@@ -382,22 +386,21 @@ ${chainModelIds
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {providerHealthList.map((p) => {
           const tpmPct = Math.min(100, Math.round((p.tpmUsedK / p.tpmLimitK) * 100));
-          const isAlert = p.status !== 'Nominal';
+          const isAlert = p.status !== "Nominal";
           const statusClass =
-            p.status === 'Nominal'
-              ? 'text-emerald-700'
-              : p.status === 'Outage (503)'
-              ? 'text-red-700'
-              : 'text-amber-700';
+            p.status === "Nominal"
+              ? "text-emerald-700"
+              : p.status === "Outage (503)"
+                ? "text-red-700"
+                : "text-amber-700";
 
           return (
-            <div
-              key={p.provider}
-              className="rounded-lg border border-slate-200 bg-white p-5"
-            >
+            <div key={p.provider} className="rounded-lg border border-slate-200 bg-white p-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-slate-900">{p.provider}</p>
-                <span className={`inline-flex items-center gap-1 text-xs font-medium ${statusClass}`}>
+                <span
+                  className={`inline-flex items-center gap-1 text-xs font-medium ${statusClass}`}
+                >
                   {isAlert && <AlertTriangle className="h-3.5 w-3.5" />}
                   {p.status}
                 </span>
@@ -414,10 +417,10 @@ ${chainModelIds
                   <div
                     className={`h-full transition-all ${
                       tpmPct >= spilloverTpmPct
-                        ? 'bg-amber-600'
-                        : p.status === 'Outage (503)'
-                        ? 'bg-red-600'
-                        : 'bg-teal-700'
+                        ? "bg-amber-600"
+                        : p.status === "Outage (503)"
+                          ? "bg-red-600"
+                          : "bg-teal-700"
                     }`}
                     style={{ width: `${tpmPct}%` }}
                   />
@@ -581,9 +584,9 @@ ${chainModelIds
             <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5">
               {(
                 [
-                  { id: 'yaml', label: 'YAML' },
-                  { id: 'terraform', label: 'Terraform' },
-                  { id: 'json', label: 'JSON' },
+                  { id: "yaml", label: "YAML" },
+                  { id: "terraform", label: "Terraform" },
+                  { id: "json", label: "JSON" },
                 ] as { id: ConfigFormat; label: string }[]
               ).map((fmt) => (
                 <button
@@ -592,8 +595,8 @@ ${chainModelIds
                   onClick={() => setConfigFormat(fmt.id)}
                   className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                     configFormat === fmt.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {fmt.label}
@@ -617,7 +620,7 @@ ${chainModelIds
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-              {copiedConfig ? 'Copied Policy Config' : `Copy ${configFormat.toUpperCase()} Config`}
+              {copiedConfig ? "Copied Policy Config" : `Copy ${configFormat.toUpperCase()} Config`}
             </button>
             <span className="inline-flex items-center gap-1 text-xs text-slate-500">
               <RefreshCw className="h-3 w-3" /> Synced via GitHub Actions / ArgoCD

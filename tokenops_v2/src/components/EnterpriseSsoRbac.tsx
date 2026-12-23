@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Check, Shield, UserPlus, Users } from 'lucide-react';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { useState } from "react";
+import { Check, Shield, UserPlus, Users } from "lucide-react";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface EnterpriseSsoRbacProps {
   companyName: string;
@@ -10,47 +10,49 @@ interface TeamMember {
   id: string;
   name: string;
   email: string;
-  role: 'Workspace Owner' | 'AI Platform Engineer' | 'Product Manager' | 'Finance / FinOps';
+  role: "Workspace Owner" | "AI Platform Engineer" | "Product Manager" | "Finance / FinOps";
   mfaEnabled: boolean;
-  status: 'Active' | 'Pending SSO Invite';
+  status: "Active" | "Pending SSO Invite";
 }
 
 export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyName }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
-  const [ssoProvider, setSsoProvider] = useState<'Okta SAML 2.0' | 'Azure AD / Entra ID' | 'Google Workspace SAML'>('Okta SAML 2.0');
+  const [ssoProvider, setSsoProvider] = useState<
+    "Okta SAML 2.0" | "Azure AD / Entra ID" | "Google Workspace SAML"
+  >("Okta SAML 2.0");
   const [ssoEnforced, setSsoEnforced] = useState(true);
   const [jitProvisioning, setJitProvisioning] = useState(true);
   const [scimSync, setScimSync] = useState(true);
 
   const [members, setMembers] = useState<TeamMember[]>([
     {
-      id: 'm-1',
-      name: 'Kalilur Rahman',
-      email: 'rahman.kalilur@gmail.com',
-      role: 'Workspace Owner',
+      id: "m-1",
+      name: "Kalilur Rahman",
+      email: "rahman.kalilur@gmail.com",
+      role: "Workspace Owner",
       mfaEnabled: true,
-      status: 'Active',
+      status: "Active",
     },
     {
-      id: 'm-2',
-      name: 'Sarah Chen',
-      email: 'sarah.chen@company.com',
-      role: 'AI Platform Engineer',
+      id: "m-2",
+      name: "Sarah Chen",
+      email: "sarah.chen@company.com",
+      role: "AI Platform Engineer",
       mfaEnabled: true,
-      status: 'Active',
+      status: "Active",
     },
     {
-      id: 'm-3',
-      name: 'Marcus Patel',
-      email: 'm.patel@company.com',
-      role: 'Finance / FinOps',
+      id: "m-3",
+      name: "Marcus Patel",
+      email: "m.patel@company.com",
+      role: "Finance / FinOps",
       mfaEnabled: false,
-      status: 'Pending SSO Invite',
+      status: "Pending SSO Invite",
     },
   ]);
 
-  const [newMemberEmail, setNewMemberEmail] = useState('');
-  const [newMemberRole, setNewMemberRole] = useState<TeamMember['role']>('Product Manager');
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [newMemberRole, setNewMemberRole] = useState<TeamMember["role"]>("Product Manager");
   const [notice, setNotice] = useState<string | null>(null);
 
   const handleInvite = (e: React.FormEvent) => {
@@ -59,23 +61,23 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
 
     const newRec: TeamMember = {
       id: `m-${Date.now()}`,
-      name: newMemberEmail.split('@')[0],
+      name: newMemberEmail.split("@")[0],
       email: newMemberEmail.trim(),
       role: newMemberRole,
       mfaEnabled: true,
-      status: 'Pending SSO Invite',
+      status: "Pending SSO Invite",
     };
 
     setMembers((prev) => [...prev, newRec]);
     recordAuditEvent({
-      category: 'Access & Identity',
-      severity: 'Info',
-      sourceModule: 'Enterprise SSO & RBAC',
-      action: 'Provisioned RBAC Member via SCIM',
+      category: "Access & Identity",
+      severity: "Info",
+      sourceModule: "Enterprise SSO & RBAC",
+      action: "Provisioned RBAC Member via SCIM",
       resource: `${newRec.email} (${newRec.role})`,
       details: `Dispatched SSO invitation via ${ssoProvider} for ${companyName}.`,
     });
-    setNewMemberEmail('');
+    setNewMemberEmail("");
     setNotice(`Successfully dispatched SCIM / SSO invitation to ${newRec.email}.`);
     setTimeout(() => setNotice(null), 3000);
   };
@@ -84,7 +86,8 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
     <div className="space-y-6">
       <div className="border-b border-slate-200 pb-5">
         <p className="text-xs font-medium text-slate-500">
-          Enterprise Security <span aria-hidden="true">·</span> SAML/SSO, SCIM Provisioning &amp; Role-Based Access Control
+          Enterprise Security <span aria-hidden="true">·</span> SAML/SSO, SCIM Provisioning &amp;
+          Role-Based Access Control
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
           Enterprise SSO &amp; RBAC Governance ({companyName})
@@ -116,13 +119,14 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
                 id="idp-prov"
                 value={ssoProvider}
                 onChange={(e) => {
-                  const next = e.target.value as 'Okta SAML 2.0' | 'Azure AD / Entra ID' | 'Google Workspace SAML';
+                  const next = e.target.value as
+                    "Okta SAML 2.0" | "Azure AD / Entra ID" | "Google Workspace SAML";
                   setSsoProvider(next);
                   recordAuditEvent({
-                    category: 'Access & Identity',
-                    severity: 'Warning',
-                    sourceModule: 'Enterprise SSO & RBAC',
-                    action: 'Changed SAML Identity Provider',
+                    category: "Access & Identity",
+                    severity: "Warning",
+                    sourceModule: "Enterprise SSO & RBAC",
+                    action: "Changed SAML Identity Provider",
                     resource: next,
                     details: `Updated active IdP binding for ${companyName}.`,
                   });
@@ -144,10 +148,10 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
                   onChange={(e) => {
                     setSsoEnforced(e.target.checked);
                     recordAuditEvent({
-                      category: 'Access & Identity',
-                      severity: e.target.checked ? 'Info' : 'Critical',
-                      sourceModule: 'Enterprise SSO & RBAC',
-                      action: e.target.checked ? 'Enforced Mandatory SSO' : 'Relaxed Mandatory SSO',
+                      category: "Access & Identity",
+                      severity: e.target.checked ? "Info" : "Critical",
+                      sourceModule: "Enterprise SSO & RBAC",
+                      action: e.target.checked ? "Enforced Mandatory SSO" : "Relaxed Mandatory SSO",
                       resource: ssoProvider,
                       details: `SSO enforcement policy updated for ${companyName}.`,
                     });
@@ -156,17 +160,21 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
                 />
               </label>
               <label className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                <span className="font-medium text-slate-800">Just-In-Time (JIT) User Provisioning</span>
+                <span className="font-medium text-slate-800">
+                  Just-In-Time (JIT) User Provisioning
+                </span>
                 <input
                   type="checkbox"
                   checked={jitProvisioning}
                   onChange={(e) => {
                     setJitProvisioning(e.target.checked);
                     recordAuditEvent({
-                      category: 'Configuration Change',
-                      severity: 'Info',
-                      sourceModule: 'Enterprise SSO & RBAC',
-                      action: e.target.checked ? 'Enabled JIT Provisioning' : 'Disabled JIT Provisioning',
+                      category: "Configuration Change",
+                      severity: "Info",
+                      sourceModule: "Enterprise SSO & RBAC",
+                      action: e.target.checked
+                        ? "Enabled JIT Provisioning"
+                        : "Disabled JIT Provisioning",
                       resource: ssoProvider,
                       details: `Just-In-Time provisioning toggle updated.`,
                     });
@@ -182,10 +190,10 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
                   onChange={(e) => {
                     setScimSync(e.target.checked);
                     recordAuditEvent({
-                      category: 'Configuration Change',
-                      severity: 'Info',
-                      sourceModule: 'Enterprise SSO & RBAC',
-                      action: e.target.checked ? 'Enabled SCIM 2.0 Sync' : 'Paused SCIM 2.0 Sync',
+                      category: "Configuration Change",
+                      severity: "Info",
+                      sourceModule: "Enterprise SSO & RBAC",
+                      action: e.target.checked ? "Enabled SCIM 2.0 Sync" : "Paused SCIM 2.0 Sync",
                       resource: ssoProvider,
                       details: `SCIM directory synchronization state updated.`,
                     });
@@ -297,9 +305,9 @@ export const EnterpriseSsoRbac: React.FC<EnterpriseSsoRbacProps> = ({ companyNam
                   <td className="px-5 py-3 text-right">
                     <span
                       className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${
-                        m.status === 'Active'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        m.status === "Active"
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-amber-50 text-amber-700 border border-amber-200"
                       }`}
                     >
                       {m.status}

@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as d3 from 'd3';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import * as d3 from "d3";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -8,17 +8,17 @@ import {
   Play,
   RotateCcw,
   Zap,
-} from 'lucide-react';
-import { NavSection } from '../types/tokenops';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "lucide-react";
+import { NavSection } from "../types/tokenops";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface GlobalLatencyHeatmapProps {
   companyName: string;
   onNavigate: (section: NavSection) => void;
 }
 
-type PercentileKey = 'p50' | 'p95' | 'p99';
-type CongestionDrill = 'none' | 'eu_transit' | 'apac_throttling';
+type PercentileKey = "p50" | "p95" | "p99";
+type CongestionDrill = "none" | "eu_transit" | "apac_throttling";
 
 interface RegionNode {
   id: string;
@@ -48,55 +48,55 @@ interface HeatmapCell {
 }
 
 const ORIGIN_REGIONS: RegionNode[] = [
-  { id: 'us-east', label: 'US-East (Virginia)', shortLabel: 'US-East' },
-  { id: 'us-west', label: 'US-West (Oregon)', shortLabel: 'US-West' },
-  { id: 'eu-central', label: 'EU-Central (Frankfurt)', shortLabel: 'EU-Central' },
-  { id: 'eu-west', label: 'EU-West (London)', shortLabel: 'EU-West' },
-  { id: 'ap-south', label: 'AP-Southeast (Singapore)', shortLabel: 'AP-SG' },
-  { id: 'ap-east', label: 'AP-Northeast (Tokyo)', shortLabel: 'AP-Tokyo' },
+  { id: "us-east", label: "US-East (Virginia)", shortLabel: "US-East" },
+  { id: "us-west", label: "US-West (Oregon)", shortLabel: "US-West" },
+  { id: "eu-central", label: "EU-Central (Frankfurt)", shortLabel: "EU-Central" },
+  { id: "eu-west", label: "EU-West (London)", shortLabel: "EU-West" },
+  { id: "ap-south", label: "AP-Southeast (Singapore)", shortLabel: "AP-SG" },
+  { id: "ap-east", label: "AP-Northeast (Tokyo)", shortLabel: "AP-Tokyo" },
 ];
 
 const INFERENCE_ENDPOINTS: EndpointNode[] = [
   {
-    id: 'openai-east',
-    label: 'OpenAI (US-East)',
-    shortLabel: 'OpenAI US-E',
-    provider: 'OpenAI',
+    id: "openai-east",
+    label: "OpenAI (US-East)",
+    shortLabel: "OpenAI US-E",
+    provider: "OpenAI",
     baseInferenceMs: 260,
   },
   {
-    id: 'anthropic-west',
-    label: 'Anthropic (US-West)',
-    shortLabel: 'Claude US-W',
-    provider: 'Anthropic',
+    id: "anthropic-west",
+    label: "Anthropic (US-West)",
+    shortLabel: "Claude US-W",
+    provider: "Anthropic",
     baseInferenceMs: 310,
   },
   {
-    id: 'vertex-eu',
-    label: 'Vertex Gemini (EU-West4)',
-    shortLabel: 'Vertex EU',
-    provider: 'Google',
+    id: "vertex-eu",
+    label: "Vertex Gemini (EU-West4)",
+    shortLabel: "Vertex EU",
+    provider: "Google",
     baseInferenceMs: 205,
   },
   {
-    id: 'vertex-us',
-    label: 'Vertex Gemini (US-Central)',
-    shortLabel: 'Vertex US',
-    provider: 'Google',
+    id: "vertex-us",
+    label: "Vertex Gemini (US-Central)",
+    shortLabel: "Vertex US",
+    provider: "Google",
     baseInferenceMs: 195,
   },
   {
-    id: 'groq-east',
-    label: 'Groq LPU (US-East)',
-    shortLabel: 'Groq US-E',
-    provider: 'Groq',
+    id: "groq-east",
+    label: "Groq LPU (US-East)",
+    shortLabel: "Groq US-E",
+    provider: "Groq",
     baseInferenceMs: 115,
   },
   {
-    id: 'bedrock-ap',
-    label: 'Bedrock Claude (AP-NE1)',
-    shortLabel: 'Bedrock Tokyo',
-    provider: 'AWS Bedrock',
+    id: "bedrock-ap",
+    label: "Bedrock Claude (AP-NE1)",
+    shortLabel: "Bedrock Tokyo",
+    provider: "AWS Bedrock",
     baseInferenceMs: 295,
   },
 ];
@@ -117,9 +117,9 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
 
-  const [percentile, setPercentile] = useState<PercentileKey>('p95');
+  const [percentile, setPercentile] = useState<PercentileKey>("p95");
   const [slaCeilingMs, setSlaCeilingMs] = useState<number>(520);
-  const [congestionDrill, setCongestionDrill] = useState<CongestionDrill>('none');
+  const [congestionDrill, setCongestionDrill] = useState<CongestionDrill>("none");
   const [isStreaming, setIsStreaming] = useState<boolean>(true);
   const [tick, setTick] = useState<number>(0);
   const [reroutedKeys, setReroutedKeys] = useState<Record<string, boolean>>({});
@@ -164,22 +164,20 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
         // Live micro-jitter
         const wave = 1 + 0.06 * Math.sin(tick * 0.8 + rIdx * 1.4 + cIdx * 0.9);
         networkHopMs = Math.round(networkHopMs * wave);
-        inferenceMs = Math.round(
-          inferenceMs * (1 + 0.05 * Math.cos(tick * 0.6 + cIdx * 1.3))
-        );
+        inferenceMs = Math.round(inferenceMs * (1 + 0.05 * Math.cos(tick * 0.6 + cIdx * 1.3)));
 
         // Simulated infrastructure congestion drills
         if (
-          congestionDrill === 'eu_transit' &&
-          (origin.id === 'eu-central' || origin.id === 'eu-west') &&
-          endpoint.id !== 'vertex-eu'
+          congestionDrill === "eu_transit" &&
+          (origin.id === "eu-central" || origin.id === "eu-west") &&
+          endpoint.id !== "vertex-eu"
         ) {
           networkHopMs += 265;
         }
         if (
-          congestionDrill === 'apac_throttling' &&
-          (origin.id === 'ap-south' || origin.id === 'ap-east') &&
-          (endpoint.id === 'openai-east' || endpoint.id === 'anthropic-west')
+          congestionDrill === "apac_throttling" &&
+          (origin.id === "ap-south" || origin.id === "ap-east") &&
+          (endpoint.id === "openai-east" || endpoint.id === "anthropic-west")
         ) {
           inferenceMs += 310;
         }
@@ -194,8 +192,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
         const p95Ms = Math.round(p50Ms * 1.28 + (networkHopMs > 150 ? 55 : 14));
         const p99Ms = Math.round(p50Ms * 1.54 + (networkHopMs > 150 ? 110 : 32));
 
-        const activeLatencyMs =
-          percentile === 'p50' ? p50Ms : percentile === 'p95' ? p95Ms : p99Ms;
+        const activeLatencyMs = percentile === "p50" ? p50Ms : percentile === "p95" ? p95Ms : p99Ms;
         const errorRatePct =
           activeLatencyMs > slaCeilingMs * 1.2
             ? Number((0.45 + (activeLatencyMs - slaCeilingMs) / 900).toFixed(2))
@@ -221,7 +218,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
 
   const kpis = useMemo(() => {
     const avgMs = Math.round(
-      cells.reduce((s, c) => s + c.activeLatencyMs, 0) / Math.max(1, cells.length)
+      cells.reduce((s, c) => s + c.activeLatencyMs, 0) / Math.max(1, cells.length),
     );
     const sorted = [...cells].sort((a, b) => a.activeLatencyMs - b.activeLatencyMs);
     const fastest = sorted[0];
@@ -245,7 +242,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
     if (!svgEl || cells.length === 0) return;
 
     const svg = d3.select(svgEl);
-    svg.selectAll('*').remove();
+    svg.selectAll("*").remove();
 
     const margin = { top: 44, right: 24, bottom: 28, left: 158 };
     const height = 370;
@@ -253,13 +250,11 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
     const innerHeight = height - margin.top - margin.bottom;
 
     svg
-      .attr('width', containerWidth)
-      .attr('height', height)
-      .attr('viewBox', `0 0 ${containerWidth} ${height}`);
+      .attr("width", containerWidth)
+      .attr("height", height)
+      .attr("viewBox", `0 0 ${containerWidth} ${height}`);
 
-    const g = svg
-      .append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`);
+    const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
     const x = d3
       .scaleBand()
@@ -277,80 +272,71 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
     const colorScale = d3
       .scaleLinear<string>()
       .domain([160, slaCeilingMs * 0.72, slaCeilingMs, slaCeilingMs * 1.45])
-      .range(['#ecfdf5', '#99f6e4', '#fef3c7', '#fecaca'])
+      .range(["#ecfdf5", "#99f6e4", "#fef3c7", "#fecaca"])
       .clamp(true);
 
     // Top X Axis (Inference Endpoints)
-    g.append('g')
+    g.append("g")
       .call(d3.axisTop(x).tickSize(0))
-      .call((sel) => sel.select('.domain').remove())
+      .call((sel) => sel.select(".domain").remove())
       .call((sel) =>
         sel
-          .selectAll('text')
-          .attr('dy', '-0.6em')
-          .attr('fill', '#334155')
-          .attr('font-size', '11px')
-          .attr('font-weight', '600')
-          .attr('font-family', 'DM Sans, sans-serif')
+          .selectAll("text")
+          .attr("dy", "-0.6em")
+          .attr("fill", "#334155")
+          .attr("font-size", "11px")
+          .attr("font-weight", "600")
+          .attr("font-family", "DM Sans, sans-serif"),
       );
 
     // Left Y Axis (Edge Client Regions)
-    g.append('g')
+    g.append("g")
       .call(d3.axisLeft(y).tickSize(0))
-      .call((sel) => sel.select('.domain').remove())
+      .call((sel) => sel.select(".domain").remove())
       .call((sel) =>
         sel
-          .selectAll('text')
-          .attr('dx', '-0.5em')
-          .attr('fill', '#334155')
-          .attr('font-size', '11px')
-          .attr('font-weight', '500')
-          .attr('font-family', 'DM Sans, sans-serif')
+          .selectAll("text")
+          .attr("dx", "-0.5em")
+          .attr("fill", "#334155")
+          .attr("font-size", "11px")
+          .attr("font-weight", "500")
+          .attr("font-family", "DM Sans, sans-serif"),
       );
 
     // Draw cells
     const cellGroups = g
-      .selectAll('g.heat-cell')
+      .selectAll("g.heat-cell")
       .data(cells)
-      .join('g')
-      .attr('class', 'heat-cell')
+      .join("g")
+      .attr("class", "heat-cell")
       .attr(
-        'transform',
-        (d) =>
-          `translate(${x(d.endpoint.shortLabel) ?? 0},${y(d.origin.label) ?? 0})`
+        "transform",
+        (d) => `translate(${x(d.endpoint.shortLabel) ?? 0},${y(d.origin.label) ?? 0})`,
       )
-      .style('cursor', 'pointer')
-      .on('mouseenter', (_event, d) => setHoveredCell(d))
-      .on('mouseleave', () => setHoveredCell(null));
+      .style("cursor", "pointer")
+      .on("mouseenter", (_event, d) => setHoveredCell(d))
+      .on("mouseleave", () => setHoveredCell(null));
 
     cellGroups
-      .append('rect')
-      .attr('width', x.bandwidth())
-      .attr('height', y.bandwidth())
-      .attr('rx', 5)
-      .attr('fill', (d) => colorScale(d.activeLatencyMs))
-      .attr('stroke', (d) =>
-        d.activeLatencyMs > slaCeilingMs
-          ? '#ef4444'
-          : d.rerouted
-          ? '#0f766e'
-          : '#e2e8f0'
+      .append("rect")
+      .attr("width", x.bandwidth())
+      .attr("height", y.bandwidth())
+      .attr("rx", 5)
+      .attr("fill", (d) => colorScale(d.activeLatencyMs))
+      .attr("stroke", (d) =>
+        d.activeLatencyMs > slaCeilingMs ? "#ef4444" : d.rerouted ? "#0f766e" : "#e2e8f0",
       )
-      .attr('stroke-width', (d) =>
-        d.activeLatencyMs > slaCeilingMs || d.rerouted ? 1.5 : 1
-      );
+      .attr("stroke-width", (d) => (d.activeLatencyMs > slaCeilingMs || d.rerouted ? 1.5 : 1));
 
     cellGroups
-      .append('text')
-      .attr('x', x.bandwidth() / 2)
-      .attr('y', y.bandwidth() / 2 + 4)
-      .attr('text-anchor', 'middle')
-      .attr('font-family', 'JetBrains Mono, monospace')
-      .attr('font-size', '11px')
-      .attr('font-weight', '600')
-      .attr('fill', (d) =>
-        d.activeLatencyMs > slaCeilingMs ? '#991b1b' : '#0f172a'
-      )
+      .append("text")
+      .attr("x", x.bandwidth() / 2)
+      .attr("y", y.bandwidth() / 2 + 4)
+      .attr("text-anchor", "middle")
+      .attr("font-family", "JetBrains Mono, monospace")
+      .attr("font-size", "11px")
+      .attr("font-weight", "600")
+      .attr("fill", (d) => (d.activeLatencyMs > slaCeilingMs ? "#991b1b" : "#0f172a"))
       .text((d) => `${d.activeLatencyMs}ms`);
   }, [cells, containerWidth, slaCeilingMs]);
 
@@ -358,17 +344,17 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
     const key = `${cell.origin.id}__${cell.endpoint.id}`;
     setReroutedKeys((prev) => ({ ...prev, [key]: true }));
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Global Latency Heatmap',
-      action: 'Pinned Edge Regional Failover',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Global Latency Heatmap",
+      action: "Pinned Edge Regional Failover",
       resource: `${cell.origin.shortLabel} → ${cell.endpoint.shortLabel}`,
       details: `Rerouted corridor from ${cell.activeLatencyMs}ms onto nearest local regional proxy (<250ms target).`,
     });
   };
 
   const handleReset = () => {
-    setCongestionDrill('none');
+    setCongestionDrill("none");
     setReroutedKeys({});
     setSlaCeilingMs(520);
   };
@@ -379,13 +365,15 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Multi-Region Edge &amp; Inference Network Telemetry
+            {companyName} <span aria-hidden="true">·</span> Multi-Region Edge &amp; Inference
+            Network Telemetry
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Global Latency Heatmap
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            D3 cross-region response matrix mapping client edge PoPs against global inference clusters to isolate network transit bottlenecks and pin faster regional failovers.
+            D3 cross-region response matrix mapping client edge PoPs against global inference
+            clusters to isolate network transit bottlenecks and pin faster regional failovers.
           </p>
         </div>
 
@@ -395,8 +383,8 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
             onClick={() => setIsStreaming((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 ${
               isStreaming
-                ? 'bg-teal-700 text-white hover:bg-teal-800'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? "bg-teal-700 text-white hover:bg-teal-800"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             }`}
           >
             {isStreaming ? (
@@ -455,8 +443,8 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
           <p
             className={`mt-1.5 font-mono text-xs tabular-nums ${
               (kpis.slowest?.activeLatencyMs ?? 0) > slaCeilingMs
-                ? 'font-semibold text-red-700'
-                : 'text-slate-600'
+                ? "font-semibold text-red-700"
+                : "text-slate-600"
             }`}
           >
             {kpis.slowest?.activeLatencyMs} ms (hop {kpis.slowest?.networkHopMs}ms)
@@ -467,7 +455,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
           <p className="text-xs font-medium text-slate-500">Corridors Breaching SLA</p>
           <p
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
-              kpis.breachCount > 0 ? 'text-red-700' : 'text-emerald-700'
+              kpis.breachCount > 0 ? "text-red-700" : "text-emerald-700"
             }`}
           >
             {kpis.breachCount}
@@ -487,15 +475,15 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
               aria-label="Latency percentile"
               className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1"
             >
-              {(['p50', 'p95', 'p99'] as PercentileKey[]).map((pct) => (
+              {(["p50", "p95", "p99"] as PercentileKey[]).map((pct) => (
                 <button
                   key={pct}
                   type="button"
                   onClick={() => setPercentile(pct)}
                   className={`rounded-md px-3 py-1 text-xs font-medium uppercase whitespace-nowrap shrink-0 ${
                     percentile === pct
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {pct}
@@ -527,14 +515,12 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
             <button
               type="button"
               onClick={() =>
-                setCongestionDrill((prev) =>
-                  prev === 'eu_transit' ? 'none' : 'eu_transit'
-                )
+                setCongestionDrill((prev) => (prev === "eu_transit" ? "none" : "eu_transit"))
               }
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                congestionDrill === 'eu_transit'
-                  ? 'bg-red-700 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                congestionDrill === "eu_transit"
+                  ? "bg-red-700 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Zap className="h-3.5 w-3.5" />
@@ -544,13 +530,13 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
               type="button"
               onClick={() =>
                 setCongestionDrill((prev) =>
-                  prev === 'apac_throttling' ? 'none' : 'apac_throttling'
+                  prev === "apac_throttling" ? "none" : "apac_throttling",
                 )
               }
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                congestionDrill === 'apac_throttling'
-                  ? 'bg-red-700 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                congestionDrill === "apac_throttling"
+                  ? "bg-red-700 text-white"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
               <Zap className="h-3.5 w-3.5" />
@@ -610,7 +596,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('failover')}
+            onClick={() => onNavigate("failover")}
             className="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800 whitespace-nowrap shrink-0"
           >
             Open Failover &amp; Chaos Lab
@@ -621,7 +607,8 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
         {kpis.topBottlenecks.length === 0 ? (
           <div className="flex items-center justify-center gap-2 px-5 py-8 text-xs text-emerald-700 font-medium">
             <CheckCircle2 className="h-4 w-4" />
-            All 36 global corridors are operating within your {slaCeilingMs}ms {percentile.toUpperCase()} latency SLA.
+            All 36 global corridors are operating within your {slaCeilingMs}ms{" "}
+            {percentile.toUpperCase()} latency SLA.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -640,10 +627,7 @@ export const GlobalLatencyHeatmap: React.FC<GlobalLatencyHeatmapProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {kpis.topBottlenecks.map((cell) => (
-                  <tr
-                    key={`${cell.origin.id}-${cell.endpoint.id}`}
-                    className="hover:bg-slate-50"
-                  >
+                  <tr key={`${cell.origin.id}-${cell.endpoint.id}`} className="hover:bg-slate-50">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5 font-medium text-slate-900">
                         <AlertTriangle className="h-3.5 w-3.5 text-red-600 shrink-0" />

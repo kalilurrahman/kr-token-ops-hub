@@ -1,22 +1,14 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Mail,
-  Send,
-  Zap,
-} from 'lucide-react';
-import { CustomerMarginRow, FeaturePolicy } from '../types/tokenops';
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Download, FileText, Mail, Send, Zap } from "lucide-react";
+import { CustomerMarginRow, FeaturePolicy } from "../types/tokenops";
 import {
   computeFeatureCost,
   formatCompactNumber,
   formatCurrency,
   getModelById,
-} from '../utils/costCalculator';
-import { buildExecutiveFinOpsAuditPdf } from '../utils/pdfAuditGenerator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "../utils/costCalculator";
+import { buildExecutiveFinOpsAuditPdf } from "../utils/pdfAuditGenerator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface WeeklyFinOpsSummaryGeneratorProps {
   companyName: string;
@@ -27,7 +19,7 @@ interface WeeklyFinOpsSummaryGeneratorProps {
   embedded?: boolean;
 }
 
-type DigestTone = 'executive' | 'engineering' | 'finance';
+type DigestTone = "executive" | "engineering" | "finance";
 
 interface OptimizationOpportunity {
   id: string;
@@ -39,9 +31,7 @@ interface OptimizationOpportunity {
   patch: Partial<FeaturePolicy>;
 }
 
-export const WeeklyFinOpsSummaryGenerator: React.FC<
-  WeeklyFinOpsSummaryGeneratorProps
-> = ({
+export const WeeklyFinOpsSummaryGenerator: React.FC<WeeklyFinOpsSummaryGeneratorProps> = ({
   companyName,
   features,
   customers = [],
@@ -50,9 +40,9 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
   embedded = false,
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
-  const [tone, setTone] = useState<DigestTone>('executive');
+  const [tone, setTone] = useState<DigestTone>("executive");
   const [recipients, setRecipients] = useState(
-    'finops-leadership@company.com, vp-engineering@company.com'
+    "finops-leadership@company.com, vp-engineering@company.com",
   );
   const [includeCustomerRisk, setIncludeCustomerRisk] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -66,8 +56,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
     const evaluated = features.map((feature) => {
       const cost = computeFeatureCost(feature, weekMultiplier);
       const weeklyCalls = feature.monthlyCalls * weekMultiplier;
-      const weeklyTokens =
-        weeklyCalls * (feature.avgInputTokens + feature.avgOutputTokens);
+      const weeklyTokens = weeklyCalls * (feature.avgInputTokens + feature.avgOutputTokens);
       return {
         feature,
         cost,
@@ -76,9 +65,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
       };
     });
 
-    const sortedBySpend = [...evaluated].sort(
-      (a, b) => b.cost.optimizedUsd - a.cost.optimizedUsd
-    );
+    const sortedBySpend = [...evaluated].sort((a, b) => b.cost.optimizedUsd - a.cost.optimizedUsd);
 
     const totals = evaluated.reduce(
       (acc, r) => {
@@ -95,7 +82,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
         savingsUsd: 0,
         calls: 0,
         tokens: 0,
-      }
+      },
     );
 
     // Calculate uncaptured optimization wins from live system policies
@@ -105,12 +92,10 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
 
       if (!f.smartRoutingEnabled) {
         const altTarget =
-          f.targetModelId !== f.baselineModelId
-            ? f.targetModelId
-            : 'gemini-2.5-flash';
+          f.targetModelId !== f.baselineModelId ? f.targetModelId : "gemini-2.5-flash";
         const simWeekly = computeFeatureCost(
           { ...f, smartRoutingEnabled: true, targetModelId: altTarget },
-          weekMultiplier
+          weekMultiplier,
         ).optimizedUsd;
         const gain = Math.max(0, currentWeekly - simWeekly);
         if (gain > 1) {
@@ -129,7 +114,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
       if (!f.semanticCacheEnabled) {
         const simWeekly = computeFeatureCost(
           { ...f, semanticCacheEnabled: true, cacheThreshold: 0.9 },
-          weekMultiplier
+          weekMultiplier,
         ).optimizedUsd;
         const gain = Math.max(0, currentWeekly - simWeekly);
         if (gain > 1) {
@@ -137,7 +122,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
             id: `${f.id}-semcache`,
             featureId: f.id,
             featureName: f.featureName,
-            leverLabel: 'Activate Semantic Cache (0.90 cosine threshold)',
+            leverLabel: "Activate Semantic Cache (0.90 cosine threshold)",
             weeklyGainUsd: gain,
             annualGainUsd: gain * 52,
             patch: { semanticCacheEnabled: true, cacheThreshold: 0.9 },
@@ -148,7 +133,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
       if (!f.prefixCacheEnabled) {
         const simWeekly = computeFeatureCost(
           { ...f, prefixCacheEnabled: true },
-          weekMultiplier
+          weekMultiplier,
         ).optimizedUsd;
         const gain = Math.max(0, currentWeekly - simWeekly);
         if (gain > 1) {
@@ -156,7 +141,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
             id: `${f.id}-prefix`,
             featureId: f.id,
             featureName: f.featureName,
-            leverLabel: 'Enable System Prompt Prefix Caching',
+            leverLabel: "Enable System Prompt Prefix Caching",
             weeklyGainUsd: gain,
             annualGainUsd: gain * 52,
             patch: { prefixCacheEnabled: true },
@@ -166,11 +151,11 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
 
       if (
         !f.batchOffloadEnabled &&
-        (f.workflowType === 'Summarization' || f.workflowType === 'Extraction')
+        (f.workflowType === "Summarization" || f.workflowType === "Extraction")
       ) {
         const simWeekly = computeFeatureCost(
           { ...f, batchOffloadEnabled: true },
-          weekMultiplier
+          weekMultiplier,
         ).optimizedUsd;
         const gain = Math.max(0, currentWeekly - simWeekly);
         if (gain > 1) {
@@ -178,7 +163,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
             id: `${f.id}-batch`,
             featureId: f.id,
             featureName: f.featureName,
-            leverLabel: 'Offload Async Queue to Batch Pool (-45%)',
+            leverLabel: "Offload Async Queue to Batch Pool (-45%)",
             weeklyGainUsd: gain,
             annualGainUsd: gain * 52,
             patch: { batchOffloadEnabled: true },
@@ -189,10 +174,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
 
     opportunities.sort((a, b) => b.weeklyGainUsd - a.weeklyGainUsd);
 
-    const totalPotentialWeeklyWinUsd = opportunities.reduce(
-      (sum, o) => sum + o.weeklyGainUsd,
-      0
-    );
+    const totalPotentialWeeklyWinUsd = opportunities.reduce((sum, o) => sum + o.weeklyGainUsd, 0);
 
     return {
       sortedBySpend,
@@ -204,59 +186,54 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
 
   const underwaterCustomers = useMemo(
     () => customers.filter((c) => c.aiSpendUsd > c.mrrUsd * 0.65),
-    [customers]
+    [customers],
   );
 
   const emailSubject = useMemo(() => {
     const netSpend = formatCurrency(weeklyMetrics.totals.optimizedUsd);
-    const potential = formatCurrency(
-      weeklyMetrics.totalPotentialWeeklyWinUsd * 52
-    );
-    if (tone === 'engineering') {
+    const potential = formatCurrency(weeklyMetrics.totalPotentialWeeklyWinUsd * 52);
+    if (tone === "engineering") {
       return `[TokenOps Action Digest] ${companyName} Weekly Telemetry: ${netSpend} Spend & ${potential}/yr Uncaptured Routing Wins`;
     }
-    if (tone === 'finance') {
+    if (tone === "finance") {
       return `[FinOps Ledger] ${companyName} Weekly AI COGS Summary (${netSpend} Net Spend · ${formatCurrency(weeklyMetrics.totals.savingsUsd)} Saved)`;
     }
     return `[Weekly FinOps Summary] ${companyName}: ${netSpend} Net AI Spend · ${formatCurrency(weeklyMetrics.totals.savingsUsd)} Realized Savings`;
   }, [companyName, tone, weeklyMetrics]);
 
   const emailBody = useMemo(() => {
-    const { totals, sortedBySpend, opportunities, totalPotentialWeeklyWinUsd } =
-      weeklyMetrics;
+    const { totals, sortedBySpend, opportunities, totalPotentialWeeklyWinUsd } = weeklyMetrics;
     const savingsRate =
-      totals.baselineUsd > 0
-        ? ((totals.savingsUsd / totals.baselineUsd) * 100).toFixed(1)
-        : '0.0';
+      totals.baselineUsd > 0 ? ((totals.savingsUsd / totals.baselineUsd) * 100).toFixed(1) : "0.0";
     const topThree = sortedBySpend.slice(0, 3);
     const weeklyBlockedLoops = blockedLoopTotalUsd * weekMultiplier;
 
     const greeting =
-      tone === 'executive'
-        ? 'Leadership & Product FinOps Team,'
-        : tone === 'engineering'
-        ? 'Platform & AI Engineering Leads,'
-        : 'Finance & Cloud Cost Accounting Team,';
+      tone === "executive"
+        ? "Leadership & Product FinOps Team,"
+        : tone === "engineering"
+          ? "Platform & AI Engineering Leads,"
+          : "Finance & Cloud Cost Accounting Team,";
 
     const topFeaturesBlock = topThree
       .map(
         (item, idx) =>
           `  ${idx + 1}. ${item.feature.featureName} (${item.feature.environment})\n` +
           `     Weekly Spend: ${formatCurrency(item.cost.optimizedUsd)} (Baseline: ${formatCurrency(item.cost.baselineUsd)}) · Volume: ${formatCompactNumber(item.weeklyCalls)} calls / ${formatCompactNumber(item.weeklyTokens)} tokens\n` +
-          `     Active Route: ${item.cost.effectiveModelName} · Quality Parity: ${item.feature.qualityParityPct.toFixed(1)}%`
+          `     Active Route: ${item.cost.effectiveModelName} · Quality Parity: ${item.feature.qualityParityPct.toFixed(1)}%`,
       )
-      .join('\n\n');
+      .join("\n\n");
 
     const winsBlock =
       opportunities.length === 0
-        ? '  All eligible Smart Routing, Semantic Cache, Prefix Cache, and Batch Offload policies are currently active across production workloads.'
+        ? "  All eligible Smart Routing, Semantic Cache, Prefix Cache, and Batch Offload policies are currently active across production workloads."
         : opportunities
             .map(
               (op, idx) =>
                 `  ${idx + 1}. ${op.featureName}: ${op.leverLabel}\n` +
-                `     Estimated Impact: -${formatCurrency(op.weeklyGainUsd)}/week (-${formatCurrency(op.annualGainUsd)}/year annualized)`
+                `     Estimated Impact: -${formatCurrency(op.weeklyGainUsd)}/week (-${formatCurrency(op.annualGainUsd)}/year annualized)`,
             )
-            .join('\n\n');
+            .join("\n\n");
 
     const marginRiskBlock =
       includeCustomerRisk && underwaterCustomers.length > 0
@@ -264,11 +241,11 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<
           underwaterCustomers
             .map(
               (c) =>
-                `  - ${c.companyName} (${c.planName}): Monthly AI COGS at ${formatCurrency(c.aiSpendUsd)} against ${formatCurrency(c.mrrUsd)} MRR (${c.throttled ? 'Throttle Active' : 'Unthrottled - Action Needed'})`
+                `  - ${c.companyName} (${c.planName}): Monthly AI COGS at ${formatCurrency(c.aiSpendUsd)} against ${formatCurrency(c.mrrUsd)} MRR (${c.throttled ? "Throttle Active" : "Unthrottled - Action Needed"})`,
             )
-            .join('\n') +
-          '\n'
-        : '';
+            .join("\n") +
+          "\n"
+        : "";
 
     return `${greeting}
 
@@ -299,7 +276,7 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
   const handleCopyEmail = async () => {
     try {
       await navigator.clipboard.writeText(
-        `Subject: ${emailSubject}\nTo: ${recipients}\n\n${emailBody}`
+        `Subject: ${emailSubject}\nTo: ${recipients}\n\n${emailBody}`,
       );
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -318,40 +295,37 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
       `Content-Type: text/plain; charset=UTF-8`,
       ``,
       emailBody,
-    ].join('\r\n');
+    ].join("\r\n");
 
-    const blob = new Blob([emlContent], { type: 'message/rfc822;charset=utf-8' });
+    const blob = new Blob([emlContent], { type: "message/rfc822;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = `tokenops-weekly-finops-summary.eml`;
     link.click();
     URL.revokeObjectURL(url);
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Weekly FinOps Summary',
-      action: 'Exported Weekly FinOps Digest (.eml)',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Weekly FinOps Summary",
+      action: "Exported Weekly FinOps Digest (.eml)",
       resource: companyName,
       details: `Downloaded weekly digest summarizing ${formatCurrency(weeklyMetrics.totals.optimizedUsd)} spend and ${weeklyMetrics.opportunities.length} optimization wins.`,
     });
   };
 
   const handleExportPdfAudit = () => {
-    const { totals, sortedBySpend, opportunities, totalPotentialWeeklyWinUsd } =
-      weeklyMetrics;
+    const { totals, sortedBySpend, opportunities, totalPotentialWeeklyWinUsd } = weeklyMetrics;
     const savingsRate =
-      totals.baselineUsd > 0
-        ? ((totals.savingsUsd / totals.baselineUsd) * 100).toFixed(1)
-        : '0.0';
-    const generatedIso = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+      totals.baselineUsd > 0 ? ((totals.savingsUsd / totals.baselineUsd) * 100).toFixed(1) : "0.0";
+    const generatedIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     const audienceLabel =
-      tone === 'executive'
-        ? 'Executive Board & Leadership'
-        : tone === 'engineering'
-        ? 'Platform & AI Engineering'
-        : 'Finance & Cloud COGS';
+      tone === "executive"
+        ? "Executive Board & Leadership"
+        : tone === "engineering"
+          ? "Platform & AI Engineering"
+          : "Finance & Cloud COGS";
 
     const pdfBytes = buildExecutiveFinOpsAuditPdf({
       companyName,
@@ -385,21 +359,21 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
             planName: c.planName,
             aiSpendUsd: formatCurrency(c.aiSpendUsd),
             mrrUsd: formatCurrency(c.mrrUsd),
-            status: c.throttled ? 'Throttle Active' : 'Action Required',
+            status: c.throttled ? "Throttle Active" : "Action Required",
           }))
         : [],
     });
 
     const slug = companyName
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
     const dateSlug = new Date().toISOString().slice(0, 10);
     const filename = `tokenops-executive-finops-audit-${slug}-${dateSlug}.pdf`;
 
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const blob = new Blob([pdfBytes], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.appendChild(link);
@@ -409,43 +383,43 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
 
     const sizeKb = Math.max(1, Math.round(pdfBytes.byteLength / 1024));
     setPdfExportedNotice(
-      `Exported ${filename} (${sizeKb} KB) with live 7-day ledger metrics, top-spend routes, and ${opportunities.length} prioritized cost-optimization wins.`
+      `Exported ${filename} (${sizeKb} KB) with live 7-day ledger metrics, top-spend routes, and ${opportunities.length} prioritized cost-optimization wins.`,
     );
 
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Info',
-      sourceModule: 'Weekly FinOps Summary',
-      action: 'Exported Executive Cost Optimization Audit PDF',
+      category: "Configuration Change",
+      severity: "Info",
+      sourceModule: "Weekly FinOps Summary",
+      action: "Exported Executive Cost Optimization Audit PDF",
       resource: filename,
       details: `Generated board-ready PDF audit (${sizeKb} KB) capturing ${formatCurrency(
-        totals.optimizedUsd
+        totals.optimizedUsd,
       )} weekly net spend and ${formatCurrency(
-        totalPotentialWeeklyWinUsd * 52
+        totalPotentialWeeklyWinUsd * 52,
       )}/yr in uncaptured optimization wins.`,
     });
   };
 
   const handleDispatchDigest = () => {
     const stamp = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
     });
     setDispatchedAt(stamp);
 
     recordAuditEvent({
-      category: 'System Alert',
-      severity: 'Info',
-      sourceModule: 'Weekly FinOps Summary',
-      action: 'Dispatched Weekly FinOps Summary Email',
+      category: "System Alert",
+      severity: "Info",
+      sourceModule: "Weekly FinOps Summary",
+      action: "Dispatched Weekly FinOps Summary Email",
       resource: recipients,
       details: `Sent ${tone} digest: ${formatCurrency(weeklyMetrics.totals.optimizedUsd)} weekly spend, ${formatCurrency(weeklyMetrics.totalPotentialWeeklyWinUsd * 52)}/yr uncaptured savings identified.`,
     });
   };
 
   return (
-    <div className={embedded ? 'space-y-5' : 'space-y-6'}>
+    <div className={embedded ? "space-y-5" : "space-y-6"}>
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -455,8 +429,8 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
           <h1
             className={
               embedded
-                ? 'mt-0.5 text-lg font-semibold text-slate-900'
-                : 'mt-1 text-2xl font-semibold tracking-tight text-slate-900'
+                ? "mt-0.5 text-lg font-semibold text-slate-900"
+                : "mt-1 text-2xl font-semibold tracking-tight text-slate-900"
             }
           >
             Weekly FinOps Summary Email Generator
@@ -474,7 +448,7 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
-            {copied ? 'Copied to Clipboard' : 'Copy Digest'}
+            {copied ? "Copied to Clipboard" : "Copy Digest"}
           </button>
 
           <button
@@ -522,8 +496,8 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
       {dispatchedAt && (
         <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs text-teal-900">
           <span>
-            Weekly FinOps Summary dispatched to{' '}
-            <strong className="font-mono">{recipients}</strong> at {dispatchedAt} and logged to SOC2 Global Audit Log.
+            Weekly FinOps Summary dispatched to <strong className="font-mono">{recipients}</strong>{" "}
+            at {dispatchedAt} and logged to SOC2 Global Audit Log.
           </span>
           <button
             type="button"
@@ -561,9 +535,7 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-slate-700">
-                Editorial Template
-              </span>
+              <span className="block text-xs font-medium text-slate-700">Editorial Template</span>
               <div
                 role="group"
                 aria-label="Digest tone"
@@ -571,9 +543,9 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
               >
                 {(
                   [
-                    { id: 'executive', label: 'Executive' },
-                    { id: 'engineering', label: 'Engineering' },
-                    { id: 'finance', label: 'Finance COGS' },
+                    { id: "executive", label: "Executive" },
+                    { id: "engineering", label: "Engineering" },
+                    { id: "finance", label: "Finance COGS" },
                   ] as const
                 ).map((opt) => (
                   <button
@@ -582,8 +554,8 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
                     onClick={() => setTone(opt.id)}
                     className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                       tone === opt.id
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     {opt.label}
@@ -621,7 +593,8 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
 
             {weeklyMetrics.opportunities.length === 0 ? (
               <p className="py-4 text-xs text-slate-500">
-                All high-ROI routing, caching, and batch policies are active! The email summary reflects full optimization parity.
+                All high-ROI routing, caching, and batch policies are active! The email summary
+                reflects full optimization parity.
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -631,13 +604,11 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
                     className="flex items-center justify-between gap-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900 truncate">
-                        {op.featureName}
-                      </p>
+                      <p className="font-semibold text-slate-900 truncate">{op.featureName}</p>
                       <p className="text-slate-500 truncate">{op.leverLabel}</p>
                       <p className="font-mono text-teal-700 tabular-nums">
-                        -{formatCurrency(op.weeklyGainUsd)}/wk · -
-                        {formatCurrency(op.annualGainUsd)}/yr
+                        -{formatCurrency(op.weeklyGainUsd)}/wk · -{formatCurrency(op.annualGainUsd)}
+                        /yr
                       </p>
                     </div>
 
@@ -647,10 +618,10 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
                         onClick={() => {
                           onApplyFeaturePatch(op.featureId, op.patch);
                           recordAuditEvent({
-                            category: 'Configuration Change',
-                            severity: 'Info',
-                            sourceModule: 'Weekly FinOps Summary',
-                            action: 'Applied Weekly Optimization Win',
+                            category: "Configuration Change",
+                            severity: "Info",
+                            sourceModule: "Weekly FinOps Summary",
+                            action: "Applied Weekly Optimization Win",
                             resource: op.featureName,
                             details: `${op.leverLabel} activated (-${formatCurrency(op.annualGainUsd)}/yr projected).`,
                           });
@@ -675,9 +646,7 @@ Generated automatically from live gateway telemetry by TokenOps Atlas.`;
               <Mail className="h-3.5 w-3.5 text-slate-400" />
               <span>Live Compiled Email Preview (Auto-synced with Ledger)</span>
             </div>
-            <p className="text-sm font-semibold text-slate-900">
-              {emailSubject}
-            </p>
+            <p className="text-sm font-semibold text-slate-900">{emailSubject}</p>
             <p className="text-xs text-slate-500">
               To: <span className="font-mono text-slate-700">{recipients}</span>
             </p>

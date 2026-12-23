@@ -1,6 +1,6 @@
 # The Loop Tax: Agentic Workflow Cost Patterns
 
-*The fastest-growing cost risk in enterprise AI in 2026 — eclipsing raw model pricing.*
+_The fastest-growing cost risk in enterprise AI in 2026 — eclipsing raw model pricing._
 
 ## The core insight
 
@@ -10,7 +10,7 @@ In a 2026 analysis metering **210,840 governed tool calls**, cost was not driven
 cost ≈ loop_count × context_accumulation × per_token_price
 ```
 
-Cutting the underlying model's per-token price does *not* fix agent budgets if `loop_count × context_accumulation` grows unchecked.
+Cutting the underlying model's per-token price does _not_ fix agent budgets if `loop_count × context_accumulation` grows unchecked.
 
 ## The 5×–30× estimation error
 

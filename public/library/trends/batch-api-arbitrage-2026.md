@@ -1,16 +1,16 @@
 # Batch API Arbitrage: The 50% Discount You're Not Using
 
-*Every major provider offers a batch tier at ~50% off. Most teams never touch it because their pipelines are built async-by-default. That's a mistake worth thousands per month.*
+_Every major provider offers a batch tier at ~50% off. Most teams never touch it because their pipelines are built async-by-default. That's a mistake worth thousands per month._
 
 ## The discounts
 
-| Provider | Discount vs real-time | SLA | Max window |
-|---|---|---|---|
-| **OpenAI Batch API** | 50% | 24 hours | 24h |
-| **Anthropic Message Batches** | 50% | 24 hours | 24h |
-| **Gemini Batch Predictions** | 50% | 24 hours | 24h |
-| **DeepSeek off-peak** | 50–75% | ~4 hours | Off-peak window |
-| **Bedrock Batch** | 50% | 24 hours | 24h |
+| Provider                      | Discount vs real-time | SLA      | Max window      |
+| ----------------------------- | --------------------- | -------- | --------------- |
+| **OpenAI Batch API**          | 50%                   | 24 hours | 24h             |
+| **Anthropic Message Batches** | 50%                   | 24 hours | 24h             |
+| **Gemini Batch Predictions**  | 50%                   | 24 hours | 24h             |
+| **DeepSeek off-peak**         | 50–75%                | ~4 hours | Off-peak window |
+| **Bedrock Batch**             | 50%                   | 24 hours | 24h             |
 
 ## What belongs in batch
 

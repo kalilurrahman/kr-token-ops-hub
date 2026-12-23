@@ -1,9 +1,6 @@
-import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
-import {
-  ObservabilityProviderName,
-  useGlobalTelemetry,
-} from './GlobalTelemetryProvider';
+import React from "react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
+import { ObservabilityProviderName, useGlobalTelemetry } from "./GlobalTelemetryProvider";
 
 interface ErrorBoundaryInnerProps {
   children: React.ReactNode;
@@ -18,15 +15,12 @@ interface ErrorBoundaryState {
   traceId: string | null;
 }
 
-class ErrorBoundaryInner extends React.Component<
-  ErrorBoundaryInnerProps,
-  ErrorBoundaryState
-> {
+class ErrorBoundaryInner extends React.Component<ErrorBoundaryInnerProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryInnerProps) {
     super(props);
     this.state = {
       hasError: false,
-      errorMessage: '',
+      errorMessage: "",
       traceId: null,
     };
   }
@@ -34,20 +28,17 @@ class ErrorBoundaryInner extends React.Component<
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return {
       hasError: true,
-      errorMessage: error.message || 'An unexpected rendering error occurred.',
+      errorMessage: error.message || "An unexpected rendering error occurred.",
     };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
-    const traceId = this.props.onReportException(
-      error,
-      info.componentStack ?? undefined
-    );
+    const traceId = this.props.onReportException(error, info.componentStack ?? undefined);
     this.setState({ traceId });
   }
 
   handleRecover = () => {
-    this.setState({ hasError: false, errorMessage: '', traceId: null });
+    this.setState({ hasError: false, errorMessage: "", traceId: null });
     this.props.onReset?.();
   };
 
@@ -63,11 +54,9 @@ class ErrorBoundaryInner extends React.Component<
                   Workspace Runtime Exception Caught
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  The TokenOps Atlas Error Boundary isolated a component exception and reported the diagnostic payload to{' '}
-                  <span className="font-medium text-slate-900">
-                    {this.props.providerName}
-                  </span>
-                  .
+                  The TokenOps Atlas Error Boundary isolated a component exception and reported the
+                  diagnostic payload to{" "}
+                  <span className="font-medium text-slate-900">{this.props.providerName}</span>.
                 </p>
               </div>
             </div>
@@ -75,9 +64,7 @@ class ErrorBoundaryInner extends React.Component<
             <div className="rounded-md bg-slate-50 p-3.5 font-mono text-xs text-slate-800 space-y-1.5">
               <div>Error: {this.state.errorMessage}</div>
               {this.state.traceId && (
-                <div className="text-slate-500">
-                  Telemetry Trace ID: {this.state.traceId}
-                </div>
+                <div className="text-slate-500">Telemetry Trace ID: {this.state.traceId}</div>
               )}
             </div>
 

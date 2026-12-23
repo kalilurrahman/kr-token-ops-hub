@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "FinOps for the AI Era. Verified December 2026 model pricing, 28 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
+          "FinOps for the AI Era. Verified December 2026 model pricing, 29 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
       },
       {
         property: "og:title",

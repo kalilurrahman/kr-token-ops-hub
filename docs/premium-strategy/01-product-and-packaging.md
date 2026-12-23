@@ -1,6 +1,6 @@
 # 01 — Product & Packaging: from content hub to book-quality product line
 
-**What this document decides.** This is the product definition for the TokenOps commercial line: what stays free on TokenOps Atlas, what becomes TokenOps Pro, exactly which assets sit on each side of the paywall, the full table of contents for *The TokenOps Handbook, 2026 Edition*, the specifications for every new paid artifact (spreadsheet model, exec deck, fillable templates, companion code repo, benchmark program, living pricing dataset), the editorial quality bar the paid line must clear, and the itemized content-upgrade workplan that is the critical path for the schedule in 06-roadmap-90-days.md. Pricing and platform economics are argued in 02-pricing-and-platforms.md; the gating implementation in 03-licensing-architecture.md; launch sequencing in 04-marketing-and-launch.md.
+**What this document decides.** This is the product definition for the TokenOps commercial line: what stays free on TokenOps Atlas, what becomes TokenOps Pro, exactly which assets sit on each side of the paywall, the full table of contents for _The TokenOps Handbook, 2026 Edition_, the specifications for every new paid artifact (spreadsheet model, exec deck, fillable templates, companion code repo, benchmark program, living pricing dataset), the editorial quality bar the paid line must clear, and the itemized content-upgrade workplan that is the critical path for the schedule in 06-roadmap-90-days.md. Pricing and platform economics are argued in 02-pricing-and-platforms.md; the gating implementation in 03-licensing-architecture.md; launch sequencing in 04-marketing-and-launch.md.
 
 ---
 
@@ -29,119 +29,119 @@ That last point drives the whole packaging posture, next.
 
 ## 2. Product line architecture
 
-Per the locked brand architecture: **TokenOps Atlas** is and remains the free open reference — it gets *better* (corrected, deduplicated), never smaller in spirit. The paid line is **TokenOps Pro — the operator's edition**, whose flagship is ***The TokenOps Handbook, 2026 Edition***.
+Per the locked brand architecture: **TokenOps Atlas** is and remains the free open reference — it gets _better_ (corrected, deduplicated), never smaller in spirit. The paid line is **TokenOps Pro — the operator's edition**, whose flagship is _**The TokenOps Handbook, 2026 Edition**_.
 
-**Why "new value, not retroactive walls" is forced, not chosen.** Every current library file is world-readable at a stable URL, the full text of all 46 documents is compiled into the client JS bundle (663 KiB) shipped to every visitor, and the site is indexed, sitemapped, and advertised to AI crawlers via `llms.txt` as "the open reference." The material is in web archives. Treat the existing library as leaked: paywalling it protects nearly nothing and reads as a bait-and-switch against your own published positioning. The paid product's value is therefore (a) corrected, unified, book-quality *versions* of the best material, (b) genuinely *new* artifacts (benchmarks, spreadsheet model, code repo, exec deck), and (c) the *freshness stream* (monthly pricing dataset + trend briefings + edition updates) that a static rip can never replicate. Watermarked downloads plus "always current" is the anti-piracy moat; the paywall is just the checkout.
+**Why "new value, not retroactive walls" is forced, not chosen.** Every current library file is world-readable at a stable URL, the full text of all 46 documents is compiled into the client JS bundle (663 KiB) shipped to every visitor, and the site is indexed, sitemapped, and advertised to AI crawlers via `llms.txt` as "the open reference." The material is in web archives. Treat the existing library as leaked: paywalling it protects nearly nothing and reads as a bait-and-switch against your own published positioning. The paid product's value is therefore (a) corrected, unified, book-quality _versions_ of the best material, (b) genuinely _new_ artifacts (benchmarks, spreadsheet model, code repo, exec deck), and (c) the _freshness stream_ (monthly pricing dataset + trend briefings + edition updates) that a static rip can never replicate. Watermarked downloads plus "always current" is the anti-piracy moat; the paywall is just the checkout.
 
 **The ladder** (full pricing rationale and comps in 02-pricing-and-platforms.md; presale ≈33% off during the launch window only):
 
-| Product | Price | What it IS | Primary persona |
-|---|---|---|---|
-| Kindle/paperback condensed edition (Amazon KDP) | $9.99 ebook / ~$24.95 paperback | Narrative handbook only — no toolkit, no updates, no calculators. Credibility floor + funnel; back-of-book CTA with a discount code into Pro. | Browsers, gift-buyers, "saw it on Amazon" credibility check |
-| The Handbook (PDF/EPUB, per-buyer watermarked) | $59 (presale $39) | The full 2026 Edition book, delivered stamped from your infrastructure. | AI engineer who just wants the book |
-| **TokenOps Pro — the default tier** | **$149 (presale $99)** | Handbook + Operator Toolkit (.xlsx cost model, .pptx exec deck, .docx fillable templates, companion code repo) + license-gated web access + the 5 advanced calculators with scenario save/export + full trends archive + living pricing dataset + every 2026–27 edition update. | Eng manager / senior IC who expenses it |
-| Team edition | $599 (presale $449) | Everything in Pro × 10 seats via one Polar key with 10 activations, + internal workshop deck + expense-request template + proper invoices. | Platform lead buying for the team; CFO/FinOps rides along |
-| "Complete" tier with video walkthroughs | $249–299, **later, only if video proves feasible** | Not at launch. Priced here only as a roadmap anchor. | — |
+| Product                                         | Price                                              | What it IS                                                                                                                                                                                                                                                                      | Primary persona                                             |
+| ----------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Kindle/paperback condensed edition (Amazon KDP) | $9.99 ebook / ~$24.95 paperback                    | Narrative handbook only — no toolkit, no updates, no calculators. Credibility floor + funnel; back-of-book CTA with a discount code into Pro.                                                                                                                                   | Browsers, gift-buyers, "saw it on Amazon" credibility check |
+| The Handbook (PDF/EPUB, per-buyer watermarked)  | $59 (presale $39)                                  | The full 2026 Edition book, delivered stamped from your infrastructure.                                                                                                                                                                                                         | AI engineer who just wants the book                         |
+| **TokenOps Pro — the default tier**             | **$149 (presale $99)**                             | Handbook + Operator Toolkit (.xlsx cost model, .pptx exec deck, .docx fillable templates, companion code repo) + license-gated web access + the 5 advanced calculators with scenario save/export + full trends archive + living pricing dataset + every 2026–27 edition update. | Eng manager / senior IC who expenses it                     |
+| Team edition                                    | $599 (presale $449)                                | Everything in Pro × 10 seats via one Polar key with 10 activations, + internal workshop deck + expense-request template + proper invoices.                                                                                                                                      | Platform lead buying for the team; CFO/FinOps rides along   |
+| "Complete" tier with video walkthroughs         | $249–299, **later, only if video proves feasible** | Not at launch. Priced here only as a roadmap anchor.                                                                                                                                                                                                                            | —                                                           |
 
-**Persona fit** (willingness-to-pay bands from the audit): the **AI engineer** ($30–80) buys for the advanced pack, calculators, and a code repo that actually runs — today's offering is thin for them (one YAML config is the only runnable artifact), which is what the companion repo fixes. The **eng manager** ($50–150) buys playbooks, checklists, maturity model, RACI, QBR — the closest-to-sellable segment today after a formatting upgrade; they are the Pro default buyer. The **platform lead** ($150–300 team budget) is the strongest current fit — the ops pack, negotiation kit, and gateway architecture map directly onto their job; they buy Team. The **CFO/FinOps persona** will not buy standalone; the ROI template, exec deck, and benchmarks ride along in Team — and this persona is precisely why no invented number may ever again be presented as measured data. The updates promise is edition-based, never "lifetime": *every update to the 2026–27 edition (12+ months) + monthly pricing-dataset refreshes; owners get ~50% off the next edition* (sustainability math in 05-operations-legal-sustainability.md).
+**Persona fit** (willingness-to-pay bands from the audit): the **AI engineer** ($30–80) buys for the advanced pack, calculators, and a code repo that actually runs — today's offering is thin for them (one YAML config is the only runnable artifact), which is what the companion repo fixes. The **eng manager** ($50–150) buys playbooks, checklists, maturity model, RACI, QBR — the closest-to-sellable segment today after a formatting upgrade; they are the Pro default buyer. The **platform lead** ($150–300 team budget) is the strongest current fit — the ops pack, negotiation kit, and gateway architecture map directly onto their job; they buy Team. The **CFO/FinOps persona** will not buy standalone; the ROI template, exec deck, and benchmarks ride along in Team — and this persona is precisely why no invented number may ever again be presented as measured data. The updates promise is edition-based, never "lifetime": _every update to the 2026–27 edition (12+ months) + monthly pricing-dataset refreshes; owners get ~50% off the next edition_ (sustainability math in 05-operations-legal-sustainability.md).
 
 ## 3. The canonical free↔premium asset map
 
 This table is the single source of truth; it supersedes the split proposals in earlier internal analyses. Old raw `.md` URLs for premium items 301 to teaser routes (15–20% server-rendered teasers with `isAccessibleForFree:false` markup — mechanics in 03-licensing-architecture.md).
 
-| Asset | Today | Disposition | Treatment |
-|---|---|---|---|
-| Landing, `/about`, `/roadmap`, `/toolkit`, `/resources`, `/templates`, `/sources` | Free routes | **FREE** | Light copy refresh; add Pro cross-sell modules |
-| `/patterns` | Free route | **FREE** | Keep |
-| `/glossary` | 1 of 3 glossaries | **FREE** | Becomes the ONE canonical glossary; merge `hub.tsx` inline + `guides/tokenops-glossary.md` into it |
-| `/optimize`, `/techniques`, `/tool-guides`, `/caveman`, `/prompt-templates` | Free routes | **FREE** | The viral hooks; keep prominent, keep current |
-| `/guide` (guide.md) | Free, broken | **FREE — corrected** | Full fact/math pass; the credibility magnet. Its compiled PDF ancestor `TokenOps_Guide.pdf` is retired and replaced with a teaser edition |
-| `/calculator` — blended savings calculator | Free | **FREE** | Headline calculator; repoint presets at `data/pricing.json` |
-| Calculators: RAG, routing, caching ROI, budget burn, TCO | Free | **PREMIUM** | Add scenario save/compare/CSV export; license-gated |
-| `/dashboard` | Unlabeled mock | **FREE** | Relabel "sample data demo" explicitly |
-| `/hub` | Mega-page, duplicative, stale | **CONSOLIDATE** | Kill duplicate calculator + stale MODELS table; fold unique pieces into `/calculator` and `/glossary`; redirect |
-| `/library` index | Free | **FREE** | All 46 cards visible; premium cards locked with unlock CTA; fix "29 guides" → 46 |
-| `/read/$` reader | Serves full text from client bundle | **SPLIT** | Free docs stay client-side; premium docs server-rendered as 15–20% teasers, full text behind license |
-| `library/trends/` (17 briefings) | Free | **HYBRID** | The 2 newest briefings free for their first 30 days each, then archived behind the paywall; full archive + new monthly briefings = premium |
-| `library/advanced/` (5 docs incl. cost-anomaly-detection, gateway architecture, routing YAML) | Free (leaked) | **PREMIUM** | Corrected/expanded premium versions; teaser routes for old URLs |
-| `library/playbooks/` (4) | Free (leaked) | **PREMIUM** | Same |
-| `library/templates/` — operating templates (incident runbook, QBR, SLA/SLO, roi-justification, vendor scorecard) | Free (leaked) | **PREMIUM** | Corrected; ROI template's invented figures replaced with labeled worked examples; .docx versions in Toolkit |
-| `library/checklists/` (4, incl. vendor-contract-negotiation) | Free (leaked) | **PREMIUM** | Negotiation checklist anchors the vendor kit |
-| `library/guides/` — FAQ, maturity model, RACI matrix | Free | **FREE** | Commodity-tier funnel content; also condensed into Handbook Part IV |
-| `library/guides/case-studies-detailed.md` | Fictional composites | **RETIRE** | Superseded by the new evidence chapter (Part VI); do not sell fiction |
-| `library/guides/tokenops-glossary.md` | 1 of 3 glossaries | **MERGE** | Into `/glossary` |
-| `library/references/` — metrics-reference, kpi-dashboard-spec, tool-landscape | Free | **FREE** | Fact-passed; feed Handbook Part II |
-| `library/references/provider-comparison-matrix.md` | Stale pricing table | **RETIRE** | Superseded by the living pricing dataset (premium) + a free auto-generated summary table |
-| `library/INTEGRATION.md` | Internal doc shipped publicly | **DELETE** | Immediately |
-| Starter templates: `request-tagging-schema.yaml`, `monthly-cost-review.md`, `prompt-optimization-checklist.md` | Free downloads | **FREE, email-gated** | The 3 lead magnets (Kit capture, see 04-marketing-and-launch.md) |
-| Starter templates: `budget-guardrails.yaml`, `supabase-schema.sql` | Free | **PREMIUM** | Move into the companion code repo as runnable config |
-| Starter templates: `implementation-playbook.md`, ADR, `instrumentation-checklist.md`, `model-selection-matrix.md` | Free | **PREMIUM** | Absorbed into Handbook chapters + .docx/.xlsx Toolkit artifacts |
-| `token-pricing-reference.md` | Stale | **RETIRE** | Superseded by `data/pricing.json` |
-| **NEW** — *The TokenOps Handbook, 2026 Edition* (PDF/EPUB) | — | **PREMIUM** ($59 alone; in Pro) | §4 below |
-| **NEW** — .xlsx interactive cost model | — | **PREMIUM** (Pro) | §6 |
-| **NEW** — .pptx executive briefing deck | — | **PREMIUM** (Pro) | §6 |
-| **NEW** — .docx fillable operating templates | — | **PREMIUM** (Pro) | §6 |
-| **NEW** — companion code repo | — | **PREMIUM** (Pro) | §6 |
-| **NEW** — benchmark reports | — | **PREMIUM** (Pro); free summary chart as marketing | §6 |
-| **NEW** — living pricing dataset (`data/pricing.json` + public changelog) | — | **PREMIUM** dataset; **FREE** changelog + "Token Price Watch" newsletter | §6 |
-| **NEW** — workshop deck + expense-request template | — | **TEAM only** | §6 |
-| **NEW** — free sample chapter ("The Prompt Caching Chapter") | — | **FREE, email-gated** | Book-final quality; the taste test |
-| **NEW** — KDP condensed edition | — | **PAID, off-site** ($9.99/$24.95) | Funnel; no toolkit/updates |
+| Asset                                                                                                             | Today                               | Disposition                                                              | Treatment                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Landing, `/about`, `/roadmap`, `/toolkit`, `/resources`, `/templates`, `/sources`                                 | Free routes                         | **FREE**                                                                 | Light copy refresh; add Pro cross-sell modules                                                                                             |
+| `/patterns`                                                                                                       | Free route                          | **FREE**                                                                 | Keep                                                                                                                                       |
+| `/glossary`                                                                                                       | 1 of 3 glossaries                   | **FREE**                                                                 | Becomes the ONE canonical glossary; merge `hub.tsx` inline + `guides/tokenops-glossary.md` into it                                         |
+| `/optimize`, `/techniques`, `/tool-guides`, `/caveman`, `/prompt-templates`                                       | Free routes                         | **FREE**                                                                 | The viral hooks; keep prominent, keep current                                                                                              |
+| `/guide` (guide.md)                                                                                               | Free, broken                        | **FREE — corrected**                                                     | Full fact/math pass; the credibility magnet. Its compiled PDF ancestor `TokenOps_Guide.pdf` is retired and replaced with a teaser edition  |
+| `/calculator` — blended savings calculator                                                                        | Free                                | **FREE**                                                                 | Headline calculator; repoint presets at `data/pricing.json`                                                                                |
+| Calculators: RAG, routing, caching ROI, budget burn, TCO                                                          | Free                                | **PREMIUM**                                                              | Add scenario save/compare/CSV export; license-gated                                                                                        |
+| `/dashboard`                                                                                                      | Unlabeled mock                      | **FREE**                                                                 | Relabel "sample data demo" explicitly                                                                                                      |
+| `/hub`                                                                                                            | Mega-page, duplicative, stale       | **CONSOLIDATE**                                                          | Kill duplicate calculator + stale MODELS table; fold unique pieces into `/calculator` and `/glossary`; redirect                            |
+| `/library` index                                                                                                  | Free                                | **FREE**                                                                 | All 46 cards visible; premium cards locked with unlock CTA; fix "29 guides" → 46                                                           |
+| `/read/$` reader                                                                                                  | Serves full text from client bundle | **SPLIT**                                                                | Free docs stay client-side; premium docs server-rendered as 15–20% teasers, full text behind license                                       |
+| `library/trends/` (17 briefings)                                                                                  | Free                                | **HYBRID**                                                               | The 2 newest briefings free for their first 30 days each, then archived behind the paywall; full archive + new monthly briefings = premium |
+| `library/advanced/` (5 docs incl. cost-anomaly-detection, gateway architecture, routing YAML)                     | Free (leaked)                       | **PREMIUM**                                                              | Corrected/expanded premium versions; teaser routes for old URLs                                                                            |
+| `library/playbooks/` (4)                                                                                          | Free (leaked)                       | **PREMIUM**                                                              | Same                                                                                                                                       |
+| `library/templates/` — operating templates (incident runbook, QBR, SLA/SLO, roi-justification, vendor scorecard)  | Free (leaked)                       | **PREMIUM**                                                              | Corrected; ROI template's invented figures replaced with labeled worked examples; .docx versions in Toolkit                                |
+| `library/checklists/` (4, incl. vendor-contract-negotiation)                                                      | Free (leaked)                       | **PREMIUM**                                                              | Negotiation checklist anchors the vendor kit                                                                                               |
+| `library/guides/` — FAQ, maturity model, RACI matrix                                                              | Free                                | **FREE**                                                                 | Commodity-tier funnel content; also condensed into Handbook Part IV                                                                        |
+| `library/guides/case-studies-detailed.md`                                                                         | Fictional composites                | **RETIRE**                                                               | Superseded by the new evidence chapter (Part VI); do not sell fiction                                                                      |
+| `library/guides/tokenops-glossary.md`                                                                             | 1 of 3 glossaries                   | **MERGE**                                                                | Into `/glossary`                                                                                                                           |
+| `library/references/` — metrics-reference, kpi-dashboard-spec, tool-landscape                                     | Free                                | **FREE**                                                                 | Fact-passed; feed Handbook Part II                                                                                                         |
+| `library/references/provider-comparison-matrix.md`                                                                | Stale pricing table                 | **RETIRE**                                                               | Superseded by the living pricing dataset (premium) + a free auto-generated summary table                                                   |
+| `library/INTEGRATION.md`                                                                                          | Internal doc shipped publicly       | **DELETE**                                                               | Immediately                                                                                                                                |
+| Starter templates: `request-tagging-schema.yaml`, `monthly-cost-review.md`, `prompt-optimization-checklist.md`    | Free downloads                      | **FREE, email-gated**                                                    | The 3 lead magnets (Kit capture, see 04-marketing-and-launch.md)                                                                           |
+| Starter templates: `budget-guardrails.yaml`, `supabase-schema.sql`                                                | Free                                | **PREMIUM**                                                              | Move into the companion code repo as runnable config                                                                                       |
+| Starter templates: `implementation-playbook.md`, ADR, `instrumentation-checklist.md`, `model-selection-matrix.md` | Free                                | **PREMIUM**                                                              | Absorbed into Handbook chapters + .docx/.xlsx Toolkit artifacts                                                                            |
+| `token-pricing-reference.md`                                                                                      | Stale                               | **RETIRE**                                                               | Superseded by `data/pricing.json`                                                                                                          |
+| **NEW** — _The TokenOps Handbook, 2026 Edition_ (PDF/EPUB)                                                        | —                                   | **PREMIUM** ($59 alone; in Pro)                                          | §4 below                                                                                                                                   |
+| **NEW** — .xlsx interactive cost model                                                                            | —                                   | **PREMIUM** (Pro)                                                        | §6                                                                                                                                         |
+| **NEW** — .pptx executive briefing deck                                                                           | —                                   | **PREMIUM** (Pro)                                                        | §6                                                                                                                                         |
+| **NEW** — .docx fillable operating templates                                                                      | —                                   | **PREMIUM** (Pro)                                                        | §6                                                                                                                                         |
+| **NEW** — companion code repo                                                                                     | —                                   | **PREMIUM** (Pro)                                                        | §6                                                                                                                                         |
+| **NEW** — benchmark reports                                                                                       | —                                   | **PREMIUM** (Pro); free summary chart as marketing                       | §6                                                                                                                                         |
+| **NEW** — living pricing dataset (`data/pricing.json` + public changelog)                                         | —                                   | **PREMIUM** dataset; **FREE** changelog + "Token Price Watch" newsletter | §6                                                                                                                                         |
+| **NEW** — workshop deck + expense-request template                                                                | —                                   | **TEAM only**                                                            | §6                                                                                                                                         |
+| **NEW** — free sample chapter ("The Prompt Caching Chapter")                                                      | —                                   | **FREE, email-gated**                                                    | Book-final quality; the taste test                                                                                                         |
+| **NEW** — KDP condensed edition                                                                                   | —                                   | **PAID, off-site** ($9.99/$24.95)                                        | Funnel; no toolkit/updates                                                                                                                 |
 
 ## 4. The TokenOps Handbook, 2026 Edition — table of contents
 
-Target: **55–70k finished words** (~63k budgeted below). The book reorganizes the corpus into one narrative arc — *understand → measure → optimize → operate → buy → prove* — in one voice. "Merge" means multiple sources fuse into one chapter; "fact-pass" means content survives with corrections; "rewrite" means the skeleton survives, the prose doesn't; "NEW" means written from scratch. Every trends briefing (~450 words each) is a seed, not a chapter — expansion is real writing work.
+Target: **55–70k finished words** (~63k budgeted below). The book reorganizes the corpus into one narrative arc — _understand → measure → optimize → operate → buy → prove_ — in one voice. "Merge" means multiple sources fuse into one chapter; "fact-pass" means content survives with corrections; "rewrite" means the skeleton survives, the prose doesn't; "NEW" means written from scratch. Every trends briefing (~450 words each) is a seed, not a chapter — expansion is real writing work.
 
 **Part I — The Token Economy** (~8k words)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 1 | Why your token bill is now a P&L line | guide.md Part 1 + new framing | Rewrite |
-| 2 | How tokens are priced: the 2026 landscape | trends/2026-pricing-landscape + pricing dataset | Rewrite + expand; every figure from `data/pricing.json`; the unsourced "~30% more tokens" tokenizer claim is cut or sourced |
-| 3 | Unit economics: cost per request, conversation, outcome | guide.md §3 + hub unit-econ material | Rewrite — this chapter contains the documented arithmetic errors; every formula re-derived and machine-checked |
+| #   | Chapter                                                 | Source                                          | Work                                                                                                                        |
+| --- | ------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Why your token bill is now a P&L line                   | guide.md Part 1 + new framing                   | Rewrite                                                                                                                     |
+| 2   | How tokens are priced: the 2026 landscape               | trends/2026-pricing-landscape + pricing dataset | Rewrite + expand; every figure from `data/pricing.json`; the unsourced "~30% more tokens" tokenizer claim is cut or sourced |
+| 3   | Unit economics: cost per request, conversation, outcome | guide.md §3 + hub unit-econ material            | Rewrite — this chapter contains the documented arithmetic errors; every formula re-derived and machine-checked              |
 
 **Part II — Measure** (~9k words)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 4 | Instrumentation and tagging | instrumentation-checklist + request-tagging-schema.yaml | Merge + expand |
-| 5 | Metrics, KPIs, and anti-benchmarks | metrics-reference + kpi-dashboard-spec + trends/tokenops-kpis-benchmarks | Merge; keep the Level-4 maturity quiz and "numbers that lie" |
-| 6 | Cost anomaly detection | advanced/cost-anomaly-detection | Fact-pass + light edit — the strongest existing chapter; code moves to companion repo |
+| #   | Chapter                            | Source                                                                   | Work                                                                                  |
+| --- | ---------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| 4   | Instrumentation and tagging        | instrumentation-checklist + request-tagging-schema.yaml                  | Merge + expand                                                                        |
+| 5   | Metrics, KPIs, and anti-benchmarks | metrics-reference + kpi-dashboard-spec + trends/tokenops-kpis-benchmarks | Merge; keep the Level-4 maturity quiz and "numbers that lie"                          |
+| 6   | Cost anomaly detection             | advanced/cost-anomaly-detection                                          | Fact-pass + light edit — the strongest existing chapter; code moves to companion repo |
 
 **Part III — Optimize: the levers** (~21k words; the heart of the book)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 7 | Prompt and context engineering (featuring Caveman compression) | tokenopsContent techniques + caveman + trends/context-engineering | Merge; expand Caveman into a full method chapter with keep/drop rules |
-| 8 | Prompt caching economics | trends/prompt-caching + tokenopsContent 3-provider caching comparison | Expand to book depth — **this is the free sample chapter**, so it must be finished first and best |
-| 9 | Model selection and routing | model-selection-matrix + trends/model-arbitrage-playbook + multi-provider-routing-config.yaml + playbooks/migration-from-single-model | Merge — kills the duplicate matrices |
-| 10 | Batch, semantic caching, and structured output | trends/batch-api-arbitrage + semantic-caching + structured-output-json-mode | Merge + expand |
-| 11 | RAG cost optimization | playbooks/rag-cost-optimization + trends/embedding-and-vector-db-costs | Expand |
-| 12 | Agents, loops, and reasoning-token governance | trends/agentic-cost-loop-tax + multi-agent-orchestration-cost + reasoning-token-governance | Merge + substantial new writing — thinnest sources, hottest topic |
-| 13 | Fine-tuning and small models | trends/fine-tuning-economics + slm-production | Merge + expand |
+| #   | Chapter                                                        | Source                                                                                                                                | Work                                                                                              |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 7   | Prompt and context engineering (featuring Caveman compression) | tokenopsContent techniques + caveman + trends/context-engineering                                                                     | Merge; expand Caveman into a full method chapter with keep/drop rules                             |
+| 8   | Prompt caching economics                                       | trends/prompt-caching + tokenopsContent 3-provider caching comparison                                                                 | Expand to book depth — **this is the free sample chapter**, so it must be finished first and best |
+| 9   | Model selection and routing                                    | model-selection-matrix + trends/model-arbitrage-playbook + multi-provider-routing-config.yaml + playbooks/migration-from-single-model | Merge — kills the duplicate matrices                                                              |
+| 10  | Batch, semantic caching, and structured output                 | trends/batch-api-arbitrage + semantic-caching + structured-output-json-mode                                                           | Merge + expand                                                                                    |
+| 11  | RAG cost optimization                                          | playbooks/rag-cost-optimization + trends/embedding-and-vector-db-costs                                                                | Expand                                                                                            |
+| 12  | Agents, loops, and reasoning-token governance                  | trends/agentic-cost-loop-tax + multi-agent-orchestration-cost + reasoning-token-governance                                            | Merge + substantial new writing — thinnest sources, hottest topic                                 |
+| 13  | Fine-tuning and small models                                   | trends/fine-tuning-economics + slm-production                                                                                         | Merge + expand                                                                                    |
 
 **Part IV — Operate** (~10k words)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 14 | Gateway architecture | advanced/llm-gateway-architecture | Fact-pass |
-| 15 | Budgets, guardrails, and multi-tenant billing | budget-guardrails.yaml + playbooks/multi-tenant-billing | Merge |
-| 16 | Incident response and prompt-change governance | templates/incident-response-runbook + advanced/prompt-versioning-workflow | Merge + adapt from template voice to narrative |
-| 17 | The operating cadence: maturity, RACI, QBR | maturity-model + team-raci-matrix + quarterly-business-review | Heavy condensation — commodity material earns ~2.5k words, not 9k |
+| #   | Chapter                                        | Source                                                                    | Work                                                              |
+| --- | ---------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 14  | Gateway architecture                           | advanced/llm-gateway-architecture                                         | Fact-pass                                                         |
+| 15  | Budgets, guardrails, and multi-tenant billing  | budget-guardrails.yaml + playbooks/multi-tenant-billing                   | Merge                                                             |
+| 16  | Incident response and prompt-change governance | templates/incident-response-runbook + advanced/prompt-versioning-workflow | Merge + adapt from template voice to narrative                    |
+| 17  | The operating cadence: maturity, RACI, QBR     | maturity-model + team-raci-matrix + quarterly-business-review             | Heavy condensation — commodity material earns ~2.5k words, not 9k |
 
 **Part V — Buy** (~6k words)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 18 | Vendor evaluation and negotiation | vendor-contract-negotiation-checklist + vendor-evaluation-scorecard + provider matrix | Merge — genuinely differentiated; the printable kit stays as .docx artifacts |
-| 19 | Making the business case | roi-justification + playbooks/executive-briefing | Rewrite — strip every invented figure; worked examples labeled illustrative, benchmark figures cited from Part VI |
+| #   | Chapter                           | Source                                                                                | Work                                                                                                              |
+| --- | --------------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 18  | Vendor evaluation and negotiation | vendor-contract-negotiation-checklist + vendor-evaluation-scorecard + provider matrix | Merge — genuinely differentiated; the printable kit stays as .docx artifacts                                      |
+| 19  | Making the business case          | roi-justification + playbooks/executive-briefing                                      | Rewrite — strip every invented figure; worked examples labeled illustrative, benchmark figures cited from Part VI |
 
 **Part VI — Evidence** (~6k words, **entirely NEW** — the moat)
 
-| # | Chapter | Source | Work |
-|---|---|---|---|
-| 20 | The TokenOps benchmarks | — | **NEW**: accuracy × cost across 6–8 models on 3 task classes, published methodology (§6) |
-| 21 | Field notes: what real deployments show | — | **NEW**: 2–3 verifiable case studies — your own project telemetry at minimum, anonymized-but-attested external data if outreach lands. Replaces the retired fictional composites |
+| #   | Chapter                                 | Source | Work                                                                                                                                                                             |
+| --- | --------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 20  | The TokenOps benchmarks                 | —      | **NEW**: accuracy × cost across 6–8 models on 3 task classes, published methodology (§6)                                                                                         |
+| 21  | Field notes: what real deployments show | —      | **NEW**: 2–3 verifiable case studies — your own project telemetry at minimum, anonymized-but-attested external data if outreach lands. Replaces the retired fictional composites |
 
 **Appendices** (~3k words): A. The canonical glossary (one, merged from three). B. Pricing snapshot + pointer to the living dataset and changelog. C. Tool landscape. D. Checklist index (full checklists live as Toolkit artifacts, not book padding).
 
@@ -179,28 +179,28 @@ This is the critical path 06-roadmap-90-days.md schedules. Estimates assume you,
 
 **Phase A — presale gate (launch-blocking for taking anyone's money):**
 
-| # | Workstream | Hours |
-|---|---|---|
-| A1 | Pricing source of truth: build `data/pricing.json` + LiteLLM diff job + changelog; repoint calculators, site tables, docs; delete the 5+ contradictory tables | 12–16 |
-| A2 | guide.md fact/math pass: fix the documented errors, reprice from the dataset, label illustrative material, add `check-math.ts` with the three errors as test cases; republish free | 10–14 |
-| A3 | Corpus hygiene: delete INTEGRATION.md; fix "29 guides"→46 everywhere; label `/dashboard` as sample data; merge to one glossary; retire token-pricing-reference.md, provider-comparison-matrix.md, TokenOps_Guide.pdf (replace with teaser edition); consolidate `/hub` | 8–10 |
-| A4 | Voice guide (1 page) + editorial checklist wired into the review workflow | 2–3 |
-| A5 | Sample chapter — "The Prompt Caching Chapter" at final book quality (also the email lead magnet) | 10–12 |
-| A6 | Final Handbook TOC + 2 more chapters at final quality (Ch. 6 fact-pass, Ch. 7 merge) so presale buyers receive real material on day one | 14–18 |
-| | **Phase A subtotal** | **56–73** |
+| #   | Workstream                                                                                                                                                                                                                                                             | Hours     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| A1  | Pricing source of truth: build `data/pricing.json` + LiteLLM diff job + changelog; repoint calculators, site tables, docs; delete the 5+ contradictory tables                                                                                                          | 12–16     |
+| A2  | guide.md fact/math pass: fix the documented errors, reprice from the dataset, label illustrative material, add `check-math.ts` with the three errors as test cases; republish free                                                                                     | 10–14     |
+| A3  | Corpus hygiene: delete INTEGRATION.md; fix "29 guides"→46 everywhere; label `/dashboard` as sample data; merge to one glossary; retire token-pricing-reference.md, provider-comparison-matrix.md, TokenOps_Guide.pdf (replace with teaser edition); consolidate `/hub` | 8–10      |
+| A4  | Voice guide (1 page) + editorial checklist wired into the review workflow                                                                                                                                                                                              | 2–3       |
+| A5  | Sample chapter — "The Prompt Caching Chapter" at final book quality (also the email lead magnet)                                                                                                                                                                       | 10–12     |
+| A6  | Final Handbook TOC + 2 more chapters at final quality (Ch. 6 fact-pass, Ch. 7 merge) so presale buyers receive real material on day one                                                                                                                                | 14–18     |
+|     | **Phase A subtotal**                                                                                                                                                                                                                                                   | **56–73** |
 
 **Phase B — launch gate (full Pro delivery):**
 
-| # | Workstream | Hours |
-|---|---|---|
-| B1 | Handbook manuscript: remaining ~16 chapters + appendices (merge/rewrite ~35k existing words ≈ 25 h; ~25k new/expanded words ≈ 50 h; structure + voice pass ≈ 12 h) | 80–95 |
-| B2 | Book production: pandoc/Typst template, cover, EPUB, per-buyer watermark hook (build detail in 03-licensing-architecture.md) | 10–15 |
-| B3 | .xlsx cost model | 12–18 |
-| B4 | .pptx exec deck + Team workshop deck + expense template | 12–16 |
-| B5 | .docx fillable templates (8) | 8–12 |
-| B6 | Companion code repo v1 (gateway config, anomaly service, tagging middleware, compose demo) | 20–30 |
-| B7 | Case-study chapter: own telemetry write-up + 2 external outreach attempts (external cooperation is the risk; fallback = own telemetry only, honestly framed) | 15–25 |
-| | **Phase B subtotal** | **157–211** |
+| #   | Workstream                                                                                                                                                         | Hours       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| B1  | Handbook manuscript: remaining ~16 chapters + appendices (merge/rewrite ~35k existing words ≈ 25 h; ~25k new/expanded words ≈ 50 h; structure + voice pass ≈ 12 h) | 80–95       |
+| B2  | Book production: pandoc/Typst template, cover, EPUB, per-buyer watermark hook (build detail in 03-licensing-architecture.md)                                       | 10–15       |
+| B3  | .xlsx cost model                                                                                                                                                   | 12–18       |
+| B4  | .pptx exec deck + Team workshop deck + expense template                                                                                                            | 12–16       |
+| B5  | .docx fillable templates (8)                                                                                                                                       | 8–12        |
+| B6  | Companion code repo v1 (gateway config, anomaly service, tagging middleware, compose demo)                                                                         | 20–30       |
+| B7  | Case-study chapter: own telemetry write-up + 2 external outreach attempts (external cooperation is the risk; fallback = own telemetry only, honestly framed)       | 15–25       |
+|     | **Phase B subtotal**                                                                                                                                               | **157–211** |
 
 **Phase C — launch-window or first-edition-update (not blocking):** benchmark program v1 — harness + first full run + Chapter 20 + premium report (30–40 h + API spend). Target it for launch; if it slips, it ships as the first free 2026-edition update within 30 days — the edition promise makes this honest. Post-launch: KDP condensed edition (15–20 h), quarterly benchmark reruns, monthly trend briefings.
 

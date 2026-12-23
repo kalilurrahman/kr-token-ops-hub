@@ -1,6 +1,6 @@
 # Context Engineering: The Discipline (2026)
 
-*Prompt engineering was 2023's craft. **Context engineering** is 2026's — and it is an engineering discipline, not a writing skill.*
+_Prompt engineering was 2023's craft. **Context engineering** is 2026's — and it is an engineering discipline, not a writing skill._
 
 ## The definition
 
@@ -22,15 +22,15 @@ Each layer has its own cost model, cache behaviour, and update cadence. Optimisi
 
 ## The token budget
 
-| Layer | Typical budget | Cache-friendly? |
-|---|---|---|
-| System prefix | 2–4K | Yes (always cache) |
-| Persona / policies | 1–2K | Yes |
-| Tool schemas | 3–10K | Yes if scoped |
-| RAG chunks | 2–8K | No |
-| Turn history | 1–4K | Partial |
-| Reasoning | 0–16K | No (output-priced) |
-| Output | 0.5–2K | No |
+| Layer              | Typical budget | Cache-friendly?    |
+| ------------------ | -------------- | ------------------ |
+| System prefix      | 2–4K           | Yes (always cache) |
+| Persona / policies | 1–2K           | Yes                |
+| Tool schemas       | 3–10K          | Yes if scoped      |
+| RAG chunks         | 2–8K           | No                 |
+| Turn history       | 1–4K           | Partial            |
+| Reasoning          | 0–16K          | No (output-priced) |
+| Output             | 0.5–2K         | No                 |
 
 A feature exceeding its budget is a defect, not a request for a bigger budget. The fix is compression, not expansion.
 
@@ -39,12 +39,13 @@ A feature exceeding its budget is a defect, not a request for a bigger budget. T
 1. **Compression.** LLMLingua-2, prompt-token-reduction (up to 20× on long documents with <2% quality loss).
 2. **Scoping.** Load only the tool schemas relevant to the current turn (MCP scoping).
 3. **Summarisation checkpoints.** After N turns, summarise history to 500 tokens.
-4. **Late binding.** Inject dynamic content *after* the cached prefix, never before.
+4. **Late binding.** Inject dynamic content _after_ the cached prefix, never before.
 5. **Reference over inclusion.** Pass document IDs; let a tool fetch on demand.
 
 ## The measurement
 
 Add to every request span:
+
 - `context_tokens_by_layer` (dict)
 - `context_utilization`
 - `layer_cache_hit_ratio`

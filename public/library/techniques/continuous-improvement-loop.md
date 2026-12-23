@@ -4,13 +4,13 @@ Optimisation is not a project. Savings decay as traffic mixes shift, prompts dri
 
 ## 1. The weekly loop (60 minutes)
 
-| Step | Owner | Output |
-|---|---|---|
-| Review top 10 endpoints by cost delta | Platform eng | Anomalies flagged |
-| Review cache hit rate and prefix misses | Platform eng | Prefix regressions filed |
-| Review retry and truncation rates | Feature owners | Prompt fixes queued |
-| Confirm budget burn vs forecast | FinOps | Guardrail adjustments |
-| Pick one optimisation to ship | Program lead | One ticket, one owner |
+| Step                                    | Owner          | Output                   |
+| --------------------------------------- | -------------- | ------------------------ |
+| Review top 10 endpoints by cost delta   | Platform eng   | Anomalies flagged        |
+| Review cache hit rate and prefix misses | Platform eng   | Prefix regressions filed |
+| Review retry and truncation rates       | Feature owners | Prompt fixes queued      |
+| Confirm budget burn vs forecast         | FinOps         | Guardrail adjustments    |
+| Pick one optimisation to ship           | Program lead   | One ticket, one owner    |
 
 One shipped optimisation per week beats a quarterly optimisation sprint, because the eval and rollback surface stays small.
 

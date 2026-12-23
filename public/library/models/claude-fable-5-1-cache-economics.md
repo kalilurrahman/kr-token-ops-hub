@@ -8,13 +8,13 @@ Claude Fable 5.1 is positioned for demanding coding and knowledge work. Its head
 
 ## Published price components
 
-| Meter | Price / 1M tokens |
-|---|---:|
-| Base input | $10.00 |
-| 5-minute cache write | $12.50 |
-| 1-hour cache write | $20.00 |
-| Cache hit / refresh | $0.25 |
-| Output | $50.00 |
+| Meter                | Price / 1M tokens |
+| -------------------- | ----------------: |
+| Base input           |            $10.00 |
+| 5-minute cache write |            $12.50 |
+| 1-hour cache write   |            $20.00 |
+| Cache hit / refresh  |             $0.25 |
+| Output               |            $50.00 |
 
 The cache-write premium means caching is not automatically cheaper. It becomes valuable only when a stable prefix is reused enough times before expiry.
 
@@ -47,11 +47,11 @@ Three uses within the hour are needed.
 
 For a 200K-token stable prefix reused ten times:
 
-| Strategy | Input cost |
-|---|---:|
-| No cache | $20.00 |
-| 5-minute write + nine reads | $2.95 |
-| 1-hour write + nine reads | $4.45 |
+| Strategy                    | Input cost |
+| --------------------------- | ---------: |
+| No cache                    |     $20.00 |
+| 5-minute write + nine reads |      $2.95 |
+| 1-hour write + nine reads   |      $4.45 |
 
 This excludes output and any non-cacheable input. The 5-minute option saves 85.3% in this example if the reuse timing is real.
 
@@ -111,15 +111,15 @@ Route short, routine extraction or tagging elsewhere unless evaluations prove a 
 
 Track these by workflow and prompt version:
 
-| Metric | Why it matters |
-|---|---|
-| Cache hit ratio | Confirms reuse actually occurs |
-| Cache write amortization | Shows reads per write |
-| Cost per accepted outcome | Includes retries and quality |
-| Output/input cost ratio | Exposes verbose generation |
-| Tool calls per outcome | Detects agent loops |
-| Compaction savings | Measures tokens removed |
-| Post-compaction failure rate | Protects quality |
+| Metric                       | Why it matters                 |
+| ---------------------------- | ------------------------------ |
+| Cache hit ratio              | Confirms reuse actually occurs |
+| Cache write amortization     | Shows reads per write          |
+| Cost per accepted outcome    | Includes retries and quality   |
+| Output/input cost ratio      | Exposes verbose generation     |
+| Tool calls per outcome       | Detects agent loops            |
+| Compaction savings           | Measures tokens removed        |
+| Post-compaction failure rate | Protects quality               |
 
 ## Sources
 

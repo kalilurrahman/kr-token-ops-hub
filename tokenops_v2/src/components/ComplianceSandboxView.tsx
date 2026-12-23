@@ -1,7 +1,16 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Play, Shield, ShieldAlert, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
-import { NavSection } from '../types/tokenops';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+import React, { useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Play,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+} from "lucide-react";
+import { NavSection } from "../types/tokenops";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface ComplianceSandboxViewProps {
   companyName: string;
@@ -14,15 +23,19 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
   const [promptText, setPromptText] = useState(
-    'Analyze patient records for John Doe (SSN: 123-45-6789, DOB: 1982-11-04) diagnosed with hypertension. Set completion temperature to 0.85 using gpt-3.5-turbo-instruct.'
+    "Analyze patient records for John Doe (SSN: 123-45-6789, DOB: 1982-11-04) diagnosed with hypertension. Set completion temperature to 0.85 using gpt-3.5-turbo-instruct.",
   );
-  const [modelTarget, setModelTarget] = useState('gpt-4o');
+  const [modelTarget, setModelTarget] = useState("gpt-4o");
   const [temperature, setTemperature] = useState(0.7);
   const [testResult, setTestResult] = useState<{
     scrubbedPrompt: string;
     piiRedactionsCount: number;
-    guardrailChecks: { name: string; status: 'Passed' | 'Overridden' | 'Blocked'; detail: string }[];
-    verdict: 'Approved for Production' | 'Rejected (Guardrail Violation)';
+    guardrailChecks: {
+      name: string;
+      status: "Passed" | "Overridden" | "Blocked";
+      detail: string;
+    }[];
+    verdict: "Approved for Production" | "Rejected (Guardrail Violation)";
   } | null>(null);
 
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
@@ -36,32 +49,39 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
     e.preventDefault();
     // Simulate PII scrubbing and global policy guardrail validation
     const scrubbed = promptText
-      .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[REDACTED_SSN]')
-      .replace(/\b19\d{2}-\d{2}-\d{2}\b/g, '[REDACTED_DOB]');
+      .replace(/\b\d{3}-\d{2}-\d{4}\b/g, "[REDACTED_SSN]")
+      .replace(/\b19\d{2}-\d{2}-\d{2}\b/g, "[REDACTED_DOB]");
 
     const isTempViolation = temperature > 0.45;
-    const isForbiddenEndpoint = modelTarget.includes('instruct') || promptText.includes('gpt-3.5-turbo-instruct');
+    const isForbiddenEndpoint =
+      modelTarget.includes("instruct") || promptText.includes("gpt-3.5-turbo-instruct");
 
     const checks = [
       {
-        name: 'PII / PHI Redaction Scrubber',
-        status: 'Passed' as const,
-        detail: 'Redacted 2 sensitive tokens (SSN & DOB) successfully.',
+        name: "PII / PHI Redaction Scrubber",
+        status: "Passed" as const,
+        detail: "Redacted 2 sensitive tokens (SSN & DOB) successfully.",
       },
       {
-        name: 'Max Temperature Ceiling (<= 0.45)',
-        status: isTempViolation ? ('Overridden' as const) : ('Passed' as const),
-        detail: isTempViolation ? `Requested temperature ${temperature} normalized to 0.45 by global policy.` : `Temperature ${temperature} within limit.`,
+        name: "Max Temperature Ceiling (<= 0.45)",
+        status: isTempViolation ? ("Overridden" as const) : ("Passed" as const),
+        detail: isTempViolation
+          ? `Requested temperature ${temperature} normalized to 0.45 by global policy.`
+          : `Temperature ${temperature} within limit.`,
       },
       {
-        name: 'Forbidden Model Endpoint Denylist',
-        status: isForbiddenEndpoint ? ('Blocked' as const) : ('Passed' as const),
-        detail: isForbiddenEndpoint ? 'Endpoint gpt-3.5-turbo-instruct is blacklisted by organizational policy.' : 'Endpoint approved.',
+        name: "Forbidden Model Endpoint Denylist",
+        status: isForbiddenEndpoint ? ("Blocked" as const) : ("Passed" as const),
+        detail: isForbiddenEndpoint
+          ? "Endpoint gpt-3.5-turbo-instruct is blacklisted by organizational policy."
+          : "Endpoint approved.",
       },
     ];
 
-    const hasBlocked = checks.some((c) => c.status === 'Blocked');
-    const verdict = hasBlocked ? ('Rejected (Guardrail Violation)' as const) : ('Approved for Production' as const);
+    const hasBlocked = checks.some((c) => c.status === "Blocked");
+    const verdict = hasBlocked
+      ? ("Rejected (Guardrail Violation)" as const)
+      : ("Approved for Production" as const);
 
     setTestResult({
       scrubbedPrompt: scrubbed,
@@ -71,10 +91,10 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
     });
 
     recordAuditEvent({
-      category: 'System Alert',
-      severity: hasBlocked ? 'Warning' : 'Info',
-      sourceModule: 'Compliance Sandbox',
-      action: 'Tested Prompt Against Compliance Sandbox',
+      category: "System Alert",
+      severity: hasBlocked ? "Warning" : "Info",
+      sourceModule: "Compliance Sandbox",
+      action: "Tested Prompt Against Compliance Sandbox",
       resource: `${modelTarget} (Temp: ${temperature})`,
       details: `Sandbox test completed. Verdict: ${verdict}.`,
     });
@@ -94,7 +114,8 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
             Compliance Sandbox &amp; Guardrail Prototyping
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Test new prompts and model configurations against a simulated PII/PHI scrubber and global policy guardrails before pushing them to production.
+            Test new prompts and model configurations against a simulated PII/PHI scrubber and
+            global policy guardrails before pushing them to production.
           </p>
         </div>
 
@@ -102,7 +123,7 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('policyguardrails')}
+              onClick={() => onNavigate("policyguardrails")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
               <Shield className="h-3.5 w-3.5" />
@@ -110,7 +131,7 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('piishield')}
+              onClick={() => onNavigate("piishield")}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
               <ShieldAlert className="h-3.5 w-3.5" />
@@ -131,14 +152,14 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
         <div className="rounded-lg border border-slate-200 bg-white p-6 lg:col-span-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Terminal className="h-4 w-4 text-teal-700" />
-            <h2 className="text-sm font-semibold text-slate-900">
-              Test Prompt &amp; Config Input
-            </h2>
+            <h2 className="text-sm font-semibold text-slate-900">Test Prompt &amp; Config Input</h2>
           </div>
 
           <form onSubmit={handleRunSandboxTest} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600">Sample Prompt Text (May contain PII/PHI)</label>
+              <label className="block text-xs font-medium text-slate-600">
+                Sample Prompt Text (May contain PII/PHI)
+              </label>
               <textarea
                 rows={5}
                 value={promptText}
@@ -163,7 +184,9 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600">Temperature ({temperature})</label>
+                <label className="block text-xs font-medium text-slate-600">
+                  Temperature ({temperature})
+                </label>
                 <input
                   type="range"
                   min={0.1}
@@ -198,9 +221,9 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
             {testResult && (
               <span
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
-                  testResult.verdict.includes('Approved')
-                    ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                    : 'bg-red-50 text-red-800 border border-red-200'
+                  testResult.verdict.includes("Approved")
+                    ? "bg-teal-50 text-teal-800 border border-teal-200"
+                    : "bg-red-50 text-red-800 border border-red-200"
                 }`}
               >
                 {testResult.verdict}
@@ -215,14 +238,18 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
           ) : (
             <div className="space-y-4">
               <div>
-                <p className="text-xs font-medium text-slate-500">Scrubbed Prompt Output (PII/PHI Shielded)</p>
+                <p className="text-xs font-medium text-slate-500">
+                  Scrubbed Prompt Output (PII/PHI Shielded)
+                </p>
                 <pre className="mt-1.5 rounded-md bg-slate-900 p-3 font-mono text-[11px] text-slate-100 overflow-x-auto">
                   <code>{testResult.scrubbedPrompt}</code>
                 </pre>
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-slate-500">Global Policy Guardrail Verification</p>
+                <p className="text-xs font-medium text-slate-500">
+                  Global Policy Guardrail Verification
+                </p>
                 <div className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-slate-50">
                   {testResult.guardrailChecks.map((chk, i) => (
                     <div key={i} className="p-3 flex items-start justify-between gap-3 text-xs">
@@ -232,11 +259,11 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
                       </div>
                       <span
                         className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase whitespace-nowrap shrink-0 ${
-                          chk.status === 'Passed'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : chk.status === 'Overridden'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-red-100 text-red-800'
+                          chk.status === "Passed"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : chk.status === "Overridden"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-red-100 text-red-800"
                         }`}
                       >
                         {chk.status}

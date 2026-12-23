@@ -1,37 +1,35 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Copy, Download, FileText, Search, ShieldCheck } from 'lucide-react';
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Download, FileText, Search, ShieldCheck } from "lucide-react";
 import {
   AuditCategory,
   AuditSeverity,
   GlobalAuditEvent,
   useGlobalAuditLog,
-} from './GlobalAuditLogProvider';
+} from "./GlobalAuditLogProvider";
 
 interface GlobalAuditLogViewProps {
   companyName: string;
 }
 
-type FrameworkFilter = 'All' | 'SOC2' | 'ISO 27001';
+type FrameworkFilter = "All" | "SOC2" | "ISO 27001";
 
-export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
-  companyName,
-}) => {
+export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({ companyName }) => {
   const { events } = useGlobalAuditLog();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'All' | AuditCategory>('All');
-  const [severityFilter, setSeverityFilter] = useState<'All' | AuditSeverity>('All');
-  const [frameworkFilter, setFrameworkFilter] = useState<FrameworkFilter>('All');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<"All" | AuditCategory>("All");
+  const [severityFilter, setSeverityFilter] = useState<"All" | AuditSeverity>("All");
+  const [frameworkFilter, setFrameworkFilter] = useState<FrameworkFilter>("All");
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return events.filter((ev) => {
-      if (categoryFilter !== 'All' && ev.category !== categoryFilter) return false;
-      if (severityFilter !== 'All' && ev.severity !== severityFilter) return false;
-      if (frameworkFilter === 'SOC2' && !ev.controlRef.includes('SOC2')) return false;
-      if (frameworkFilter === 'ISO 27001' && !ev.controlRef.includes('ISO')) return false;
+      if (categoryFilter !== "All" && ev.category !== categoryFilter) return false;
+      if (severityFilter !== "All" && ev.severity !== severityFilter) return false;
+      if (frameworkFilter === "SOC2" && !ev.controlRef.includes("SOC2")) return false;
+      if (frameworkFilter === "ISO 27001" && !ev.controlRef.includes("ISO")) return false;
       if (!q) return true;
       return (
         ev.id.toLowerCase().includes(q) ||
@@ -49,35 +47,32 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
   const counts = useMemo(() => {
     return {
       total: events.length,
-      config: events.filter((e) => e.category === 'Configuration Change').length,
-      keys: events.filter((e) => e.category === 'API Key Usage').length,
-      alerts: events.filter((e) => e.category === 'System Alert').length,
-      critical: events.filter((e) => e.severity === 'Critical').length,
+      config: events.filter((e) => e.category === "Configuration Change").length,
+      keys: events.filter((e) => e.category === "API Key Usage").length,
+      alerts: events.filter((e) => e.category === "System Alert").length,
+      critical: events.filter((e) => e.severity === "Critical").length,
     };
   }, [events]);
 
   const selectedEvent: GlobalAuditEvent | null = useMemo(
-    () =>
-      filteredEvents.find((e) => e.id === selectedEventId) ??
-      filteredEvents[0] ??
-      null,
-    [filteredEvents, selectedEventId]
+    () => filteredEvents.find((e) => e.id === selectedEventId) ?? filteredEvents[0] ?? null,
+    [filteredEvents, selectedEventId],
   );
 
   const handleExportCsv = () => {
     const headers = [
-      'Event ID',
-      'Timestamp (UTC)',
-      'Category',
-      'Severity',
-      'Control Mapping',
-      'Actor',
-      'Source Module',
-      'Action',
-      'Target Resource',
-      'Source IP',
-      'Integrity Checksum',
-      'Details',
+      "Event ID",
+      "Timestamp (UTC)",
+      "Category",
+      "Severity",
+      "Control Mapping",
+      "Actor",
+      "Source Module",
+      "Action",
+      "Target Resource",
+      "Source IP",
+      "Integrity Checksum",
+      "Details",
     ];
     const rows = filteredEvents.map((ev) => [
       ev.id,
@@ -93,10 +88,10 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
       ev.checksumSha,
       `"${ev.details.replace(/"/g, '""')}"`,
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `tokenops-soc2-iso-audit-log.csv`;
     document.body.appendChild(a);
@@ -110,16 +105,16 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
       .map((ev) =>
         JSON.stringify({
           workspace: companyName,
-          compliance_frameworks: ['SOC2 Type II', 'ISO/IEC 27001:2022'],
+          compliance_frameworks: ["SOC2 Type II", "ISO/IEC 27001:2022"],
           ...ev,
-        })
+        }),
       )
-      .join('\n');
+      .join("\n");
     const blob = new Blob([bundle], {
-      type: 'application/x-ndjson;charset=utf-8;',
+      type: "application/x-ndjson;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `tokenops-soc2-iso-evidence-bundle.jsonl`;
     document.body.appendChild(a);
@@ -141,13 +136,16 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Immutable SOC2 Type II &amp; ISO 27001 Evidence Ledger
+            {companyName} <span aria-hidden="true">·</span> Immutable SOC2 Type II &amp; ISO 27001
+            Evidence Ledger
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             Global Audit Log
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Aggregates configuration changes, virtual API key operations, identity governance, and system alerts across TokenOps Atlas into a searchable, SHA-256 checksummed compliance log.
+            Aggregates configuration changes, virtual API key operations, identity governance, and
+            system alerts across TokenOps Atlas into a searchable, SHA-256 checksummed compliance
+            log.
           </p>
         </div>
 
@@ -180,9 +178,7 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {counts.total.toLocaleString()}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            SHA-256 signed · Real-time sync
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">SHA-256 signed · Real-time sync</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -209,7 +205,7 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
           <p className="text-xs font-medium text-slate-500">System &amp; Security Alerts</p>
           <p
             className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
-              counts.critical > 0 ? 'text-red-700' : 'text-slate-900'
+              counts.critical > 0 ? "text-red-700" : "text-slate-900"
             }`}
           >
             {counts.alerts}
@@ -238,9 +234,7 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
             <select
               aria-label="Filter by severity"
               value={severityFilter}
-              onChange={(e) =>
-                setSeverityFilter(e.target.value as 'All' | AuditSeverity)
-              }
+              onChange={(e) => setSeverityFilter(e.target.value as "All" | AuditSeverity)}
               className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
             >
               <option value="All">All Severities</option>
@@ -254,15 +248,15 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
               aria-label="Compliance standard filter"
               className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5"
             >
-              {(['All', 'SOC2', 'ISO 27001'] as FrameworkFilter[]).map((fw) => (
+              {(["All", "SOC2", "ISO 27001"] as FrameworkFilter[]).map((fw) => (
                 <button
                   key={fw}
                   type="button"
                   onClick={() => setFrameworkFilter(fw)}
                   className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                     frameworkFilter === fw
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {fw}
@@ -275,11 +269,11 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-3">
           {(
             [
-              'All',
-              'Configuration Change',
-              'API Key Usage',
-              'System Alert',
-              'Access & Identity',
+              "All",
+              "Configuration Change",
+              "API Key Usage",
+              "System Alert",
+              "Access & Identity",
             ] as const
           ).map((cat) => (
             <button
@@ -288,8 +282,8 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
               onClick={() => setCategoryFilter(cat)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 categoryFilter === cat
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? "bg-slate-900 text-white"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
               }`}
             >
               {cat}
@@ -332,24 +326,22 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
                   filteredEvents.map((ev) => {
                     const isSelected = selectedEvent?.id === ev.id;
                     const sevColor =
-                      ev.severity === 'Critical'
-                        ? 'text-red-700 font-semibold'
-                        : ev.severity === 'Warning'
-                        ? 'text-amber-700 font-medium'
-                        : 'text-slate-600';
+                      ev.severity === "Critical"
+                        ? "text-red-700 font-semibold"
+                        : ev.severity === "Warning"
+                          ? "text-amber-700 font-medium"
+                          : "text-slate-600";
 
                     return (
                       <tr
                         key={ev.id}
                         onClick={() => setSelectedEventId(ev.id)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-teal-50/60' : 'hover:bg-slate-50'
+                          isSelected ? "bg-teal-50/60" : "hover:bg-slate-50"
                         }`}
                       >
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <div className="font-mono font-medium text-slate-900">
-                            {ev.id}
-                          </div>
+                          <div className="font-mono font-medium text-slate-900">{ev.id}</div>
                           <div className="font-mono text-[11px] text-slate-500 tabular-nums">
                             {ev.timestampIso}
                           </div>
@@ -394,23 +386,17 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
                       {selectedEvent.action}
                     </h3>
                   </div>
-                  <span className="font-mono text-xs text-slate-500">
-                    {selectedEvent.id}
-                  </span>
+                  <span className="font-mono text-xs text-slate-500">{selectedEvent.id}</span>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Category</span>
-                    <span className="font-medium text-slate-900">
-                      {selectedEvent.category}
-                    </span>
+                    <span className="font-medium text-slate-900">{selectedEvent.category}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Source Module</span>
-                    <span className="font-medium text-slate-900">
-                      {selectedEvent.sourceModule}
-                    </span>
+                    <span className="font-medium text-slate-900">{selectedEvent.sourceModule}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Actor / Key</span>
@@ -420,15 +406,11 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Origin IP</span>
-                    <span className="font-mono text-slate-800">
-                      {selectedEvent.sourceIp}
-                    </span>
+                    <span className="font-mono text-slate-800">{selectedEvent.sourceIp}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Integrity Digest</span>
-                    <span className="font-mono text-slate-700">
-                      {selectedEvent.checksumSha}
-                    </span>
+                    <span className="font-mono text-slate-700">{selectedEvent.checksumSha}</span>
                   </div>
                 </div>
 
@@ -448,7 +430,7 @@ export const GlobalAuditLogView: React.FC<GlobalAuditLogViewProps> = ({
                         checksum: selectedEvent.checksumSha,
                       },
                       null,
-                      2
+                      2,
                     )}
                   </code>
                 </pre>

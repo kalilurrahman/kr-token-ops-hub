@@ -8,15 +8,15 @@ TypeSafe AI's Jev returns typed answers to questions over a supplied state. Jev 
 
 ## Verified model and billing limits
 
-| Item | Current reference |
-|---|---|
-| Pinned model | jev-1.14.0, released 14/10/2026 |
-| Input rate | $42/billion tokens = $0.042/million tokens |
-| Output charge | No output-token charge |
-| Default request limit | 64K state plus all questions |
-| Default per-question limit | 32K state plus any one question |
-| Experimental long context | 262K with explicit opt-in; slower and less accurate per provider guidance |
-| Inputs | Text and experimental images; no native audio/video |
+| Item                       | Current reference                                                         |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Pinned model               | jev-1.14.0, released 14/10/2026                                           |
+| Input rate                 | $42/billion tokens = $0.042/million tokens                                |
+| Output charge              | No output-token charge                                                    |
+| Default request limit      | 64K state plus all questions                                              |
+| Default per-question limit | 32K state plus any one question                                           |
+| Experimental long context  | 262K with explicit opt-in; slower and less accurate per provider guidance |
+| Inputs                     | Text and experimental images; no native audio/video                       |
 
 These limits are not interchangeable. A request under 64K may still exceed the per-question limit. Pin the version: mutable latest aliases can change model behaviour without a code change. Do not assume a hosted closed model is open source because its SDK is available.
 

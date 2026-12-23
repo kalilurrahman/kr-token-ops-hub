@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -8,10 +8,10 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
-import { AlertTriangle, ArrowUpRight, CheckCircle2, TrendingUp } from 'lucide-react';
-import { NavSection } from '../types/tokenops';
-import { formatCompactNumber, formatCurrency } from '../utils/costCalculator';
+} from "recharts";
+import { AlertTriangle, ArrowUpRight, CheckCircle2, TrendingUp } from "lucide-react";
+import { NavSection } from "../types/tokenops";
+import { formatCompactNumber, formatCurrency } from "../utils/costCalculator";
 
 interface CostForecastingEngineProps {
   monthlyBaselineUsd: number;
@@ -20,7 +20,7 @@ interface CostForecastingEngineProps {
   onNavigate: (section: NavSection) => void;
 }
 
-type PaceScenario = 'actual' | 'surge' | 'optimized';
+type PaceScenario = "actual" | "surge" | "optimized";
 
 interface ForecastPoint {
   day: number;
@@ -47,10 +47,7 @@ function fitLinearRegression(points: { x: number; y: number }[]) {
 
   const meanY = sumY / n;
   const ssTot = points.reduce((s, p) => s + (p.y - meanY) ** 2, 0);
-  const ssRes = points.reduce(
-    (s, p) => s + (p.y - (slope * p.x + intercept)) ** 2,
-    0
-  );
+  const ssRes = points.reduce((s, p) => s + (p.y - (slope * p.x + intercept)) ** 2, 0);
   const rSquared = ssTot > 0 ? Math.max(0, Math.min(1, 1 - ssRes / ssTot)) : 1;
 
   return { slope, intercept, rSquared };
@@ -64,12 +61,12 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
 }) => {
   const defaultBudget = useMemo(
     () => Math.max(1000, Math.round((monthlyOptimizedUsd * 1.02) / 250) * 250),
-    [monthlyOptimizedUsd]
+    [monthlyOptimizedUsd],
   );
 
   const [observedDays, setObservedDays] = useState<number>(18);
   const [budgetCapUsd, setBudgetCapUsd] = useState<number>(defaultBudget);
-  const [paceScenario, setPaceScenario] = useState<PaceScenario>('surge');
+  const [paceScenario, setPaceScenario] = useState<PaceScenario>("surge");
 
   // Keep budget proportional if user switches company scenario drastically
   const effectiveBudget = budgetCapUsd;
@@ -81,7 +78,7 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
 
     // Build historical daily actuals for days 1..observedDays
     const paceFactor =
-      paceScenario === 'surge' ? 1.024 : paceScenario === 'optimized' ? 0.985 : 1.008;
+      paceScenario === "surge" ? 1.024 : paceScenario === "optimized" ? 0.985 : 1.008;
 
     const observedPairs: { x: number; y: number }[] = [];
     const dailyCosts: number[] = [];
@@ -114,7 +111,7 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
               (d === observedDays
                 ? observedPairs[observedDays - 1].y
                 : Math.max(0, slope * d + intercept)
-              ).toFixed(2)
+              ).toFixed(2),
             )
           : null;
 
@@ -129,14 +126,14 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
         observedUsd: obsVal,
         regressionUsd: Number(regVal.toFixed(2)),
         projectedUsd: projVal,
-        tokensCumM: Number((dailyTokBaseM * d * (paceScenario === 'surge' ? 1.12 : 1)).toFixed(1)),
+        tokensCumM: Number((dailyTokBaseM * d * (paceScenario === "surge" ? 1.12 : 1)).toFixed(1)),
       });
     }
 
     const mtdSpendUsd = observedPairs[observedPairs.length - 1]?.y ?? 0;
     const projectedEomUsd = Math.max(mtdSpendUsd, slope * daysInMonth + intercept);
     const projectedEomTokens = Math.round(
-      monthlyTokens * (projectedEomUsd / Math.max(1, monthlyOptimizedUsd))
+      monthlyTokens * (projectedEomUsd / Math.max(1, monthlyOptimizedUsd)),
     );
     const overageUsd = projectedEomUsd - effectiveBudget;
     const isOverBudget = overageUsd > 0;
@@ -175,7 +172,8 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
             </h2>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Fits ordinary least squares regression over {observedDays}-day observed spend to project end-of-month run rate and flag budget overages
+            Fits ordinary least squares regression over {observedDays}-day observed spend to project
+            end-of-month run rate and flag budget overages
           </p>
         </div>
 
@@ -187,9 +185,9 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
           >
             {(
               [
-                { id: 'actual', label: 'Steady Pace' },
-                { id: 'surge', label: '+15% Traffic Surge' },
-                { id: 'optimized', label: 'Post-Tuning Dip' },
+                { id: "actual", label: "Steady Pace" },
+                { id: "surge", label: "+15% Traffic Surge" },
+                { id: "optimized", label: "Post-Tuning Dip" },
               ] as const
             ).map((opt) => (
               <button
@@ -198,8 +196,8 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
                 onClick={() => setPaceScenario(opt.id)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   paceScenario === opt.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {opt.label}
@@ -217,12 +215,12 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
             <div className="text-xs text-red-900">
               <span className="font-semibold">
                 Projected Budget Overage: +{formatCurrency(forecast.overageUsd)} above monthly cap
-              </span>{' '}
-              · Linear trend ({formatCurrency(forecast.dailyBurnRate)}/day) crosses your{' '}
+              </span>{" "}
+              · Linear trend ({formatCurrency(forecast.dailyBurnRate)}/day) crosses your{" "}
               <span className="font-mono font-semibold tabular-nums">
                 {formatCurrency(effectiveBudget)}
-              </span>{' '}
-              cap on{' '}
+              </span>{" "}
+              cap on{" "}
               <span className="font-mono font-semibold tabular-nums">
                 Day {forecast.breachDay ?? 30}
               </span>
@@ -231,7 +229,7 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => onNavigate('router')}
+            onClick={() => onNavigate("router")}
             className="inline-flex items-center gap-1 rounded-md bg-red-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-800 whitespace-nowrap shrink-0"
           >
             Tighten Rate &amp; Router Limits
@@ -243,10 +241,10 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
           <div className="flex items-center gap-2 text-xs text-emerald-900">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
             <span>
-              <span className="font-semibold">Within Monthly Budget:</span> Projected EOM spend is{' '}
+              <span className="font-semibold">Within Monthly Budget:</span> Projected EOM spend is{" "}
               <span className="font-mono font-semibold tabular-nums">
                 {formatCurrency(Math.abs(forecast.overageUsd))}
-              </span>{' '}
+              </span>{" "}
               under your {formatCurrency(effectiveBudget)} target.
             </span>
           </div>
@@ -272,7 +270,7 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
           <p className="text-xs text-slate-500">Projected End-of-Month</p>
           <p
             className={`mt-1 font-mono text-lg font-semibold tabular-nums ${
-              forecast.isOverBudget ? 'text-red-700' : 'text-teal-700'
+              forecast.isOverBudget ? "text-red-700" : "text-teal-700"
             }`}
           >
             {formatCurrency(forecast.projectedEomUsd)}
@@ -328,29 +326,26 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
       {/* Linear Regression Projection Chart */}
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            data={forecast.chartData}
-            margin={{ top: 12, right: 20, left: 0, bottom: 0 }}
-          >
+          <LineChart data={forecast.chartData} margin={{ top: 12, right: 20, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: '#64748b' }}
-              axisLine={{ stroke: '#e2e8f0' }}
+              tick={{ fontSize: 11, fill: "#64748b" }}
+              axisLine={{ stroke: "#e2e8f0" }}
               tickLine={false}
               interval={4}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: '#64748b' }}
+              tick={{ fontSize: 11, fill: "#64748b" }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(v: number) => `$${Math.round(v).toLocaleString()}`}
             />
             <Tooltip
               contentStyle={{
-                borderRadius: '8px',
-                borderColor: '#e2e8f0',
-                fontSize: '12px',
+                borderRadius: "8px",
+                borderColor: "#e2e8f0",
+                fontSize: "12px",
               }}
               formatter={(value: unknown, name: unknown) => [
                 formatCurrency(Number(value)),
@@ -364,8 +359,8 @@ export const CostForecastingEngine: React.FC<CostForecastingEngineProps> = ({
               strokeWidth={1.5}
               label={{
                 value: `Budget Cap (${formatCurrency(effectiveBudget)})`,
-                position: 'insideTopLeft',
-                fill: '#dc2626',
+                position: "insideTopLeft",
+                fill: "#dc2626",
                 fontSize: 11,
               }}
             />

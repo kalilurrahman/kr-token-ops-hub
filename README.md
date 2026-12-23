@@ -12,8 +12,8 @@ TokenOps Atlas uses **Design System v2**: three palettes on one token contract, 
 from the header and remembered on the device. Details in
 [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md); release notes in [`CHANGELOG.md`](CHANGELOG.md).
 
-| Ledger Dark (default) | Paper Light | Bright Pro |
-|---|---|---|
+| Ledger Dark (default)                                           | Paper Light                                                      | Bright Pro                                                       |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
 | ![Ledger Dark](docs/design-system/screens/home-laptop-dark.jpg) | ![Paper Light](docs/design-system/screens/home-laptop-light.jpg) | ![Bright Pro](docs/design-system/screens/home-laptop-bright.jpg) |
 
 ## Features

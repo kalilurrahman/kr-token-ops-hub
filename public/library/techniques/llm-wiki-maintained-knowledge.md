@@ -6,11 +6,11 @@ Reviewed 14/11/2026. LLM Wiki is a knowledge-maintenance pattern, not a model, a
 
 An agent reads immutable raw sources and maintains linked Markdown pages: source summaries, entities, concepts, comparisons and indexes. A schema or instruction file defines the conventions. Ingest adds or revises pages; query reads relevant pages and cites evidence; lint finds missing citations, stale links and contradictions.
 
-| Layer | Ownership | Control |
-|---|---|---|
-| Raw sources | Human-controlled, immutable | Provenance, licence, access policy and retention |
-| Wiki pages | Agent-maintained, reviewed | Citation spans, source date, version history and change approval |
-| Instructions | Human-approved | Structure, ingestion rules, review gates and rollback |
+| Layer        | Ownership                   | Control                                                          |
+| ------------ | --------------------------- | ---------------------------------------------------------------- |
+| Raw sources  | Human-controlled, immutable | Provenance, licence, access policy and retention                 |
+| Wiki pages   | Agent-maintained, reviewed  | Citation spans, source date, version history and change approval |
+| Instructions | Human-approved              | Structure, ingestion rules, review gates and rollback            |
 
 ## LLM Wiki versus RAG
 

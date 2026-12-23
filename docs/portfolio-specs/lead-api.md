@@ -14,19 +14,19 @@ If, when you look, VERITRAIL cannot run a server route, stop and write down why 
 
 Request body (JSON):
 
-| field | type | required | notes |
-|---|---|---|---|
-| site | string | yes | host name without protocol, e.g. `pharma.kalilurrahman.com` |
-| sourcePage | string | yes | path the form was on |
-| name | string | yes | 1 to 120 characters |
-| email | string | yes | valid address; reject free-mail only if a form asks for "work email" and you choose to |
-| company | string | no | up to 160 characters |
-| role | string | no | up to 120 characters |
-| gccLocation | string | no | city or country |
-| interest | string | yes | one of the values below |
-| consentText | string | yes | the exact sentence shown next to the button |
-| utm | object | no | `source`, `medium`, `campaign`, `content` |
-| honeypot | string | yes | hidden field; must be empty |
+| field       | type   | required | notes                                                                                  |
+| ----------- | ------ | -------- | -------------------------------------------------------------------------------------- |
+| site        | string | yes      | host name without protocol, e.g. `pharma.kalilurrahman.com`                            |
+| sourcePage  | string | yes      | path the form was on                                                                   |
+| name        | string | yes      | 1 to 120 characters                                                                    |
+| email       | string | yes      | valid address; reject free-mail only if a form asks for "work email" and you choose to |
+| company     | string | no       | up to 160 characters                                                                   |
+| role        | string | no       | up to 120 characters                                                                   |
+| gccLocation | string | no       | city or country                                                                        |
+| interest    | string | yes      | one of the values below                                                                |
+| consentText | string | yes      | the exact sentence shown next to the button                                            |
+| utm         | object | no       | `source`, `medium`, `campaign`, `content`                                              |
+| honeypot    | string | yes      | hidden field; must be empty                                                            |
 
 `interest` values: `briefing`, `baseline`, `fractional`, `assurance`, `ai-ready-gcc`, `playbook-download`, `board-pack`, `assessment-report`, `ai-literacy-training`, `test-packs`, `kr-library`, `speaking`, `training`, `other`.
 
@@ -74,12 +74,21 @@ A "Leads" page in the existing admin console: newest first, filters by site, int
 
 ```ts
 export async function sendLead(input: {
-  name: string; email: string; company?: string; role?: string; gccLocation?: string;
-  interest: string; consentText: string; honeypot: string;
+  name: string;
+  email: string;
+  company?: string;
+  role?: string;
+  gccLocation?: string;
+  interest: string;
+  consentText: string;
+  honeypot: string;
 }) {
   const u = new URL(window.location.href);
-  const utm = Object.fromEntries(["source", "medium", "campaign", "content"]
-    .map(k => [k, u.searchParams.get(`utm_${k}`)]).filter(([, v]) => v));
+  const utm = Object.fromEntries(
+    ["source", "medium", "campaign", "content"]
+      .map((k) => [k, u.searchParams.get(`utm_${k}`)])
+      .filter(([, v]) => v),
+  );
   const res = await fetch("https://veritrail.kalilurrahman.com/api/leads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

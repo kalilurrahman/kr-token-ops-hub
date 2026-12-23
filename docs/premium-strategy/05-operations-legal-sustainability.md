@@ -10,39 +10,39 @@ The audit's core finding was not "the content is bad" — it was that unmaintain
 
 ### 1.1 The weekly budget (≤10 hrs/week steady state, D10)
 
-| Bucket | Hrs/wk | What it covers |
-|---|---|---|
-| Support & ops | ~4 | Tickets (§3), refunds, webhook/platform health check, Polar/Gumroad dashboard review, buyer-email export verification (§6) |
-| Content | ~4 | Monthly pricing refresh (amortized ~1 hr/wk), 1–2 trend briefings/month (~2 hrs/wk), errata and correction PRs (~1 hr/wk) |
-| Marketing | ~2 | Token Price Watch newsletter send, funnel review (§7), one distribution action (a post, a reply, an outreach email) |
+| Bucket        | Hrs/wk | What it covers                                                                                                             |
+| ------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Support & ops | ~4     | Tickets (§3), refunds, webhook/platform health check, Polar/Gumroad dashboard review, buyer-email export verification (§6) |
+| Content       | ~4     | Monthly pricing refresh (amortized ~1 hr/wk), 1–2 trend briefings/month (~2 hrs/wk), errata and correction PRs (~1 hr/wk)  |
+| Marketing     | ~2     | Token Price Watch newsletter send, funnel review (§7), one distribution action (a post, a reply, an outreach email)        |
 
 This is a ceiling, not a target. Launch weeks and edition-ship weeks will spike above it; the steady state must return to it within two weeks of any spike or something gets cut per the drop order below.
 
 ### 1.2 The monthly operating calendar
 
-| When | Task | Hours | Output |
-|---|---|---|---|
-| Day 1–2 | **Pricing refresh**: pull upstream, verify against provider pages, update `data/pricing.json`, publish changelog entry | 3–4 | Dataset release + changelog + site/calculators auto-updated (§2) |
-| Day 2 | **Token Price Watch** newsletter (the changelog, narrated) | 1 | Kit broadcast — doubles as public freshness proof (D8) |
-| Day 5–10 | Trend briefing #1 (450–600 words, sourced) | 2–3 | New premium briefing; previous month's brief rotates behind the paywall per D5 |
-| Day 15–20 | Trend briefing #2 (optional — this is the first flex item) | 2–3 | Same |
-| Day 20 | **Platform export**: full customer/order CSV from Polar (and Gumroad if active) archived off-platform; reconcile against Kit list | 0.5 | Migration insurance (§6) |
-| Day 25 | Ops review: refund rate, activation-cap flags, funnel dashboard, risk-register early-warning signals (§8) | 1 | Go/no-go on next month's flex items |
-| Continuous | Support inbox at defined response times (§3) | ~2/wk | — |
+| When       | Task                                                                                                                              | Hours | Output                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------ |
+| Day 1–2    | **Pricing refresh**: pull upstream, verify against provider pages, update `data/pricing.json`, publish changelog entry            | 3–4   | Dataset release + changelog + site/calculators auto-updated (§2)               |
+| Day 2      | **Token Price Watch** newsletter (the changelog, narrated)                                                                        | 1     | Kit broadcast — doubles as public freshness proof (D8)                         |
+| Day 5–10   | Trend briefing #1 (450–600 words, sourced)                                                                                        | 2–3   | New premium briefing; previous month's brief rotates behind the paywall per D5 |
+| Day 15–20  | Trend briefing #2 (optional — this is the first flex item)                                                                        | 2–3   | Same                                                                           |
+| Day 20     | **Platform export**: full customer/order CSV from Polar (and Gumroad if active) archived off-platform; reconcile against Kit list | 0.5   | Migration insurance (§6)                                                       |
+| Day 25     | Ops review: refund rate, activation-cap flags, funnel dashboard, risk-register early-warning signals (§8)                         | 1     | Go/no-go on next month's flex items                                            |
+| Continuous | Support inbox at defined response times (§3)                                                                                      | ~2/wk | —                                                                              |
 
 ### 1.3 Every promise, priced in hours
 
 No promise ships without a line in this table. If a proposed feature can't state its recurring cost, it doesn't ship (this table is also why the video tier is deferred in [01-product-and-packaging.md](01-product-and-packaging.md)).
 
-| Product promise | Recurring cost | Bounded by |
-|---|---|---|
-| "Pricing reviewed monthly; provider changes reflected within 7 days" | ≈3–4 hrs/month incl. verification + changelog | The SLA wording itself (§2) — "reviewed monthly," not "real-time" |
-| "Every update to the 2026–27 edition" (D4) | ≈4–6 hrs/month of errata, additions, artifact rebuilds | **Edition-based, 12+ months** — never "lifetime." Next edition is a new purchase at ~50% off for owners |
-| Monthly trend briefings | ≈2–3 hrs each, 1–2/month | Explicitly "1–2 per month," never "weekly" |
-| 30-day money-back guarantee | ≈15 min/refund; MoR handles the money movement | Refund policy text (§4.1); Polar auto-revokes the key |
-| License/activation support | Near-zero: Polar's [customer self-service portal](https://polar.sh/docs/api-reference/customer-portal/license-keys/activate) handles seat management | Activation caps enforced platform-side, not by you |
-| Team-tier procurement support | ≈30–60 min/deal | Pre-built vendor-info pack (§3, ticket type 5) |
-| Companion code repo | Issues triaged monthly, fixes best-effort | README states: "maintained on the edition cycle, not a support contract" |
+| Product promise                                                      | Recurring cost                                                                                                                                       | Bounded by                                                                                              |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| "Pricing reviewed monthly; provider changes reflected within 7 days" | ≈3–4 hrs/month incl. verification + changelog                                                                                                        | The SLA wording itself (§2) — "reviewed monthly," not "real-time"                                       |
+| "Every update to the 2026–27 edition" (D4)                           | ≈4–6 hrs/month of errata, additions, artifact rebuilds                                                                                               | **Edition-based, 12+ months** — never "lifetime." Next edition is a new purchase at ~50% off for owners |
+| Monthly trend briefings                                              | ≈2–3 hrs each, 1–2/month                                                                                                                             | Explicitly "1–2 per month," never "weekly"                                                              |
+| 30-day money-back guarantee                                          | ≈15 min/refund; MoR handles the money movement                                                                                                       | Refund policy text (§4.1); Polar auto-revokes the key                                                   |
+| License/activation support                                           | Near-zero: Polar's [customer self-service portal](https://polar.sh/docs/api-reference/customer-portal/license-keys/activate) handles seat management | Activation caps enforced platform-side, not by you                                                      |
+| Team-tier procurement support                                        | ≈30–60 min/deal                                                                                                                                      | Pre-built vendor-info pack (§3, ticket type 5)                                                          |
+| Companion code repo                                                  | Issues triaged monthly, fixes best-effort                                                                                                            | README states: "maintained on the edition cycle, not a support contract"                                |
 
 ### 1.4 Drop order under pressure (D10)
 
@@ -67,6 +67,7 @@ The critique (#15) called this out: two reports named the living dataset as the 
 **Upstream:** [LiteLLM's community-maintained `model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) as the change-detection feed — it is updated within days of provider changes by a large community, which is exactly the early-warning layer a solo operator can't replicate. It is **not** trusted blind: every change that lands in `data/pricing.json` is manually verified against the provider's own pricing page, and the changelog cites the provider page, not LiteLLM.
 
 **Monthly procedure (the day-1–2 calendar slot, ≈3–4 hrs):**
+
 1. Diff current LiteLLM snapshot against last month's archived snapshot (scripted; ~10 min).
 2. For each diff touching a tracked model: open the provider's pricing page, confirm the number, note the URL and date.
 3. Update `data/pricing.json`; each entry carries `verified_date` and `source_url` fields.
@@ -85,7 +86,7 @@ The "No change: … (verified)" line matters: it distinguishes "reviewed and sta
 
 **Published SLA (print this on the product page and in the dataset README):**
 
-> *Reviewed monthly. Provider pricing changes reflected within 7 days of the provider's announcement. Every figure carries a verification date and a source link.*
+> _Reviewed monthly. Provider pricing changes reflected within 7 days of the provider's announcement. Every figure carries a verification date and a source link._
 
 Two intentional properties: "reviewed monthly" is achievable solo forever, and "within 7 days" covers off-cycle major changes (a GPT-price cut mid-month gets a hotfix release, ~1 hr) without promising real-time monitoring. Out-of-scope models and enterprise/negotiated pricing are explicitly excluded in the README so the SLA has edges.
 
@@ -95,13 +96,13 @@ Two intentional properties: "reviewed monthly" is achievable solo forever, and "
 
 Support is designed to round to zero. Polar as merchant of record (see [02-pricing-and-platforms.md](02-pricing-and-platforms.md)) absorbs the two historically worst categories — tax/invoices and payment disputes — and its [self-service customer portal](https://polar.sh/docs/api-reference/customer-portal/license-keys/activate) absorbs activation management. What remains:
 
-| # | Ticket type | Expected volume | Handling | Response target |
-|---|---|---|---|---|
-| 1 | Activation cap reached / device resets | Near-zero reaching you — buyers deactivate old devices in Polar's portal themselves | Canned reply: link to portal, one-paragraph walkthrough. Escalation: manual deactivate via Polar API | 2 business days |
-| 2 | Lost license key | Low | Canned reply: Polar order-lookup link (key is on the receipt + portal). Never re-issue by email without an order match | 2 business days |
-| 3 | Invoice / VAT receipt requests | Near-zero reaching you — MoR checkout issues compliant invoices | Canned reply: where to find the invoice in the Polar receipt/portal; MoR explanation sentence for finance teams | 2 business days |
-| 4 | Refund requests | Target <5% of sales (early-warning threshold in §8) | Grant within policy without argument (30-day, §4.1). Process in Polar → key auto-revokes → denylist propagates per [03-licensing-architecture.md](03-licensing-architecture.md). Ask (optionally answered): "what was missing?" | 1 business day |
-| 5 | Corporate procurement (POs, W-9, vendor forms, security questionnaires) | Rare but high-value (Team tier) | Pre-built vendor pack: W-9, company info sheet, the license text (§4.2), the expense-request template from [01-product-and-packaging.md](01-product-and-packaging.md). Politely decline 40-page security questionnaires below ~$2k deal size | 3 business days |
+| #   | Ticket type                                                             | Expected volume                                                                     | Handling                                                                                                                                                                                                                                     | Response target |
+| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | Activation cap reached / device resets                                  | Near-zero reaching you — buyers deactivate old devices in Polar's portal themselves | Canned reply: link to portal, one-paragraph walkthrough. Escalation: manual deactivate via Polar API                                                                                                                                         | 2 business days |
+| 2   | Lost license key                                                        | Low                                                                                 | Canned reply: Polar order-lookup link (key is on the receipt + portal). Never re-issue by email without an order match                                                                                                                       | 2 business days |
+| 3   | Invoice / VAT receipt requests                                          | Near-zero reaching you — MoR checkout issues compliant invoices                     | Canned reply: where to find the invoice in the Polar receipt/portal; MoR explanation sentence for finance teams                                                                                                                              | 2 business days |
+| 4   | Refund requests                                                         | Target <5% of sales (early-warning threshold in §8)                                 | Grant within policy without argument (30-day, §4.1). Process in Polar → key auto-revokes → denylist propagates per [03-licensing-architecture.md](03-licensing-architecture.md). Ask (optionally answered): "what was missing?"              | 1 business day  |
+| 5   | Corporate procurement (POs, W-9, vendor forms, security questionnaires) | Rare but high-value (Team tier)                                                     | Pre-built vendor pack: W-9, company info sheet, the license text (§4.2), the expense-request template from [01-product-and-packaging.md](01-product-and-packaging.md). Politely decline 40-page security questionnaires below ~$2k deal size | 3 business days |
 
 **Published support policy:** email-only (`support@` on the domain), response within 2 business days (1 for refunds), no live chat, no phone. Stated plainly on the site — solo-operator honesty is a trust signal for this audience, not a weakness.
 
@@ -156,7 +157,7 @@ Support is designed to round to zero. Polar as merchant of record (see [02-prici
 
 ### 4.3 Results disclaimer (verbatim, wherever savings percentages appear in marketing or content — D9)
 
-> *Savings figures describe results achievable with these techniques under the stated assumptions; they are illustrative, not a promise. Your results depend on your workload, providers, and implementation. Worked examples labeled "illustrative scenario" are constructed for teaching, not measured from a named production system.*
+> _Savings figures describe results achievable with these techniques under the stated assumptions; they are illustrative, not a promise. Your results depend on your workload, providers, and implementation. Worked examples labeled "illustrative scenario" are constructed for teaching, not measured from a named production system._
 
 This directly answers the audit's finding of invented numbers styled as data and the critique's warning (#10) that "teams routinely cut 30–60%" repeats the unverifiable-claim pattern. Rule: any percentage in marketing copy links to the technique that produces it, and the disclaimer rides along.
 
@@ -164,11 +165,11 @@ This directly answers the audit's finding of invented numbers styled as data and
 
 One page covering the three personal-data surfaces, with lawful bases:
 
-| Surface | Data | Basis | Notes |
-|---|---|---|---|
-| Kit (ConvertKit) email list | Email, tags, opens | Consent (double opt-in for lead magnets/newsletter); legitimate interest/contract for buyer onboarding emails | Unsubscribe honored immediately; buyer-list sync from Polar disclosed (§6) |
-| License session cookie | Signed HttpOnly cookie: license-key hash + purchaser email (for watermarking), 30-day expiry | Contract performance (delivering purchased access) | Strictly necessary — no consent banner needed; disclosed in the policy per [03-licensing-architecture.md](03-licensing-architecture.md) |
-| [Plausible](https://plausible.io) analytics | Aggregate, cookieless, no personal data | Legitimate interest | The reason no consent banner exists site-wide (critique #13) |
+| Surface                                     | Data                                                                                         | Basis                                                                                                         | Notes                                                                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kit (ConvertKit) email list                 | Email, tags, opens                                                                           | Consent (double opt-in for lead magnets/newsletter); legitimate interest/contract for buyer onboarding emails | Unsubscribe honored immediately; buyer-list sync from Polar disclosed (§6)                                                              |
+| License session cookie                      | Signed HttpOnly cookie: license-key hash + purchaser email (for watermarking), 30-day expiry | Contract performance (delivering purchased access)                                                            | Strictly necessary — no consent banner needed; disclosed in the policy per [03-licensing-architecture.md](03-licensing-architecture.md) |
+| [Plausible](https://plausible.io) analytics | Aggregate, cookieless, no personal data                                                      | Legitimate interest                                                                                           | The reason no consent banner exists site-wide (critique #13)                                                                            |
 
 Plus: Polar/Gumroad as processors-slash-controllers for purchase data, retention (list pruned of 12-month-inactive non-buyers), and a contact address for data requests.
 
@@ -187,6 +188,7 @@ Digital-content purchases carry a 14-day withdrawal right unless the consumer ex
 **The moat is structural, not technical.** A pirated copy of the Handbook is, by construction, a stale copy: no monthly pricing refreshes, no edition updates, no scenario-saving calculators, no dataset. The product's core promise — "always the current edition, always current prices" — is the one thing a torrent cannot replicate. Every download is additionally per-buyer watermarked at download time (`pdf-lib` footer on every page + XMP metadata, e.g. `Licensed to jane@example.com · Order #4821 · tokenops.kalilurrahman.com` — details in [03-licensing-architecture.md](03-licensing-architecture.md)), which converts "forward the file" into "forward the file with your name and order number on every page." Watermarking deters the casual 90% of sharing; the moat handles the rest.
 
 **Lightweight DMCA routine (≤30 min/month, inside the ops bucket):**
+
 - Monthly 10-minute search: `"TokenOps Handbook" filetype:pdf`, the product name on the usual Gumroad-rip aggregator sites, and any watermark string that surfaces.
 - One saved takedown template (identify the work, the infringing URL, good-faith statement, signature). Send to: the host's designated DMCA agent (per their site/whois), and Google's search removal form for de-indexing. Rip-aggregators comply mechanically with well-formed notices; this is form-filling, not litigation.
 - If a watermark identifies the leaker: one polite email noting the license terms. Nothing further.
@@ -213,12 +215,12 @@ Digital-content purchases carry a 14-day withdrawal right unless the consumer ex
 
 **Setup:** [Plausible](https://plausible.io) site-wide — cookieless, no consent banner (§4.4), one script tag. Goals configured for the four funnel events plus email signups:
 
-| Event | Fired when |
-|---|---|
-| `teaser_view` | A gated doc's teaser renders for an unlicensed visitor |
-| `unlock_cta` | Click on any Unlock/Buy CTA (with source-page prop) |
-| `checkout` | Redirect out to Polar/Gumroad checkout (platform confirms the sale) |
-| `activation` | License key successfully activated on `/unlock` |
+| Event         | Fired when                                                          |
+| ------------- | ------------------------------------------------------------------- |
+| `teaser_view` | A gated doc's teaser renders for an unlicensed visitor              |
+| `unlock_cta`  | Click on any Unlock/Buy CTA (with source-page prop)                 |
+| `checkout`    | Redirect out to Polar/Gumroad checkout (platform confirms the sale) |
+| `activation`  | License key successfully activated on `/unlock`                     |
 
 **UTM discipline:** every link you control carries `utm_source/utm_medium/utm_campaign` from a small documented convention (`source`: kit, hn, ph, x, linkedin, kdp; `campaign`: presale, launch, pricewatch-YYYY-MM). The KDP back-of-book CTA uses a dedicated short URL + discount code so the funnel from the $9.99 Kindle edition into Pro is directly measurable (see [04-marketing-and-launch.md](04-marketing-and-launch.md)).
 
@@ -226,14 +228,14 @@ Digital-content purchases carry a 14-day withdrawal right unless the consumer ex
 
 **Which decisions each metric gates:**
 
-| Metric | Threshold | Decision it gates |
-|---|---|---|
-| teaser_view → unlock_cta | <3% after 4 weeks | Teaser length/CTA copy rework before any price change |
-| unlock_cta → checkout | <25% | Pricing-page problem: ladder presentation, guarantee visibility |
-| checkout → activation | <85% | Delivery/onboarding bug — treat as a support incident, fix that week |
-| List growth | <plan in [04-marketing-and-launch.md](04-marketing-and-launch.md) | Delay presale until runway targets hit (list-first is the strategy, D8) |
-| Refund rate | >5% | Stop marketing spend; content-quality investigation (§8) |
-| KDP-code redemptions | ongoing | Whether the KDP funnel earns continued effort |
+| Metric                   | Threshold                                                         | Decision it gates                                                       |
+| ------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| teaser_view → unlock_cta | <3% after 4 weeks                                                 | Teaser length/CTA copy rework before any price change                   |
+| unlock_cta → checkout    | <25%                                                              | Pricing-page problem: ladder presentation, guarantee visibility         |
+| checkout → activation    | <85%                                                              | Delivery/onboarding bug — treat as a support incident, fix that week    |
+| List growth              | <plan in [04-marketing-and-launch.md](04-marketing-and-launch.md) | Delay presale until runway targets hit (list-first is the strategy, D8) |
+| Refund rate              | >5%                                                               | Stop marketing spend; content-quality investigation (§8)                |
+| KDP-code redemptions     | ongoing                                                           | Whether the KDP funnel earns continued effort                           |
 
 Search Console is the sixth instrument: watch impressions/clicks on pages converted to teasers (301s from old raw `.md` URLs per D7) to quantify the SEO transition cost flagged in critique #4.
 
@@ -241,17 +243,17 @@ Search Console is the sixth instrument: watch impressions/clicks on pages conver
 
 ## 8. Risk register
 
-| # | Risk | Likelihood | Impact | Mitigation | Early-warning signal |
-|---|---|---|---|---|---|
-| 1 | **Content staleness recurs** in the paid product — the audit's failure, now with refunds | Medium | High | §2 pipeline; never-drop rule (§1.4); SLA scoped to what's sustainable; sell-pause rule | A month with no changelog entry; a support email citing a wrong price |
-| 2 | **Polar failure/repricing/freeze** | Low–Med | High | §6: owned buyer list, monthly exports, `LicenseService` adapters, named fallbacks (Stripe Managed Payments + Keygen; Paddle + Keygen) | Fee-change announcement; payout latency; support degradation |
-| 3 | **SEO traffic loss** from paywalling indexed pages | Medium | Medium | D5 keeps the whole Optimize hub + guide.md free; honest 15–20% teasers + `isAccessibleForFree:false` JSON-LD; 301s from raw `.md` URLs; Search Console watch (§7) | >30% organic-click drop on converted pages within 8 weeks |
-| 4 | **Launch flop** (list too small, offer unproven) | Medium | High | 8–10 week list runway *before* presale (D8); presale to the list first at ~33% off validates before full build-out ([04-marketing-and-launch.md](04-marketing-and-launch.md)) | List growth below plan at week 6; presale conversion <2% of list |
-| 5 | **Solo burnout / life event** | Medium | High | The ≤10 hr budget itself; drop order (§1.4); edition-based promises that can be honored and then *ended* cleanly; sell-pause option | Two consecutive months over budget; calendar slots slipping >1 week |
-| 6 | **Provider-pricing chaos** (rapid repricing waves invalidating content) | Medium | Medium | Single source of truth means one fix propagates everywhere (§2); hotfix path within the 7-day SLA; chaos is *good* for a freshness-based product — each wave is a Token Price Watch issue that proves the value | Two+ major provider changes in one month (also: a marketing opportunity) |
-| 7 | **Refund spike** (quality gap at a tier) | Low–Med | Medium | Launch-blocking quality bar (D6) before any sale; disclaimer discipline (§4.3); refund exit-question | Refund rate >5% in any 30-day window |
-| 8 | **Key-sharing at scale** (Team key or leaked Individual key circulating) | Low–Med | Low–Med | Polar-enforced activation limits; watermarked downloads; denylist; per-key download logging with manual review flag | One key active from an anomalous device/IP spread |
-| 9 | **Lovable deploy pipeline doesn't pass wrangler bindings** — silently breaks KV/R2 gating | Medium (unverified) | High (blocks the whole in-site architecture) | **Week-1 spike, per D7 and critique #16:** confirm bindings pass through, else move deploys to plain `wrangler deploy` in CI *before* building on the bindings | The spike itself — do not write gating code before it passes |
-| 10 | **Competitor entry** into the empty $79–349 middle (market research: window measured in quarters) | Medium | Medium | Ship inside the 90-day plan ([06-roadmap-90-days.md](06-roadmap-90-days.md)); moats a fast-follower can't copy quickly: the maintained dataset + changelog history, list, brand hooks (caveman), KDP shelf presence | A credible "LLM cost handbook" launch on HN/PH; the $67 Gumroad incumbent shipping a template ecosystem |
+| #   | Risk                                                                                              | Likelihood          | Impact                                       | Mitigation                                                                                                                                                                                                          | Early-warning signal                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | **Content staleness recurs** in the paid product — the audit's failure, now with refunds          | Medium              | High                                         | §2 pipeline; never-drop rule (§1.4); SLA scoped to what's sustainable; sell-pause rule                                                                                                                              | A month with no changelog entry; a support email citing a wrong price                                   |
+| 2   | **Polar failure/repricing/freeze**                                                                | Low–Med             | High                                         | §6: owned buyer list, monthly exports, `LicenseService` adapters, named fallbacks (Stripe Managed Payments + Keygen; Paddle + Keygen)                                                                               | Fee-change announcement; payout latency; support degradation                                            |
+| 3   | **SEO traffic loss** from paywalling indexed pages                                                | Medium              | Medium                                       | D5 keeps the whole Optimize hub + guide.md free; honest 15–20% teasers + `isAccessibleForFree:false` JSON-LD; 301s from raw `.md` URLs; Search Console watch (§7)                                                   | >30% organic-click drop on converted pages within 8 weeks                                               |
+| 4   | **Launch flop** (list too small, offer unproven)                                                  | Medium              | High                                         | 8–10 week list runway _before_ presale (D8); presale to the list first at ~33% off validates before full build-out ([04-marketing-and-launch.md](04-marketing-and-launch.md))                                       | List growth below plan at week 6; presale conversion <2% of list                                        |
+| 5   | **Solo burnout / life event**                                                                     | Medium              | High                                         | The ≤10 hr budget itself; drop order (§1.4); edition-based promises that can be honored and then _ended_ cleanly; sell-pause option                                                                                 | Two consecutive months over budget; calendar slots slipping >1 week                                     |
+| 6   | **Provider-pricing chaos** (rapid repricing waves invalidating content)                           | Medium              | Medium                                       | Single source of truth means one fix propagates everywhere (§2); hotfix path within the 7-day SLA; chaos is _good_ for a freshness-based product — each wave is a Token Price Watch issue that proves the value     | Two+ major provider changes in one month (also: a marketing opportunity)                                |
+| 7   | **Refund spike** (quality gap at a tier)                                                          | Low–Med             | Medium                                       | Launch-blocking quality bar (D6) before any sale; disclaimer discipline (§4.3); refund exit-question                                                                                                                | Refund rate >5% in any 30-day window                                                                    |
+| 8   | **Key-sharing at scale** (Team key or leaked Individual key circulating)                          | Low–Med             | Low–Med                                      | Polar-enforced activation limits; watermarked downloads; denylist; per-key download logging with manual review flag                                                                                                 | One key active from an anomalous device/IP spread                                                       |
+| 9   | **Lovable deploy pipeline doesn't pass wrangler bindings** — silently breaks KV/R2 gating         | Medium (unverified) | High (blocks the whole in-site architecture) | **Week-1 spike, per D7 and critique #16:** confirm bindings pass through, else move deploys to plain `wrangler deploy` in CI _before_ building on the bindings                                                      | The spike itself — do not write gating code before it passes                                            |
+| 10  | **Competitor entry** into the empty $79–349 middle (market research: window measured in quarters) | Medium              | Medium                                       | Ship inside the 90-day plan ([06-roadmap-90-days.md](06-roadmap-90-days.md)); moats a fast-follower can't copy quickly: the maintained dataset + changelog history, list, brand hooks (caveman), KDP shelf presence | A credible "LLM cost handbook" launch on HN/PH; the $67 Gumroad incumbent shipping a template ecosystem |
 
 **Review cadence:** the risk register's early-warning column is scanned in the day-25 monthly ops review (§1.2). Any tripped signal gets a one-line dated note and a decision — act, watch, or accept — in the ops log. That's the whole process; anything heavier would violate §1.

@@ -1,13 +1,9 @@
-import React, { useMemo, useState } from 'react';
-import { Check, Copy, Play } from 'lucide-react';
-import { MODEL_CATALOG } from '../data/mockData';
-import { CustomerMarginRow, FeaturePolicy } from '../types/tokenops';
-import {
-  computeFeatureCost,
-  formatCurrency,
-  getModelById,
-} from '../utils/costCalculator';
-import { RateLimiterController } from './RateLimiterController';
+import React, { useMemo, useState } from "react";
+import { Check, Copy, Play } from "lucide-react";
+import { MODEL_CATALOG } from "../data/mockData";
+import { CustomerMarginRow, FeaturePolicy } from "../types/tokenops";
+import { computeFeatureCost, formatCurrency, getModelById } from "../utils/costCalculator";
+import { RateLimiterController } from "./RateLimiterController";
 
 interface GatewayRouterLabProps {
   features: FeaturePolicy[];
@@ -17,13 +13,13 @@ interface GatewayRouterLabProps {
   onUpdateFeature: (id: string, patch: Partial<FeaturePolicy>) => void;
 }
 
-type SdkLang = 'node' | 'python' | 'vercel' | 'langchain';
+type SdkLang = "node" | "python" | "vercel" | "langchain";
 
 interface SimTrace {
   promptText: string;
   featureName: string;
   cacheHit: boolean;
-  cacheType: 'Exact Match' | 'Semantic Vector (0.94)' | 'Cache Miss';
+  cacheType: "Exact Match" | "Semantic Vector (0.94)" | "Cache Miss";
   routedModel: string;
   baselineModel: string;
   escalated: boolean;
@@ -35,16 +31,16 @@ interface SimTrace {
 
 const SAMPLE_PROMPTS = [
   {
-    label: 'Short Triage Ticket (Simple)',
+    label: "Short Triage Ticket (Simple)",
     text: 'Classify support ticket #4821: "Customer asks how to download last month VAT invoice PDF from billing tab." Return JSON {category, priority}.',
   },
   {
-    label: 'Repeated FAQ Query (Cache Hit)',
-    text: 'How do I reset SSO SAML certificates for my workspace without logging out active users?',
+    label: "Repeated FAQ Query (Cache Hit)",
+    text: "How do I reset SSO SAML certificates for my workspace without logging out active users?",
   },
   {
-    label: 'Complex Multi-Clause Dispute (Escalation)',
-    text: 'Analyze conflicting SLA indemnity terms across addendum B section 4.2 and invoice #9931 credit memo; produce structured legal exception JSON.',
+    label: "Complex Multi-Clause Dispute (Escalation)",
+    text: "Analyze conflicting SLA indemnity terms across addendum B section 4.2 and invoice #9931 credit memo; produce structured legal exception JSON.",
   },
 ];
 
@@ -55,22 +51,22 @@ export const GatewayRouterLab: React.FC<GatewayRouterLabProps> = ({
   onSelectFeature,
   onUpdateFeature,
 }) => {
-  const [sdkLang, setSdkLang] = useState<SdkLang>('node');
+  const [sdkLang, setSdkLang] = useState<SdkLang>("node");
   const [copied, setCopied] = useState(false);
   const [testPrompt, setTestPrompt] = useState(SAMPLE_PROMPTS[0].text);
   const [lastTrace, setLastTrace] = useState<SimTrace | null>(null);
 
   const activeFeature = useMemo(
     () => features.find((f) => f.id === selectedFeatureId) ?? features[0],
-    [features, selectedFeatureId]
+    [features, selectedFeatureId],
   );
 
   const sdkSnippet = useMemo(() => {
     const featureSlug = activeFeature
-      ? activeFeature.featureName.toLowerCase().replace(/[^a-z0-9]+/g, '_')
-      : 'inbound_triage';
+      ? activeFeature.featureName.toLowerCase().replace(/[^a-z0-9]+/g, "_")
+      : "inbound_triage";
 
-    if (sdkLang === 'node') {
+    if (sdkLang === "node") {
       return `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -83,7 +79,7 @@ const client = new OpenAI({
   }
 });`;
     }
-    if (sdkLang === 'python') {
+    if (sdkLang === "python") {
       return `from openai import OpenAI
 
 client = OpenAI(
@@ -96,7 +92,7 @@ client = OpenAI(
     },
 )`;
     }
-    if (sdkLang === 'vercel') {
+    if (sdkLang === "vercel") {
       return `import { createOpenAI } from "@ai-sdk/openai";
 
 export const gateway = createOpenAI({
@@ -137,12 +133,12 @@ llm = ChatOpenAI(
       (estOutputTokens / 1_000_000) * baselineModel.outputPer1M;
 
     const looksLikeFaq =
-      testPrompt.toLowerCase().includes('sso') ||
-      testPrompt.toLowerCase().includes('reset') ||
-      testPrompt.toLowerCase().includes('invoice pdf');
+      testPrompt.toLowerCase().includes("sso") ||
+      testPrompt.toLowerCase().includes("reset") ||
+      testPrompt.toLowerCase().includes("invoice pdf");
     const looksComplex =
-      testPrompt.toLowerCase().includes('indemnity') ||
-      testPrompt.toLowerCase().includes('conflicting') ||
+      testPrompt.toLowerCase().includes("indemnity") ||
+      testPrompt.toLowerCase().includes("conflicting") ||
       testPrompt.length > 260;
 
     const cacheHit = activeFeature.semanticCacheEnabled && looksLikeFaq;
@@ -152,8 +148,8 @@ llm = ChatOpenAI(
         promptText: testPrompt,
         featureName: activeFeature.featureName,
         cacheHit: true,
-        cacheType: 'Semantic Vector (0.94)',
-        routedModel: 'Edge Vector Cache',
+        cacheType: "Semantic Vector (0.94)",
+        routedModel: "Edge Vector Cache",
         baselineModel: baselineModel.name,
         escalated: false,
         schemaValid: true,
@@ -165,9 +161,7 @@ llm = ChatOpenAI(
     }
 
     const useTarget =
-      activeFeature.smartRoutingEnabled &&
-      targetModel.id !== baselineModel.id &&
-      !looksComplex;
+      activeFeature.smartRoutingEnabled && targetModel.id !== baselineModel.id && !looksComplex;
 
     const chosenModel = useTarget ? targetModel : baselineModel;
     const escalated = activeFeature.smartRoutingEnabled && looksComplex;
@@ -184,7 +178,7 @@ llm = ChatOpenAI(
       promptText: testPrompt,
       featureName: activeFeature.featureName,
       cacheHit: false,
-      cacheType: 'Cache Miss',
+      cacheType: "Cache Miss",
       routedModel: chosenModel.name,
       baselineModel: baselineModel.name,
       escalated,
@@ -210,16 +204,14 @@ llm = ChatOpenAI(
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-lg border border-slate-200 bg-white p-5 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h2 className="text-base font-semibold text-slate-900">
-              1-Line Gateway Drop-In
-            </h2>
+            <h2 className="text-base font-semibold text-slate-900">1-Line Gateway Drop-In</h2>
             <div className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5">
               {(
                 [
-                  { id: 'node', label: 'Node.js' },
-                  { id: 'python', label: 'Python' },
-                  { id: 'vercel', label: 'Vercel AI' },
-                  { id: 'langchain', label: 'LangChain' },
+                  { id: "node", label: "Node.js" },
+                  { id: "python", label: "Python" },
+                  { id: "vercel", label: "Vercel AI" },
+                  { id: "langchain", label: "LangChain" },
                 ] as { id: SdkLang; label: string }[]
               ).map((item) => (
                 <button
@@ -228,8 +220,8 @@ llm = ChatOpenAI(
                   onClick={() => setSdkLang(item.id)}
                   className={`rounded px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     sdkLang === item.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {item.label}
@@ -247,8 +239,12 @@ llm = ChatOpenAI(
               onClick={handleCopy}
               className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? 'Copied Integration Snippet' : 'Copy Snippet'}
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied ? "Copied Integration Snippet" : "Copy Snippet"}
             </button>
           </div>
         </div>
@@ -260,9 +256,7 @@ llm = ChatOpenAI(
               Live Router Decision Simulator
             </h2>
             {activeFeature && (
-              <span className="text-xs text-slate-500">
-                Policy: {activeFeature.featureName}
-              </span>
+              <span className="text-xs text-slate-500">Policy: {activeFeature.featureName}</span>
             )}
           </div>
 
@@ -323,7 +317,7 @@ llm = ChatOpenAI(
               <div>
                 <p className="text-slate-500">Escalation / Guard</p>
                 <p className="mt-0.5 font-medium text-slate-900">
-                  {lastTrace.escalated ? 'Escalated to Frontier' : 'Passed Schema Guard'}
+                  {lastTrace.escalated ? "Escalated to Frontier" : "Passed Schema Guard"}
                 </p>
               </div>
             </div>
@@ -338,7 +332,8 @@ llm = ChatOpenAI(
             Active Optimization Policy Matrix
           </h2>
           <p className="text-xs text-slate-500">
-            Toggle routing, semantic caching, prefix ordering, and batch offloading per feature—changes update the Overview Margin Ledger immediately.
+            Toggle routing, semantic caching, prefix ordering, and batch offloading per
+            feature—changes update the Overview Margin Ledger immediately.
           </p>
         </div>
 
@@ -365,7 +360,7 @@ llm = ChatOpenAI(
                     key={f.id}
                     onClick={() => onSelectFeature(f.id)}
                     className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-teal-50/40' : 'hover:bg-slate-50'
+                      isSelected ? "bg-teal-50/40" : "hover:bg-slate-50"
                     }`}
                   >
                     <td className="px-5 py-3">
@@ -385,11 +380,11 @@ llm = ChatOpenAI(
                         }
                         className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                           f.smartRoutingEnabled
-                            ? 'bg-teal-700 text-white'
-                            : 'border border-slate-200 bg-white text-slate-600'
+                            ? "bg-teal-700 text-white"
+                            : "border border-slate-200 bg-white text-slate-600"
                         }`}
                       >
-                        {f.smartRoutingEnabled ? 'Enabled' : 'Off'}
+                        {f.smartRoutingEnabled ? "Enabled" : "Off"}
                       </button>
                     </td>
 
@@ -398,9 +393,7 @@ llm = ChatOpenAI(
                         aria-label={`Target model for ${f.featureName}`}
                         value={f.targetModelId}
                         disabled={!f.smartRoutingEnabled}
-                        onChange={(e) =>
-                          onUpdateFeature(f.id, { targetModelId: e.target.value })
-                        }
+                        onChange={(e) => onUpdateFeature(f.id, { targetModelId: e.target.value })}
                         className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 disabled:bg-slate-100 disabled:text-slate-400"
                       >
                         {MODEL_CATALOG.map((m) => (
@@ -422,11 +415,11 @@ llm = ChatOpenAI(
                           }
                           className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                             f.semanticCacheEnabled
-                              ? 'bg-slate-900 text-white'
-                              : 'border border-slate-200 bg-white text-slate-600'
+                              ? "bg-slate-900 text-white"
+                              : "border border-slate-200 bg-white text-slate-600"
                           }`}
                         >
-                          {f.semanticCacheEnabled ? 'On' : 'Off'}
+                          {f.semanticCacheEnabled ? "On" : "Off"}
                         </button>
                         {f.semanticCacheEnabled && (
                           <input
@@ -462,11 +455,11 @@ llm = ChatOpenAI(
                         }
                         className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                           f.prefixCacheEnabled
-                            ? 'bg-slate-900 text-white'
-                            : 'border border-slate-200 bg-white text-slate-600'
+                            ? "bg-slate-900 text-white"
+                            : "border border-slate-200 bg-white text-slate-600"
                         }`}
                       >
-                        {f.prefixCacheEnabled ? 'Ordered' : 'Off'}
+                        {f.prefixCacheEnabled ? "Ordered" : "Off"}
                       </button>
                     </td>
 
@@ -480,11 +473,11 @@ llm = ChatOpenAI(
                         }
                         className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
                           f.batchOffloadEnabled
-                            ? 'bg-teal-700 text-white'
-                            : 'border border-slate-200 bg-white text-slate-600'
+                            ? "bg-teal-700 text-white"
+                            : "border border-slate-200 bg-white text-slate-600"
                         }`}
                       >
-                        {f.batchOffloadEnabled ? '50% Batch' : 'Realtime'}
+                        {f.batchOffloadEnabled ? "50% Batch" : "Realtime"}
                       </button>
                     </td>
 

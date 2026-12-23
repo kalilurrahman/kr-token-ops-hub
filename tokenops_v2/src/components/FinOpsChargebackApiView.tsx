@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   Check,
   Code2,
@@ -9,10 +9,10 @@ import {
   RefreshCw,
   Send,
   SlidersHorizontal,
-} from 'lucide-react';
-import { CustomerMarginRow, NavSection } from '../types/tokenops';
-import { formatCurrency } from '../utils/costCalculator';
-import { useGlobalAuditLog } from './GlobalAuditLogProvider';
+} from "lucide-react";
+import { CustomerMarginRow, NavSection } from "../types/tokenops";
+import { formatCurrency } from "../utils/costCalculator";
+import { useGlobalAuditLog } from "./GlobalAuditLogProvider";
 
 interface FinOpsChargebackApiViewProps {
   companyName: string;
@@ -20,7 +20,7 @@ interface FinOpsChargebackApiViewProps {
   onNavigate: (section: NavSection) => void;
 }
 
-type ErpSystem = 'NetSuite' | 'Workday' | 'SAP S/4HANA' | 'QuickBooks Online';
+type ErpSystem = "NetSuite" | "Workday" | "SAP S/4HANA" | "QuickBooks Online";
 
 interface ApiLogEntry {
   id: string;
@@ -39,30 +39,30 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
 }) => {
   const { recordAuditEvent } = useGlobalAuditLog();
 
-  const [selectedErp, setSelectedErp] = useState<ErpSystem>('NetSuite');
-  const [apiKey, setApiKey] = useState('tok_chg_live_9a818f21901bce44a');
+  const [selectedErp, setSelectedErp] = useState<ErpSystem>("NetSuite");
+  const [apiKey, setApiKey] = useState("tok_chg_live_9a818f21901bce44a");
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedCurl, setCopiedCurl] = useState(false);
-  const [tenantSearch, setTenantSearch] = useState('');
+  const [tenantSearch, setTenantSearch] = useState("");
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
 
   const [apiLogs, setApiLogs] = useState<ApiLogEntry[]>([
     {
-      id: 'log-1',
-      timestamp: 'Today 04:12 UTC',
-      method: 'GET',
-      endpoint: '/v1/finops/chargeback/tenants?period=2026-12',
-      erpSystem: 'NetSuite',
-      status: '200 OK',
+      id: "log-1",
+      timestamp: "Today 04:12 UTC",
+      method: "GET",
+      endpoint: "/v1/finops/chargeback/tenants?period=2026-12",
+      erpSystem: "NetSuite",
+      status: "200 OK",
       recordsReturned: 5,
     },
     {
-      id: 'log-2',
-      timestamp: 'Yesterday 23:00 UTC',
-      method: 'POST',
-      endpoint: '/v1/finops/chargeback/sync-erp',
-      erpSystem: 'Workday',
-      status: '202 Accepted',
+      id: "log-2",
+      timestamp: "Yesterday 23:00 UTC",
+      method: "POST",
+      endpoint: "/v1/finops/chargeback/sync-erp",
+      erpSystem: "Workday",
+      status: "202 Accepted",
       recordsReturned: 5,
     },
   ]);
@@ -76,9 +76,7 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
     const q = tenantSearch.trim().toLowerCase();
     if (!q) return customers;
     return customers.filter(
-      (c) =>
-        c.companyName.toLowerCase().includes(q) ||
-        c.topFeature.toLowerCase().includes(q)
+      (c) => c.companyName.toLowerCase().includes(q) || c.topFeature.toLowerCase().includes(q),
     );
   }, [customers, tenantSearch]);
 
@@ -91,11 +89,11 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
         acc.blocked += c.blockedLoopSpendUsd;
         return acc;
       },
-      { mrr: 0, calls: 0, aiSpend: 0, blocked: 0 }
+      { mrr: 0, calls: 0, aiSpend: 0, blocked: 0 },
     );
   }, [customers]);
 
-  const apiEndpointUrl = 'https://api.tokenops.kalilurrahman.com/v1/finops/chargeback/tenants';
+  const apiEndpointUrl = "https://api.tokenops.kalilurrahman.com/v1/finops/chargeback/tenants";
 
   const curlSnippet = useMemo(() => {
     return `curl -X GET "${apiEndpointUrl}?period=2026-12&format=json" \\
@@ -119,65 +117,63 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
     const nextKey = `tok_chg_live_${Math.random().toString(36).substring(2, 15)}`;
     setApiKey(nextKey);
     recordAuditEvent({
-      category: 'Configuration Change',
-      severity: 'Warning',
-      sourceModule: 'FinOps Chargeback API',
-      action: 'Rotated API Key',
+      category: "Configuration Change",
+      severity: "Warning",
+      sourceModule: "FinOps Chargeback API",
+      action: "Rotated API Key",
       resource: nextKey,
       details: `Rotated downstream ERP chargeback API credentials.`,
     });
-    notify('Successfully rotated FinOps Chargeback API key.');
+    notify("Successfully rotated FinOps Chargeback API key.");
   };
 
   const handleTriggerErpSync = () => {
     const now = new Date();
-    const hh = String(now.getUTCHours()).padStart(2, '0');
-    const mm = String(now.getUTCMinutes()).padStart(2, '0');
+    const hh = String(now.getUTCHours()).padStart(2, "0");
+    const mm = String(now.getUTCMinutes()).padStart(2, "0");
     const ts = `Today ${hh}:${mm} UTC`;
 
     setApiLogs((prev) => [
       {
         id: `log-${Date.now()}`,
         timestamp: ts,
-        method: 'POST',
-        endpoint: '/v1/finops/chargeback/sync-erp',
+        method: "POST",
+        endpoint: "/v1/finops/chargeback/sync-erp",
         erpSystem: selectedErp,
-        status: '202 Accepted',
+        status: "202 Accepted",
         recordsReturned: customers.length,
       },
       ...prev,
     ]);
 
     recordAuditEvent({
-      category: 'API Key Usage',
-      severity: 'Info',
-      sourceModule: 'FinOps Chargeback API',
+      category: "API Key Usage",
+      severity: "Info",
+      sourceModule: "FinOps Chargeback API",
       action: `Triggered Synchronous Chargeback Push to ${selectedErp}`,
       resource: `${customers.length} tenants · period 2026-12`,
       details: `Successfully exported per-tenant AI COGS, token consumption, and margin allocation to ${selectedErp} journal entries.`,
     });
 
-    notify(
-      `Dispatched per-tenant chargeback telemetry to ${selectedErp} successfully.`
-    );
+    notify(`Dispatched per-tenant chargeback telemetry to ${selectedErp} successfully.`);
   };
 
   const handleExportCsv = () => {
     const headers = [
-      'Period',
-      'Workspace',
-      'TenantCompanyName',
-      'PlanName',
-      'MRRUsd',
-      'MonthlyCalls',
-      'AISpendUsd',
-      'BlockedLoopSpendUsd',
-      'NetMarginPct',
+      "Period",
+      "Workspace",
+      "TenantCompanyName",
+      "PlanName",
+      "MRRUsd",
+      "MonthlyCalls",
+      "AISpendUsd",
+      "BlockedLoopSpendUsd",
+      "NetMarginPct",
     ];
     const rows = customers.map((c) => {
       const netMargin = c.mrrUsd > 0 ? ((c.mrrUsd - c.aiSpendUsd) / c.mrrUsd) * 100 : 0;
       return [
-        '2026-12',
+        "2026-12",
         `"${companyName}"`,
         `"${c.companyName}"`,
         `"${c.planName}"`,
@@ -188,12 +184,12 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
         netMargin.toFixed(1),
       ];
     });
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `tokenops_tenant_chargeback_${selectedErp.toLowerCase().replace(/[^a-z0-9]/g, '_')}.csv`;
+    link.download = `tokenops_tenant_chargeback_${selectedErp.toLowerCase().replace(/[^a-z0-9]/g, "_")}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -206,13 +202,16 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-xs font-medium text-slate-500">
-            {companyName} <span aria-hidden="true">·</span> Enterprise ERP Integration &amp; Chargeback
+            {companyName} <span aria-hidden="true">·</span> Enterprise ERP Integration &amp;
+            Chargeback
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
             FinOps Chargeback API
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Exposes authenticated REST endpoints and webhooks for downstream ERP systems (NetSuite, Workday, SAP, QuickBooks) to pull per-tenant token consumption and AI COGS data for accurate close-of-books.
+            Exposes authenticated REST endpoints and webhooks for downstream ERP systems (NetSuite,
+            Workday, SAP, QuickBooks) to pull per-tenant token consumption and AI COGS data for
+            accurate close-of-books.
           </p>
         </div>
 
@@ -250,9 +249,7 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
           <p className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {customers.length}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            Across Starter, Pro, and Business plans
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500">Across Starter, Pro, and Business plans</p>
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -277,12 +274,8 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
 
         <div className="rounded-lg border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">ERP Integration Status</p>
-          <p className="mt-2 text-base font-semibold text-emerald-700">
-            Connected ({selectedErp})
-          </p>
-          <p className="mt-1.5 font-mono text-xs text-slate-500">
-            TLS 1.3 · HMAC-SHA256 Signed
-          </p>
+          <p className="mt-2 text-base font-semibold text-emerald-700">Connected ({selectedErp})</p>
+          <p className="mt-1.5 font-mono text-xs text-slate-500">TLS 1.3 · HMAC-SHA256 Signed</p>
         </div>
       </div>
 
@@ -340,19 +333,22 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
                   onClick={handleCopyKey}
                   className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
                 >
-                  {copiedKey ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                  {copiedKey ? 'Copied' : 'Copy'}
+                  {copiedKey ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  {copiedKey ? "Copied" : "Copy"}
                 </button>
               </div>
             </div>
 
             <div className="rounded-md bg-slate-50 p-3 space-y-1 text-slate-600">
               <div className="font-semibold text-slate-900">Endpoint Specification</div>
-              <div className="font-mono text-[11px] text-slate-700">
-                GET {apiEndpointUrl}
-              </div>
+              <div className="font-mono text-[11px] text-slate-700">GET {apiEndpointUrl}</div>
               <p className="text-[11px] text-slate-500">
-                Returns JSON array of verified tenant usage records, AI COGS, and MRR profitability ratios for automated journal entry posting.
+                Returns JSON array of verified tenant usage records, AI COGS, and MRR profitability
+                ratios for automated journal entry posting.
               </p>
             </div>
           </div>
@@ -363,17 +359,19 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Code2 className="h-4 w-4 text-teal-700" />
-              <h2 className="text-base font-semibold text-slate-900">
-                API Request Snippet (cURL)
-              </h2>
+              <h2 className="text-base font-semibold text-slate-900">API Request Snippet (cURL)</h2>
             </div>
             <button
               type="button"
               onClick={handleCopyCurl}
               className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
-              {copiedCurl ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-              {copiedCurl ? 'Copied cURL' : 'Copy cURL'}
+              {copiedCurl ? (
+                <Check className="h-3 w-3 text-emerald-600" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copiedCurl ? "Copied cURL" : "Copy cURL"}
             </button>
           </div>
 
@@ -400,7 +398,8 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
               Per-Tenant Token Consumption &amp; Cost Ledger (ERP Export)
             </h2>
             <p className="text-xs text-slate-500">
-              Granular tenant breakdown exposed by the Chargeback API for {selectedErp} reconciliation
+              Granular tenant breakdown exposed by the Chargeback API for {selectedErp}{" "}
+              reconciliation
             </p>
           </div>
 
@@ -441,14 +440,11 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
               ) : (
                 filteredCustomers.map((c) => {
                   const netProfit = c.mrrUsd - c.aiSpendUsd;
-                  const marginPct =
-                    c.mrrUsd > 0 ? (netProfit / c.mrrUsd) * 100 : 0;
+                  const marginPct = c.mrrUsd > 0 ? (netProfit / c.mrrUsd) * 100 : 0;
                   return (
                     <tr key={c.id} className="hover:bg-slate-50">
                       <td className="px-5 py-3">
-                        <div className="font-medium text-slate-900">
-                          {c.companyName}
-                        </div>
+                        <div className="font-medium text-slate-900">{c.companyName}</div>
                         <div className="text-slate-500">{c.planName}</div>
                       </td>
                       <td className="px-3 py-3 text-slate-700">{c.topFeature}</td>
@@ -466,7 +462,7 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
                       </td>
                       <td
                         className={`px-5 py-3 text-right font-mono font-semibold tabular-nums ${
-                          marginPct < 60 ? 'text-amber-700' : 'text-emerald-700'
+                          marginPct < 60 ? "text-amber-700" : "text-emerald-700"
                         }`}
                       >
                         {marginPct.toFixed(1)}%
@@ -496,10 +492,8 @@ export const FinOpsChargebackApiView: React.FC<FinOpsChargebackApiViewProps> = (
               className="flex flex-col gap-1 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <span className="font-mono font-semibold text-teal-700">
-                  {log.method}
-                </span>{' '}
-                <span className="font-mono text-slate-800">{log.endpoint}</span>{' '}
+                <span className="font-mono font-semibold text-teal-700">{log.method}</span>{" "}
+                <span className="font-mono text-slate-800">{log.endpoint}</span>{" "}
                 <span className="text-slate-500">({log.erpSystem})</span>
               </div>
               <div className="flex items-center gap-4 font-mono text-slate-600 tabular-nums shrink-0">

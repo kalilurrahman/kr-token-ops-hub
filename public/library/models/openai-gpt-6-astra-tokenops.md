@@ -8,19 +8,19 @@ GPT-6 Astra is OpenAI's flagship for the hardest end-to-end work. Its economics 
 
 ## Verified operating facts
 
-| Dimension | Current public specification |
-|---|---:|
-| Model ID | `gpt-6-astra` |
-| Standard input | $10.00 / 1M tokens |
-| Cached input | $1.00 / 1M tokens |
-| Cache write | $12.50 / 1M tokens |
-| Standard output | $50.00 / 1M tokens |
-| Context window | 1,050,000 tokens |
-| Maximum output | 128,000 tokens |
-| Long-context boundary | More than 272K input tokens |
-| Batch / Flex | 50% of Standard rates |
-| Fast mode | 2× applicable rates |
-| Reasoning effort | low, medium, high, xhigh, max |
+| Dimension             |  Current public specification |
+| --------------------- | ----------------------------: |
+| Model ID              |                 `gpt-6-astra` |
+| Standard input        |            $10.00 / 1M tokens |
+| Cached input          |             $1.00 / 1M tokens |
+| Cache write           |            $12.50 / 1M tokens |
+| Standard output       |            $50.00 / 1M tokens |
+| Context window        |              1,050,000 tokens |
+| Maximum output        |                128,000 tokens |
+| Long-context boundary |   More than 272K input tokens |
+| Batch / Flex          |         50% of Standard rates |
+| Fast mode             |           2× applicable rates |
+| Reasoning effort      | low, medium, high, xhigh, max |
 
 For prompts above 272K input tokens, OpenAI lists 2× input and cache rates and 1.5× output rates for the **entire request**, not only the excess. That discontinuity makes 272K a financial control boundary, not merely a technical limit.
 
@@ -53,13 +53,13 @@ Trimming that request to 270K changes the calculation to $3.20—a 52.6% reducti
 
 ## Recommended routing policy
 
-| Workload | Default | Escalate to Astra when… |
-|---|---|---|
-| Classification, extraction, tagging | GPT-5.6 Luna | A measured quality gate fails |
-| General drafting and transformation | GPT-5.6 Terra | Cross-document judgement is essential |
-| Complex coding and professional analysis | GPT-5.6 Sol | Sol fails a task-specific evaluation |
-| Long-horizon research or computer use | Astra, constrained | The value of completion justifies the ceiling |
-| Cybersecurity | Approved gated workflow | Authorization and controls are documented |
+| Workload                                 | Default                 | Escalate to Astra when…                       |
+| ---------------------------------------- | ----------------------- | --------------------------------------------- |
+| Classification, extraction, tagging      | GPT-5.6 Luna            | A measured quality gate fails                 |
+| General drafting and transformation      | GPT-5.6 Terra           | Cross-document judgement is essential         |
+| Complex coding and professional analysis | GPT-5.6 Sol             | Sol fails a task-specific evaluation          |
+| Long-horizon research or computer use    | Astra, constrained      | The value of completion justifies the ceiling |
+| Cybersecurity                            | Approved gated workflow | Authorization and controls are documented     |
 
 Use a cascade: low-cost attempt → deterministic validation → one Astra escalation. Never retry Astra recursively without a shared budget.
 
