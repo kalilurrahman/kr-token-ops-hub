@@ -124,7 +124,11 @@ export function WorkspaceSettingsButton() {
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const hasOverride = profile.currency !== "USD" || profile.enterpriseDiscountPct > 0;
+  const hasOverride =
+    profile.currency !== "USD" ||
+    profile.enterpriseDiscountPct > 0 ||
+    profile.customFxRate !== null;
+  const currencyCfg = CURRENCY_CONFIGS[profile.currency] ?? CURRENCY_CONFIGS.USD;
 
   const handleExportJson = async () => {
     try {
@@ -170,7 +174,7 @@ export function WorkspaceSettingsButton() {
               ? "border-money/60 bg-money-fill text-money-text"
               : "border-border bg-surface-1 text-muted-foreground hover:text-foreground"
           }`}
-          title="Workspace currency, enterprise discount, and shared defaults"
+          title="Workspace currency, custom FX rate, enterprise discount, and shared defaults"
         >
           <SlidersHorizontal size={13} aria-hidden="true" />
           <span>{profile.currency}</span>
@@ -187,12 +191,17 @@ export function WorkspaceSettingsButton() {
         </DialogDescription>
 
         <div className="mt-4 grid gap-4 text-sm">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <label className="grid gap-1 text-xs font-medium text-muted-foreground">
               Display currency
               <select
                 value={profile.currency}
-                onChange={(e) => updateProfile({ currency: e.target.value as WorkspaceCurrency })}
+                onChange={(e) =>
+                  updateProfile({
+                    currency: e.target.value as WorkspaceCurrency,
+                    customFxRate: null,
+                  })
+                }
                 className="rounded-lg border border-border bg-surface-1 px-3 py-2 text-sm text-foreground"
               >
                 {Object.values(CURRENCY_CONFIGS).map((cfg) => (
@@ -201,6 +210,42 @@ export function WorkspaceSettingsButton() {
                   </option>
                 ))}
               </select>
+            </label>
+
+            <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+              FX rate (per 1 USD)
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={0.01}
+                  max={100000}
+                  step="any"
+                  disabled={profile.currency === "USD"}
+                  value={
+                    profile.currency === "USD"
+                      ? 1
+                      : (profile.customFxRate ?? currencyCfg.defaultRateFromUsd)
+                  }
+                  onChange={(e) => {
+                    const nextVal = Number(e.target.value);
+                    updateProfile({
+                      customFxRate: Number.isFinite(nextVal) && nextVal > 0 ? nextVal : null,
+                    });
+                  }}
+                  aria-label="Custom FX exchange rate per 1 USD"
+                  className="w-full rounded-lg border border-border bg-surface-1 px-2.5 py-2 font-mono text-sm text-foreground disabled:opacity-60"
+                />
+                {profile.currency !== "USD" && profile.customFxRate !== null && (
+                  <button
+                    type="button"
+                    onClick={() => updateProfile({ customFxRate: null })}
+                    title={`Reset to default (${currencyCfg.defaultRateFromUsd})`}
+                    className="rounded-md border border-border bg-surface-1 px-2 py-2 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <RotateCcw size={12} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </label>
 
             <label className="grid gap-1 text-xs font-medium text-muted-foreground">
@@ -306,8 +351,9 @@ export function WorkspaceSettingsButton() {
               <div>
                 <div className="font-semibold text-foreground">Unified Local Backup (JSON)</div>
                 <div className="text-muted-foreground">
-                  Exports &amp; restores Workspace, maturity scores, patterns, drills, reading
-                  lists, saved snapshots, and Token Tracker runs.
+                  Exports &amp; restores Workspace, custom FX rate, Reader margin notes, glossary
+                  mastery, pinned calculators, patterns, drills, reading lists, snapshots, and Token
+                  Tracker runs.
                 </div>
               </div>
               <div className="flex items-center gap-2">

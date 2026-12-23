@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Download, Link2, RefreshCw } from "lucide-react";
+import { Check, Download, Link2, Pin, PinOff, RefreshCw, Search, X } from "lucide-react";
 import { Route } from "@/routes/calculator";
 import { AdvancedCalculators } from "@/components/advanced-calculators";
 import { LastReviewed } from "@/components/LastReviewed";
@@ -24,17 +24,155 @@ import {
 } from "./AgentBatchReasoningLabs";
 import { SemanticCacheSimulator, StructuredOutputCalculator } from "./CacheAndSchemaCalculators";
 import { GpuBreakEvenCalculator } from "./GpuBreakEvenCalculator";
+import { CascadeRoutingCalculator } from "./CascadeRoutingCalculator";
 
 type CalcCategory = "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (27)" },
+  { id: "all", label: "All calculators (28)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
   { id: "multimodal", label: "Voice & Vision" },
   { id: "agents", label: "Agents & Quality" },
   { id: "routing", label: "Routing, RAG & Batch" },
   { id: "infra", label: "Infra, Budget & TCO" },
+];
+
+interface CalcModuleSpec {
+  id: string;
+  category: Exclude<CalcCategory, "all">;
+  title: string;
+  keywords: string;
+  render: () => ReactNode;
+}
+
+const CALC_MODULES: readonly CalcModuleSpec[] = [
+  {
+    id: "billing-traps",
+    category: "billing",
+    title: "2026 Billing Traps Suite (Cache Write TTL, Long-Context Cliff, Effort Cap)",
+    keywords: "cache write ttl long context cliff reasoning effort billing trap",
+    render: () => <BillingTrapsCalculators />,
+  },
+  {
+    id: "platform-saas",
+    category: "platform",
+    title: "Platform & SaaS Gross Margin (Power-User, MCP Fan-Out, Tenant Cap)",
+    keywords: "saas margin power user mcp fan out tenant cap platform",
+    render: () => <PlatformCalculators />,
+  },
+  {
+    id: "multimodal-voice-vision",
+    category: "multimodal",
+    title: "Voice, Realtime Audio & Vision OCR Calculators",
+    keywords: "voice audio realtime vision pdf ocr image multimodal",
+    render: () => <MultimodalCalculators />,
+  },
+  {
+    id: "multi-agent-loop",
+    category: "agents",
+    title: "Multi-Agent Loop & Circuit-Breaker Simulator",
+    keywords: "multi agent loop circuit breaker runaway turns",
+    render: () => <MultiAgentLoopSimulator />,
+  },
+  {
+    id: "reasoning-tuner",
+    category: "agents",
+    title: "Reasoning-Effort vs. Accuracy Cost Curve Tuner",
+    keywords: "reasoning effort accuracy minimal low medium high thinking",
+    render: () => <ReasoningEffortTuner />,
+  },
+  {
+    id: "structured-output",
+    category: "agents",
+    title: "Structured-Output JSON Schema Overhead & Retry Simulator",
+    keywords: "structured output json schema retry overhead validation",
+    render: () => <StructuredOutputCalculator />,
+  },
+  {
+    id: "optimization-suite",
+    category: "agents",
+    title: "Optimization Levers Suite",
+    keywords: "optimization caching batch prompt compression",
+    render: () => <OptimizationCalculators />,
+  },
+  {
+    id: "advanced-decision",
+    category: "agents",
+    title: "Advanced Decision Routing & Fine-Tune Break-Even",
+    keywords: "decision routing jev fine tune break even advanced",
+    render: () => <AdvancedCalculators />,
+  },
+  {
+    id: "cascade-tuner",
+    category: "routing",
+    title: "Confidence-Threshold Cascade Routing Tuner",
+    keywords: "cascade confidence threshold escalation frontier judge verifier routing",
+    render: () => <CascadeRoutingCalculator />,
+  },
+  {
+    id: "semantic-cache",
+    category: "routing",
+    title: "Semantic Caching vs. Exact-Match Hit-Rate Simulator",
+    keywords: "semantic cache vector embedding exact match hit rate",
+    render: () => <SemanticCacheSimulator />,
+  },
+  {
+    id: "batch-arbitrage",
+    category: "routing",
+    title: "Batch API 50% Arbitrage & SLA Calculator",
+    keywords: "batch api 50 discount sla async queue",
+    render: () => <BatchArbitrageCalculator />,
+  },
+  {
+    id: "rag-pipeline",
+    category: "routing",
+    title: "RAG Pipeline Cost Estimator",
+    keywords: "rag retrieval chunks context system prompt",
+    render: () => <RAGCalculator />,
+  },
+  {
+    id: "model-routing",
+    category: "routing",
+    title: "Two-Tier Model Routing Estimator",
+    keywords: "two tier model routing split cheap frontier",
+    render: () => <RoutingCalculator />,
+  },
+  {
+    id: "gpu-tco",
+    category: "infra",
+    title: "Self-Hosted GPU Cluster vs. Hosted API Break-Even",
+    keywords: "gpu cluster self hosted vllm h100 b200 l40s open weight tco break even",
+    render: () => <GpuBreakEvenCalculator />,
+  },
+  {
+    id: "budget-planner",
+    category: "infra",
+    title: "Monthly Token Budget Allocator",
+    keywords: "budget monthly token allocator planning",
+    render: () => <BudgetCalculator />,
+  },
+  {
+    id: "caching-roi",
+    category: "infra",
+    title: "Prefix Caching ROI Estimator",
+    keywords: "prefix cache roi ttl savings",
+    render: () => <CachingCalculator />,
+  },
+  {
+    id: "self-hosted",
+    category: "infra",
+    title: "Self-Hosted Per-Million Token Cost",
+    keywords: "self hosted open weight compute throughput",
+    render: () => <SelfHostedCalculator />,
+  },
+  {
+    id: "tco-estimator",
+    category: "infra",
+    title: "Total Cost of Ownership (TCO) Estimator",
+    keywords: "tco total cost ownership ops engineering infra",
+    render: () => <TCOCalculator />,
+  },
 ];
 
 export function SavingsCalculator() {
@@ -52,12 +190,37 @@ export function SavingsCalculator() {
   const [cheapModelShare, setCheapModelShare] = useState(initial.cheapModelShare);
   const [implementationCost, setImplementationCost] = useState(initial.implementationCost);
   const [activeCategory, setActiveCategory] = useState<CalcCategory>("all");
+  const [calcQuery, setCalcQuery] = useState("");
+  const [showPinnedOnly, setShowPinnedOnly] = useState(false);
   const [workspaceSynced, setWorkspaceSynced] = useState(false);
   const [shareState, setShareState] = useState<{
     status: "idle" | "copied" | "manual";
     url: string;
   }>({ status: "idle", url: "" });
   const pricing = providerPresets[provider];
+
+  const pinnedSet = useMemo(() => new Set(profile.pinnedCalculators), [profile.pinnedCalculators]);
+
+  const togglePinCalculator = (calcId: string) => {
+    const next = pinnedSet.has(calcId)
+      ? profile.pinnedCalculators.filter((id) => id !== calcId)
+      : [...profile.pinnedCalculators, calcId];
+    updateProfile({ pinnedCalculators: next });
+  };
+
+  const visibleModules = useMemo(() => {
+    const q = calcQuery.trim().toLowerCase();
+    return CALC_MODULES.filter((mod) => {
+      if (activeCategory !== "all" && mod.category !== activeCategory) return false;
+      if (showPinnedOnly && !pinnedSet.has(mod.id)) return false;
+      if (!q) return true;
+      return (
+        mod.title.toLowerCase().includes(q) ||
+        mod.keywords.toLowerCase().includes(q) ||
+        mod.id.toLowerCase().includes(q)
+      );
+    }).sort((a, b) => Number(pinnedSet.has(b.id)) - Number(pinnedSet.has(a.id)));
+  }, [activeCategory, calcQuery, pinnedSet, showPinnedOnly]);
 
   const summary = useMemo(
     () =>
@@ -141,10 +304,10 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Twenty-seven calculators derived from the model catalogue verified {pricingReviewedDate} —
-          covering cached-read rates, cache-write surcharges, reasoning-token taxes, long-context
-          cliffs, SaaS power-user margins, MCP fan-out, Voice/Realtime audio, Vision/PDF hybrid
-          routing, fine-tune break-even, and self-hosted GPU economics.
+          Twenty-eight calculators derived from the model catalogue verified {pricingReviewedDate} —
+          covering cached-read rates, cache-write surcharges, reasoning-token taxes, confidence
+          cascade routing, long-context cliffs, SaaS power-user margins, MCP fan-out, Voice/Realtime
+          audio, Vision/PDF hybrid routing, fine-tune break-even, and self-hosted GPU economics.
         </p>
         <LastReviewed page="/calculator" />
       </div>
@@ -323,34 +486,96 @@ export function SavingsCalculator() {
         ))}
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="relative min-w-[240px] flex-1">
+          <Search
+            size={15}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={calcQuery}
+            onChange={(e) => setCalcQuery(e.target.value)}
+            placeholder="Filter calculators by keyword (e.g. cascade, gpu, batch, semantic, ocr)..."
+            aria-label="Filter calculators by keyword"
+            className="w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-xs text-foreground"
+          />
+          {calcQuery && (
+            <button
+              type="button"
+              onClick={() => setCalcQuery("")}
+              aria-label="Clear calculator filter"
+              className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setShowPinnedOnly((prev) => !prev)}
+            className={`secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
+          >
+            <Pin size={13} aria-hidden="true" />
+            <span>
+              {showPinnedOnly ? "Showing pinned" : "Pinned only"} (
+              {profile.pinnedCalculators.length})
+            </span>
+          </button>
+          <span className="font-mono tabular-nums text-muted-foreground">
+            {visibleModules.length} of {CALC_MODULES.length} suites visible
+          </span>
+        </div>
+      </div>
+
       <div className="calc-stack">
         <ScenarioComparison />
-        {(activeCategory === "all" || activeCategory === "billing") && <BillingTrapsCalculators />}
-        {(activeCategory === "all" || activeCategory === "platform") && <PlatformCalculators />}
-        {(activeCategory === "all" || activeCategory === "multimodal") && <MultimodalCalculators />}
-        {(activeCategory === "all" || activeCategory === "agents") && <MultiAgentLoopSimulator />}
-        {(activeCategory === "all" || activeCategory === "agents") && <ReasoningEffortTuner />}
-        {(activeCategory === "all" || activeCategory === "agents") && (
-          <StructuredOutputCalculator />
-        )}
-        {(activeCategory === "all" || activeCategory === "agents") && <OptimizationCalculators />}
-        {(activeCategory === "all" || activeCategory === "agents") && <AdvancedCalculators />}
-        {(activeCategory === "all" || activeCategory === "routing") && (
-          <>
-            <SemanticCacheSimulator />
-            <BatchArbitrageCalculator />
-            <RAGCalculator />
-            <RoutingCalculator />
-          </>
-        )}
-        {(activeCategory === "all" || activeCategory === "infra") && (
-          <>
-            <GpuBreakEvenCalculator />
-            <BudgetCalculator />
-            <CachingCalculator />
-            <SelfHostedCalculator />
-            <TCOCalculator />
-          </>
+        {visibleModules.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+            No calculators match your current filter. Clear the keyword search or disable{" "}
+            <strong className="text-foreground">Pinned only</strong> to view all suites.
+          </div>
+        ) : (
+          visibleModules.map((mod) => {
+            const isPinned = pinnedSet.has(mod.id);
+            return (
+              <div key={mod.id} className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+                  <a
+                    href={`#${mod.id}`}
+                    className="font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    {mod.title}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => togglePinCalculator(mod.id)}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                      isPinned
+                        ? "border-money-text bg-surface-1 text-money-text"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {isPinned ? (
+                      <>
+                        <PinOff size={12} aria-hidden="true" />
+                        <span>Pinned</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pin size={12} aria-hidden="true" />
+                        <span>Pin</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                {mod.render()}
+              </div>
+            );
+          })
         )}
       </div>
     </section>

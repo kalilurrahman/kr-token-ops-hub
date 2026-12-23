@@ -118,7 +118,10 @@ function DashboardPage() {
     return () => window.removeEventListener(TOKEN_TRACKER_CHANGED, loadRuns);
   }, [loadRuns]);
 
-  const fxScale = useMemo(() => convertFromUsd(1, profile.currency), [profile.currency]);
+  const fxScale = useMemo(
+    () => convertFromUsd(1, profile.currency, profile.customFxRate),
+    [profile.currency, profile.customFxRate],
+  );
   const discountFactor = 1 - profile.enterpriseDiscountPct / 100;
   const isLive = mode === "live" && runs.length > 0;
 

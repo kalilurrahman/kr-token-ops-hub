@@ -41,7 +41,7 @@ export function SiteFooter() {
               <Link to="/sample-chapter">Free Chapter</Link>
             </FooterColumn>
             <FooterColumn title="Simulate">
-              <Link to="/calculator">Calculators (27)</Link>
+              <Link to="/calculator">Calculators (28)</Link>
               <Link to="/optimize">Optimize Playbook</Link>
               <Link to="/techniques">Techniques</Link>
               <Link to="/tool-guides">Tool Guides</Link>

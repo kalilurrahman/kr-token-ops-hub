@@ -93,11 +93,15 @@ export function ForecastAndAlertsPanel({
     () =>
       forecast.points.map((pt) => ({
         label: pt.label,
-        baseline: Math.round(convertFromUsd(pt.baselineUsd, profile.currency)),
-        optimized: Math.round(convertFromUsd(pt.optimizedUsd, profile.currency)),
-        budget: Math.round(convertFromUsd(pt.budgetUsd, profile.currency)),
+        baseline: Math.round(
+          convertFromUsd(pt.baselineUsd, profile.currency, profile.customFxRate),
+        ),
+        optimized: Math.round(
+          convertFromUsd(pt.optimizedUsd, profile.currency, profile.customFxRate),
+        ),
+        budget: Math.round(convertFromUsd(pt.budgetUsd, profile.currency, profile.customFxRate)),
       })),
-    [forecast.points, profile.currency],
+    [forecast.points, profile.currency, profile.customFxRate],
   );
 
   const triggeredCount = alerts.filter((a) => a.triggered).length;

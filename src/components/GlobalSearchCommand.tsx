@@ -185,6 +185,26 @@ export function GlobalSearchCommand({
                 <span>Governance → Prompt &amp; MCP Token Linter</span>
               </CommandItem>
               <CommandItem
+                value="open pr prompt schema cost diff gate ci github governance tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "pr-gate" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → PR Prompt &amp; Schema Cost Diff Gate</span>
+              </CommandItem>
+              <CommandItem
+                value="open glossary missed terms review quiz drill"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/glossary", search: { mode: "missed" } });
+                }}
+              >
+                <BookOpen strokeWidth={1.75} aria-hidden="true" />
+                <span>Glossary → Missed-Terms Review</span>
+              </CommandItem>
+              <CommandItem
                 value="open model migration edp ptu burndown simulator models tab"
                 onSelect={() => {
                   setOpen(false);

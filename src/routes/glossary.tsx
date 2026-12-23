@@ -1,10 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { ArrowRight, RotateCcw, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Award, CheckCircle2, Flame, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { cn } from "@/lib/utils";
 
+type GlossaryMode = "browse" | "quiz" | "missed";
+const VALID_MODES: readonly GlossaryMode[] = ["browse", "quiz", "missed"];
+
 export const Route = createFileRoute("/glossary")({
+  validateSearch: (search: Record<string, unknown>): { mode?: GlossaryMode } => ({
+    ...(typeof search.mode === "string" && VALID_MODES.includes(search.mode as GlossaryMode)
+      ? { mode: search.mode as GlossaryMode }
+      : {}),
+  }),
   component: GlossaryPage,
   head: () => ({
     meta: [
@@ -204,13 +213,54 @@ function buildQuizOptions(index: number): Entry[] {
     .map((idx) => GLOSSARY[idx]);
 }
 
+function buildQuizOptionsByTerm(targetTerm: string): Entry[] {
+  const index = Math.max(
+    0,
+    GLOSSARY.findIndex((entry) => entry.term === targetTerm),
+  );
+  return buildQuizOptions(index);
+}
+
 function GlossaryPage() {
-  const [mode, setMode] = useState<"browse" | "quiz">("browse");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { profile, updateProfile } = useWorkspace();
+  const [mode, setModeState] = useState<GlossaryMode>(search.mode ?? "browse");
   const [q, setQ] = useState("");
   const [quizIndex, setQuizIndex] = useState(0);
   const [selectedTerm, setSelectedTerm] = useState<string | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [answeredCount, setAnsweredCount] = useState(0);
+  const [streak, setStreak] = useState(0);
+
+  useEffect(() => {
+    if (search.mode) {
+      setModeState(search.mode);
+      setSelectedTerm(null);
+      setQuizIndex(0);
+    }
+  }, [search.mode]);
+
+  const setMode = (next: GlossaryMode) => {
+    setModeState(next);
+    setSelectedTerm(null);
+    setQuizIndex(0);
+    void navigate({ search: { mode: next === "browse" ? undefined : next }, replace: true });
+  };
+
+  const masteredSet = useMemo(
+    () => new Set(profile.glossaryMasteredTerms),
+    [profile.glossaryMasteredTerms],
+  );
+  const missedSet = useMemo(
+    () => new Set(profile.glossaryMissedTerms),
+    [profile.glossaryMissedTerms],
+  );
+
+  const missedEntries = useMemo(
+    () => GLOSSARY.filter((entry) => missedSet.has(entry.term)),
+    [missedSet],
+  );
 
   const grouped = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -231,19 +281,50 @@ function GlossaryPage() {
     return Array.from(map.entries());
   }, [q]);
 
-  const currentQuestion = GLOSSARY[quizIndex % GLOSSARY.length];
-  const quizOptions = useMemo(() => buildQuizOptions(quizIndex % GLOSSARY.length), [quizIndex]);
+  const activePool = mode === "missed" ? missedEntries : GLOSSARY;
+  const currentQuestion = activePool.length > 0 ? activePool[quizIndex % activePool.length] : null;
+  const quizOptions = useMemo(
+    () => (currentQuestion ? buildQuizOptionsByTerm(currentQuestion.term) : []),
+    [currentQuestion],
+  );
 
   const answerQuiz = (term: string) => {
-    if (selectedTerm !== null) return;
+    if (selectedTerm !== null || !currentQuestion) return;
     setSelectedTerm(term);
     setAnsweredCount((c) => c + 1);
-    if (term === currentQuestion.term) setCorrectCount((c) => c + 1);
+
+    const nextMastered = new Set(profile.glossaryMasteredTerms);
+    const nextMissed = new Set(profile.glossaryMissedTerms);
+
+    if (term === currentQuestion.term) {
+      const nextStreak = streak + 1;
+      setCorrectCount((c) => c + 1);
+      setStreak(nextStreak);
+      nextMastered.add(currentQuestion.term);
+      nextMissed.delete(currentQuestion.term);
+      updateProfile({
+        glossaryMasteredTerms: Array.from(nextMastered),
+        glossaryMissedTerms: Array.from(nextMissed),
+        glossaryBestStreak: Math.max(profile.glossaryBestStreak, nextStreak),
+      });
+    } else {
+      setStreak(0);
+      nextMastered.delete(currentQuestion.term);
+      nextMissed.add(currentQuestion.term);
+      updateProfile({
+        glossaryMasteredTerms: Array.from(nextMastered),
+        glossaryMissedTerms: Array.from(nextMissed),
+      });
+    }
   };
 
   const nextQuestion = () => {
     setSelectedTerm(null);
-    setQuizIndex((idx) => (idx + 5) % GLOSSARY.length);
+    if (mode === "missed") {
+      setQuizIndex((idx) => (missedEntries.length > 0 ? (idx + 1) % missedEntries.length : 0));
+    } else {
+      setQuizIndex((idx) => (idx + 5) % GLOSSARY.length);
+    }
   };
 
   const restartQuiz = () => {
@@ -251,6 +332,16 @@ function GlossaryPage() {
     setQuizIndex(0);
     setCorrectCount(0);
     setAnsweredCount(0);
+    setStreak(0);
+  };
+
+  const resetMastery = () => {
+    restartQuiz();
+    updateProfile({
+      glossaryMasteredTerms: [],
+      glossaryMissedTerms: [],
+      glossaryBestStreak: 0,
+    });
   };
 
   return (
@@ -271,7 +362,7 @@ function GlossaryPage() {
             type="button"
             role="tab"
             aria-selected={mode === "browse"}
-            className={`filter-tab ${mode === "browse" ? "active" : ""}`}
+            className={`filter-tab whitespace-nowrap ${mode === "browse" ? "active" : ""}`}
             onClick={() => setMode("browse")}
           >
             Browse terms ({GLOSSARY.length})
@@ -280,83 +371,135 @@ function GlossaryPage() {
             type="button"
             role="tab"
             aria-selected={mode === "quiz"}
-            className={`filter-tab ${mode === "quiz" ? "active" : ""}`}
+            className={`filter-tab whitespace-nowrap ${mode === "quiz" ? "active" : ""}`}
             onClick={() => setMode("quiz")}
           >
             Quiz mode
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "missed"}
+            className={`filter-tab whitespace-nowrap ${mode === "missed" ? "active" : ""}`}
+            onClick={() => setMode("missed")}
+          >
+            Review missed ({missedEntries.length})
+          </button>
         </div>
-        {mode === "quiz" && (
-          <p className="m-0 text-xs text-muted-foreground tabular-nums">
-            Score: {correctCount} / {answeredCount} answered
-          </p>
-        )}
+
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground tabular-nums">
+          <span className="inline-flex items-center gap-1 font-medium text-saving">
+            <Award size={13} aria-hidden="true" />
+            Mastered: {masteredSet.size}/{GLOSSARY.length}
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium text-money-text">
+            <Flame size={13} aria-hidden="true" />
+            Best streak: {profile.glossaryBestStreak}
+          </span>
+          {mode !== "browse" && (
+            <span>
+              Session: {correctCount}/{answeredCount}
+            </span>
+          )}
+        </div>
       </div>
 
-      {mode === "quiz" ? (
-        <article className="rounded-xl border border-border bg-card p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-            <p className="eyebrow mb-0">Definition Recall</p>
-            <Button type="button" variant="outline" size="sm" onClick={restartQuiz}>
-              <RotateCcw className="h-3.5 w-3.5" /> Restart quiz
-            </Button>
-          </div>
-          <h2 className="mt-4 text-lg font-semibold leading-snug">
-            Which TokenOps term matches this definition?
-          </h2>
-          <p className="mt-2 rounded-lg border border-border bg-surface-1 p-4 text-sm leading-relaxed text-foreground">
-            {currentQuestion.def}
-          </p>
-
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {quizOptions.map((option) => {
-              const isPicked = selectedTerm === option.term;
-              const isCorrect = option.term === currentQuestion.term;
-              const showOutcome = selectedTerm !== null;
-              return (
-                <button
-                  key={option.term}
-                  type="button"
-                  disabled={showOutcome}
-                  onClick={() => answerQuiz(option.term)}
-                  className={cn(
-                    "rounded-lg border px-4 py-3 text-left text-sm font-medium transition",
-                    !showOutcome &&
-                      "border-border bg-surface-1 hover:border-primary/60 hover:bg-surface-2",
-                    showOutcome && isCorrect && "border-saving bg-saving-fill text-saving",
-                    showOutcome && isPicked && !isCorrect && "border-risk bg-card text-risk",
-                    showOutcome &&
-                      !isCorrect &&
-                      !isPicked &&
-                      "border-border bg-card text-muted-foreground opacity-70",
-                  )}
-                >
-                  {option.term}
-                </button>
-              );
-            })}
-          </div>
-
-          {selectedTerm !== null && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-              <p className="m-0 text-sm">
-                {selectedTerm === currentQuestion.term ? (
-                  <span className="font-semibold text-saving">
-                    Correct — {currentQuestion.term}.
-                  </span>
-                ) : (
-                  <span>
-                    <span className="font-semibold text-risk">Not quite.</span> Correct answer:{" "}
-                    <strong className="text-foreground">{currentQuestion.term}</strong>.
-                  </span>
-                )}
-              </p>
-              <Button type="button" size="sm" onClick={nextQuestion}>
-                Next term <ArrowRight className="h-3.5 w-3.5" />
+      {mode !== "browse" ? (
+        currentQuestion === null ? (
+          <article className="rounded-xl border border-border bg-card p-6 text-center">
+            <CheckCircle2 size={24} className="mx-auto text-saving" aria-hidden="true" />
+            <h2 className="mt-3 text-lg font-semibold text-foreground">
+              Zero missed terms waiting for review
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Any term you miss in Quiz mode is queued here automatically until you answer it
+              correctly.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <Button type="button" size="sm" onClick={() => setMode("quiz")}>
+                Practice full quiz <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => setMode("browse")}>
+                Browse all {GLOSSARY.length} terms
               </Button>
             </div>
-          )}
-        </article>
+          </article>
+        ) : (
+          <article className="rounded-xl border border-border bg-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+              <p className="eyebrow mb-0">
+                {mode === "missed"
+                  ? `Missed-Term Drill (${missedEntries.length} in queue)`
+                  : "Definition Recall"}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={restartQuiz}>
+                  <RotateCcw className="h-3.5 w-3.5" /> Reset session
+                </Button>
+                {(masteredSet.size > 0 || missedSet.size > 0) && (
+                  <Button type="button" variant="outline" size="sm" onClick={resetMastery}>
+                    Clear mastery
+                  </Button>
+                )}
+              </div>
+            </div>
+            <h2 className="mt-4 text-lg font-semibold leading-snug">
+              Which TokenOps term matches this definition?
+            </h2>
+            <p className="mt-2 rounded-lg border border-border bg-surface-1 p-4 text-sm leading-relaxed text-foreground">
+              {currentQuestion.def}
+            </p>
+
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+              {quizOptions.map((option) => {
+                const isPicked = selectedTerm === option.term;
+                const isCorrect = option.term === currentQuestion.term;
+                const showOutcome = selectedTerm !== null;
+                return (
+                  <button
+                    key={option.term}
+                    type="button"
+                    disabled={showOutcome}
+                    onClick={() => answerQuiz(option.term)}
+                    className={cn(
+                      "rounded-lg border px-4 py-3 text-left text-sm font-medium transition",
+                      !showOutcome &&
+                        "border-border bg-surface-1 hover:border-primary/60 hover:bg-surface-2",
+                      showOutcome && isCorrect && "border-saving bg-saving-fill text-saving",
+                      showOutcome && isPicked && !isCorrect && "border-risk bg-card text-risk",
+                      showOutcome &&
+                        !isCorrect &&
+                        !isPicked &&
+                        "border-border bg-card text-muted-foreground opacity-70",
+                    )}
+                  >
+                    {option.term}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedTerm !== null && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                <p className="m-0 text-sm">
+                  {selectedTerm === currentQuestion.term ? (
+                    <span className="font-semibold text-saving">
+                      Correct — {currentQuestion.term} marked mastered.
+                    </span>
+                  ) : (
+                    <span>
+                      <span className="font-semibold text-risk">Queued for review.</span> Correct
+                      answer: <strong className="text-foreground">{currentQuestion.term}</strong>.
+                    </span>
+                  )}
+                </p>
+                <Button type="button" size="sm" onClick={nextQuestion}>
+                  Next term <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            )}
+          </article>
+        )
       ) : (
         <>
           <div className="relative">

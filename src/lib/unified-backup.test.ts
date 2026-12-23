@@ -8,7 +8,12 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
     {
       ...DEFAULT_WORKSPACE_PROFILE,
       orgName: "Unified Ops Team",
+      currency: "GBP",
+      customFxRate: 0.81,
       readBriefingFiles: ["models/december-2026-model-refresh.md"],
+      readerNotes: { "models/december-2026-model-refresh.md": "Key CFO note" },
+      glossaryMissedTerms: ["KV Cache"],
+      pinnedCalculators: ["cascade-tuner"],
       teamBudgets: [{ id: "tb-rag", teamSlug: "rag-search", monthlyCapUsd: 9500, warnAtPct: 80 }],
     },
     [
@@ -61,6 +66,13 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
   assert.equal(parsed.ok, true);
   if (parsed.ok) {
     assert.equal(parsed.payload.workspace.orgName, "Unified Ops Team");
+    assert.equal(parsed.payload.workspace.customFxRate, 0.81);
+    assert.equal(
+      parsed.payload.workspace.readerNotes["models/december-2026-model-refresh.md"],
+      "Key CFO note",
+    );
+    assert.deepEqual(parsed.payload.workspace.glossaryMissedTerms, ["KV Cache"]);
+    assert.deepEqual(parsed.payload.workspace.pinnedCalculators, ["cascade-tuner"]);
     assert.deepEqual(parsed.payload.workspace.readBriefingFiles, [
       "models/december-2026-model-refresh.md",
     ]);

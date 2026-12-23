@@ -83,3 +83,41 @@ test("serializeWorkspaceBackup and parseWorkspaceBackup round-trip maturity scor
   const invalid = parseWorkspaceBackup("{invalid");
   assert.equal(invalid.ok, false);
 });
+
+test("customFxRate overrides non-USD conversion while USD stays locked at 1", () => {
+  const eurCustom = { currency: "EUR" as const, enterpriseDiscountPct: 0, customFxRate: 1.05 };
+  assert.equal(formatWorkspaceMoney(100, eurCustom), "€105");
+  assert.equal(formatTokenRate(2, eurCustom, false), "€2.10");
+
+  const usdIgnored = { currency: "USD" as const, enterpriseDiscountPct: 0, customFxRate: 2.5 };
+  assert.equal(formatWorkspaceMoney(100, usdIgnored), "$100");
+});
+
+test("readerNotes, glossary mastery, and pinnedCalculators survive workspace backup round-trip", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    currency: "EUR",
+    customFxRate: 0.95,
+    readerNotes: {
+      "models/december-2026-model-refresh.md": "Check batch API latency before migrating.",
+      "empty-whitespace": "   ",
+    },
+    glossaryMasteredTerms: ["KV Cache", "TTFT"],
+    glossaryMissedTerms: ["Speculative Decoding"],
+    glossaryBestStreak: 9,
+    pinnedCalculators: ["cascade-tuner", "gpu-break-even"],
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.equal(restored.profile.customFxRate, 0.95);
+    assert.deepEqual(restored.profile.readerNotes, {
+      "models/december-2026-model-refresh.md": "Check batch API latency before migrating.",
+    });
+    assert.deepEqual(restored.profile.glossaryMasteredTerms, ["KV Cache", "TTFT"]);
+    assert.deepEqual(restored.profile.glossaryMissedTerms, ["Speculative Decoding"]);
+    assert.equal(restored.profile.glossaryBestStreak, 9);
+    assert.deepEqual(restored.profile.pinnedCalculators, ["cascade-tuner", "gpu-break-even"]);
+  }
+});

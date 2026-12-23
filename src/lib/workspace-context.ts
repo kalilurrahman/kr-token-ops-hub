@@ -50,6 +50,8 @@ export const CURRENCY_CONFIGS: Record<WorkspaceCurrency, CurrencyConfig> = {
 export interface WorkspaceProfile {
   orgName: string;
   currency: WorkspaceCurrency;
+  /** Optional custom exchange rate (units per 1 USD) when currency !== "USD". */
+  customFxRate: number | null;
   /** Custom negotiated committed-spend / EDP discount applied to list pricing (0–60%). */
   enterpriseDiscountPct: number;
   monthlyAiSpendUsd: number;
@@ -80,11 +82,22 @@ export interface WorkspaceProfile {
   checkedPlaybookItems: string[];
   /** Per-team/workload monthly budget caps and alert thresholds. */
   teamBudgets: TeamBudgetCap[];
+  /** Private device-local margin notes keyed by Reader document path. */
+  readerNotes: Record<string, string>;
+  /** Glossary terms answered correctly during self-quizzes. */
+  glossaryMasteredTerms: string[];
+  /** Glossary terms missed during self-quizzes and queued for targeted review. */
+  glossaryMissedTerms: string[];
+  /** Best consecutive glossary quiz streak recorded locally. */
+  glossaryBestStreak: number;
+  /** Calculator section IDs pinned on /calculator for quick focus. */
+  pinnedCalculators: string[];
 }
 
 export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   orgName: "Acme AI Platform",
   currency: "USD",
+  customFxRate: null,
   enterpriseDiscountPct: 0,
   monthlyAiSpendUsd: 78_500,
   monthlyAiBudgetUsd: 75_000,
@@ -104,6 +117,11 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   vendorRfqScores: {},
   checkedPlaybookItems: [],
   teamBudgets: DEFAULT_TEAM_BUDGET_CAPS.map((item) => ({ ...item })),
+  readerNotes: {},
+  glossaryMasteredTerms: [],
+  glossaryMissedTerms: [],
+  glossaryBestStreak: 0,
+  pinnedCalculators: [],
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -119,10 +137,25 @@ export function applyEnterpriseDiscount(usdAmount: number, discountPct: number):
   return safeAmount * factor;
 }
 
-export function convertFromUsd(usdAmount: number, currency: WorkspaceCurrency): number {
-  const safeAmount = Number.isFinite(usdAmount) ? usdAmount : 0;
+export function resolveEffectiveFxRate(
+  currency: WorkspaceCurrency,
+  customFxRate?: number | null,
+): number {
+  if (currency === "USD") return 1;
+  if (typeof customFxRate === "number" && Number.isFinite(customFxRate) && customFxRate > 0) {
+    return customFxRate;
+  }
   const cfg = CURRENCY_CONFIGS[currency] ?? CURRENCY_CONFIGS.USD;
-  return safeAmount * cfg.defaultRateFromUsd;
+  return cfg.defaultRateFromUsd;
+}
+
+export function convertFromUsd(
+  usdAmount: number,
+  currency: WorkspaceCurrency,
+  customFxRate?: number | null,
+): number {
+  const safeAmount = Number.isFinite(usdAmount) ? usdAmount : 0;
+  return safeAmount * resolveEffectiveFxRate(currency, customFxRate);
 }
 
 export interface FormatMoneyOptions {
@@ -133,18 +166,20 @@ export interface FormatMoneyOptions {
 
 /**
  * Formats a USD base figure into the active workspace currency, optionally applying
- * the negotiated enterprise discount percentage.
+ * the negotiated enterprise discount percentage and custom FX override.
  */
 export function formatWorkspaceMoney(
   usdAmount: number,
-  profile: Pick<WorkspaceProfile, "currency" | "enterpriseDiscountPct">,
+  profile: Pick<WorkspaceProfile, "currency" | "enterpriseDiscountPct"> & {
+    customFxRate?: number | null;
+  },
   options: FormatMoneyOptions = {},
 ): string {
   const cfg = CURRENCY_CONFIGS[profile.currency] ?? CURRENCY_CONFIGS.USD;
   const discountedUsd = options.applyDiscount
     ? applyEnterpriseDiscount(usdAmount, profile.enterpriseDiscountPct)
     : usdAmount;
-  const converted = convertFromUsd(discountedUsd, profile.currency);
+  const converted = convertFromUsd(discountedUsd, profile.currency, profile.customFxRate);
   const abs = Math.abs(converted);
   const sign = converted < 0 ? "-" : "";
   const maxDigits =
@@ -167,14 +202,16 @@ export function formatWorkspaceMoney(
 /** Formats per-million-token rates (keeps high precision for tiny $0.01–$0.40 rates). */
 export function formatTokenRate(
   usdPerMtok: number,
-  profile: Pick<WorkspaceProfile, "currency" | "enterpriseDiscountPct">,
+  profile: Pick<WorkspaceProfile, "currency" | "enterpriseDiscountPct"> & {
+    customFxRate?: number | null;
+  },
   applyDiscount = true,
 ): string {
   const cfg = CURRENCY_CONFIGS[profile.currency] ?? CURRENCY_CONFIGS.USD;
   const netUsd = applyDiscount
     ? applyEnterpriseDiscount(usdPerMtok, profile.enterpriseDiscountPct)
     : usdPerMtok;
-  const converted = convertFromUsd(netUsd, profile.currency);
+  const converted = convertFromUsd(netUsd, profile.currency, profile.customFxRate);
   const digits = converted < 0.1 ? 3 : converted < 10 ? 2 : cfg.decimals;
   return `${cfg.symbol}${converted.toLocaleString("en-US", {
     minimumFractionDigits: digits === 0 ? 0 : Math.min(2, digits),
@@ -238,6 +275,30 @@ function sanitizeRfqScores(raw: unknown): Record<string, Record<string, number>>
   return result;
 }
 
+function sanitizeCustomFxRate(raw: unknown): number | null {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0 || raw > 100_000) {
+    return null;
+  }
+  return Math.round(raw * 10_000) / 10_000;
+}
+
+function sanitizeReaderNotes(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, string> = {};
+  let count = 0;
+  for (const [docKey, note] of Object.entries(raw)) {
+    if (count >= 120) break;
+    if (docKey.length <= 160 && typeof note === "string") {
+      const bounded = note.slice(0, 4000);
+      if (bounded.trim().length > 0) {
+        result[docKey] = bounded;
+        count += 1;
+      }
+    }
+  }
+  return result;
+}
+
 export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
   if (!raw) return DEFAULT_WORKSPACE_PROFILE;
   try {
@@ -248,6 +309,7 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
       ...DEFAULT_WORKSPACE_PROFILE,
       ...parsed,
       currency,
+      customFxRate: sanitizeCustomFxRate(parsed.customFxRate),
       enterpriseDiscountPct: clampDiscountPct(
         typeof parsed.enterpriseDiscountPct === "number" ? parsed.enterpriseDiscountPct : 0,
       ),
@@ -283,6 +345,14 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
       vendorRfqScores: sanitizeRfqScores(parsed.vendorRfqScores),
       checkedPlaybookItems: sanitizeStringList(parsed.checkedPlaybookItems, []),
       teamBudgets: sanitizeTeamBudgets(parsed.teamBudgets),
+      readerNotes: sanitizeReaderNotes(parsed.readerNotes),
+      glossaryMasteredTerms: sanitizeStringList(parsed.glossaryMasteredTerms, []),
+      glossaryMissedTerms: sanitizeStringList(parsed.glossaryMissedTerms, []),
+      glossaryBestStreak:
+        typeof parsed.glossaryBestStreak === "number" && Number.isFinite(parsed.glossaryBestStreak)
+          ? Math.min(10_000, Math.max(0, Math.round(parsed.glossaryBestStreak)))
+          : 0,
+      pinnedCalculators: sanitizeStringList(parsed.pinnedCalculators, []),
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;

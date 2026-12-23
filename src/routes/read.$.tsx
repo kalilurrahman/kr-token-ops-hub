@@ -10,6 +10,8 @@ import {
   Copy,
   Download,
   Printer,
+  StickyNote,
+  Trash2,
 } from "lucide-react";
 import { renderMarkdown, slugify } from "@/lib/markdown";
 import { resolveReaderLink } from "@/lib/reader-links";
@@ -123,11 +125,36 @@ function ReaderPage() {
 
   const docKey = resolved.key;
   const isRead = profile.readBriefingFiles.includes(docKey);
+  const noteText = profile.readerNotes[docKey] ?? "";
+  const [noteCopied, setNoteCopied] = useState(false);
+
   const toggleRead = () => {
     const nextRead = new Set(profile.readBriefingFiles);
     if (nextRead.has(docKey)) nextRead.delete(docKey);
     else nextRead.add(docKey);
     updateProfile({ readBriefingFiles: Array.from(nextRead) });
+  };
+
+  const updateNote = (nextText: string) => {
+    const nextNotes = { ...profile.readerNotes };
+    const bounded = nextText.slice(0, 4000);
+    if (bounded.trim().length > 0) {
+      nextNotes[docKey] = bounded;
+    } else {
+      delete nextNotes[docKey];
+    }
+    updateProfile({ readerNotes: nextNotes });
+  };
+
+  const handleCopyNote = async () => {
+    if (!noteText.trim()) return;
+    try {
+      await navigator.clipboard.writeText(noteText);
+      setNoteCopied(true);
+      setTimeout(() => setNoteCopied(false), 1600);
+    } catch {
+      // Ignore clipboard restriction
+    }
   };
 
   const handleCopy = async () => {
@@ -299,6 +326,65 @@ function ReaderPage() {
 
         {isMarkdown && html && <div dangerouslySetInnerHTML={{ __html: html }} />}
         {!isMarkdown && <pre className="whitespace-pre-wrap break-words">{raw}</pre>}
+
+        <details
+          className="mt-6 rounded-xl border border-border bg-surface-1 p-4 print:hidden"
+          open={Boolean(noteText.trim())}
+        >
+          <summary className="flex cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <StickyNote size={14} className="text-money-text" aria-hidden="true" />
+              <span>Private Margin Notes (device-local &amp; synced to backup)</span>
+            </span>
+            <span className="font-mono font-normal tabular-nums text-muted-foreground">
+              {noteText.length}/4000
+            </span>
+          </summary>
+          <div className="mt-3 grid gap-2">
+            <textarea
+              rows={4}
+              value={noteText}
+              onChange={(e) => updateNote(e.target.value)}
+              placeholder="Jot vendor contract caveats, internal team owners, or benchmark takeaways for this briefing..."
+              aria-label="Private margin notes for this document"
+              className="w-full rounded-lg border border-border bg-card p-3 text-xs leading-5 text-foreground"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>Stored only in this browser and included in Unified Local Backup JSON.</span>
+              <div className="flex items-center gap-2">
+                {noteText.trim().length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyNote()}
+                      className="secondary-action !py-1 !px-2.5 text-xs"
+                    >
+                      {noteCopied ? (
+                        <>
+                          <Check size={12} className="text-saving" aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={12} aria-hidden="true" />
+                          <span>Copy note</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateNote("")}
+                      className="secondary-action !py-1 !px-2.5 text-xs text-risk"
+                    >
+                      <Trash2 size={12} aria-hidden="true" />
+                      <span>Clear</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </details>
       </article>
 
       {bookmarkEligible && item && <WorkloadAdviser currentBriefing={item.title} />}

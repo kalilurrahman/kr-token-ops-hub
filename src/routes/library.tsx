@@ -1,6 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, Download, Library as LibraryIcon, Search } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  Download,
+  Library as LibraryIcon,
+  Search,
+  StickyNote,
+} from "lucide-react";
 import {
   highlightParts,
   markdownToPlainText,
@@ -203,6 +210,7 @@ function LibraryPage() {
       <div className="section-grid two library-results">
         {hits.map(({ doc: item, snippet }) => {
           const isRead = readSet.has(item.file);
+          const hasNote = Boolean(profile.readerNotes[item.file]?.trim());
           return (
             <article className="resource-card" key={item.file}>
               <div className="resource-card-header">
@@ -233,6 +241,14 @@ function LibraryPage() {
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-1 font-medium text-saving">
                         <Check size={12} aria-hidden="true" /> Read
+                      </span>
+                    </>
+                  )}
+                  {hasNote && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-medium text-money-text">
+                        <StickyNote size={12} aria-hidden="true" /> Note
                       </span>
                     </>
                   )}

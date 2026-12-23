@@ -81,6 +81,12 @@ export const GLOBAL_CALCULATORS: readonly GlobalCalculatorEntry[] = [
     keywords: "gpu h100 h200 b200 self hosted open weight break even tco cluster",
     hash: "gpu-tco",
   },
+  {
+    id: "cascade-tuner",
+    label: "Confidence-Threshold Cascade Routing Tuner",
+    keywords: "cascade threshold escalation frontier judge verifier routing",
+    hash: "cascade-tuner",
+  },
 ];
 
 export interface GlobalStudioModule {

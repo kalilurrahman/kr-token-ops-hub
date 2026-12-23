@@ -20,6 +20,7 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
+import { PrCostDiffPanel } from "@/components/governance/PrCostDiffPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
 import {
@@ -39,11 +40,12 @@ import {
 } from "@/lib/governance-tools";
 import { hostedModelOptions, modelCatalogue, pricingReviewedDate } from "@/tokenops/data";
 
-export type HubTab = "policy" | "linter" | "compliance" | "brief" | "qbr" | "rfq";
+export type HubTab = "policy" | "linter" | "pr-gate" | "compliance" | "brief" | "qbr" | "rfq";
 
 const VALID_GOVERNANCE_TABS: readonly HubTab[] = [
   "policy",
   "linter",
+  "pr-gate",
   "compliance",
   "brief",
   "qbr",
@@ -174,6 +176,15 @@ function GovernanceHubPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "pr-gate"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "pr-gate" ? "active" : ""}`}
+          onClick={() => setActiveTab("pr-gate")}
+        >
+          PR Cost Diff Gate
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "compliance"}
           className={`filter-tab whitespace-nowrap ${activeTab === "compliance" ? "active" : ""}`}
           onClick={() => setActiveTab("compliance")}
@@ -211,6 +222,7 @@ function GovernanceHubPage() {
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
       {activeTab === "linter" && <PromptLinterPanel initialPrompt={incomingPrompt} />}
+      {activeTab === "pr-gate" && <PrCostDiffPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
       {activeTab === "qbr" && <ExecutiveQbrDeck />}

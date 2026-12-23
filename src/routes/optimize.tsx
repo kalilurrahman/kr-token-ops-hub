@@ -173,7 +173,7 @@ function OptimizeHub() {
               to="/calculator"
               className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
             >
-              Open 27 Calculators <ArrowRight className="h-3 w-3" />
+              Open 28 Calculators <ArrowRight className="h-3 w-3" />
             </Link>
             <Link
               to="/governance"
