@@ -12,4 +12,27 @@ export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
+  vite: {
+    optimizeDeps: {
+      include: [
+        "@radix-ui/react-dialog",
+        "@radix-ui/react-dropdown-menu",
+        "@radix-ui/react-navigation-menu",
+        "@radix-ui/react-slot",
+        "@supabase/supabase-js",
+        "@tanstack/react-query",
+        "@tanstack/react-router > @tanstack/react-store",
+        "class-variance-authority",
+        "clsx",
+        "cmdk",
+        "d3",
+        "lucide-react",
+        "marked",
+        "recharts",
+        "tailwind-merge",
+        "zod",
+      ],
+      exclude: ["@ai-sdk/openai", "ai"],
+    },
+  },
 });

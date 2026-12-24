@@ -93,6 +93,18 @@ export const GLOBAL_CALCULATORS: readonly GlobalCalculatorEntry[] = [
     keywords: "rag chunk overlap embedding churn vector db reranker top k",
     hash: "rag-reranker-tco",
   },
+  {
+    id: "ptu-capacity",
+    label: "PTU / GSU vs. PayGo Diurnal Capacity & Spillover Planner",
+    keywords: "ptu gsu bedrock provisioned throughput diurnal spillover burst tpm 429 capacity",
+    hash: "ptu-capacity",
+  },
+  {
+    id: "saas-tier-designer",
+    label: "SaaS Tier, Credit-Pack & Gross-Margin Designer",
+    keywords: "saas tier seat pricing credit pack top up overage gross margin power user",
+    hash: "saas-tier-designer",
+  },
 ];
 
 export interface GlobalStudioModule {

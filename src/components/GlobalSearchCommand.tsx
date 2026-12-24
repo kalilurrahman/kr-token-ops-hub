@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Activity,
   BookOpen,
+  Briefcase,
   Calculator,
   Coins,
   Cpu,
@@ -53,7 +55,7 @@ export function GlobalSearchCommand({
   navByGroup: (group: NavGroup) => readonly NavItem[];
   totalRoutes: number;
 }) {
-  const { profile, updateProfile } = useWorkspace();
+  const { profile, updateProfile, setBusinessCaseTrayOpen } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -155,6 +157,73 @@ export function GlobalSearchCommand({
                 <span>Print / Save current page as PDF</span>
               </CommandItem>
               <CommandItem
+                value="open persistent business case tray bundle savings executive export"
+                onSelect={() => {
+                  setOpen(false);
+                  setBusinessCaseTrayOpen(true);
+                }}
+              >
+                <Briefcase strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  Open Persistent Business Case Tray ({profile.businessCaseItems.length} item
+                  {profile.businessCaseItems.length === 1 ? "" : "s"})
+                </span>
+              </CommandItem>
+              <CommandItem
+                value="open pareto model migration eval matrix scatter cost quality models tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "eval" } });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Cost-vs-Quality Pareto Migration Eval Matrix</span>
+              </CommandItem>
+              <CommandItem
+                value="open pricing shock promo expiry simulator stress test models tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "shock" } });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Pricing Shock &amp; Promo-Expiry Impact Simulator</span>
+              </CommandItem>
+              <CommandItem
+                value="open custom private model sku rate overrides enterprise contract models tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "custom-skus" } });
+                }}
+              >
+                <Coins strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Custom Private Model SKU Overrides</span>
+              </CommandItem>
+              <CommandItem
+                value="open saas tier credit pack gross margin designer seat pricing calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/calculator",
+                    search: { cat: "platform", focus: "saas-tier-designer" },
+                    hash: "saas-tier-designer",
+                  });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → SaaS Tier, Credit-Pack &amp; Gross-Margin Designer</span>
+              </CommandItem>
+              <CommandItem
+                value="open token incident post mortem blameless rca generator jira governance tab"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "rca" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Token Incident Post-Mortem &amp; Blameless RCA</span>
+              </CommandItem>
+              <CommandItem
                 value="open executive qbr deck board brief governance tab"
                 onSelect={() => {
                   setOpen(false);
@@ -163,6 +232,100 @@ export function GlobalSearchCommand({
               >
                 <FileText strokeWidth={1.75} aria-hidden="true" />
                 <span>Governance → Executive QBR Deck</span>
+              </CommandItem>
+              <CommandItem
+                value="open mcp server tool schema token bloat auditor prune deferred optimize"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/optimize", hash: "mcp-auditor" });
+                }}
+              >
+                <Terminal strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → MCP Server &amp; Tool-Schema Token Bloat Auditor</span>
+              </CommandItem>
+              <CommandItem
+                value="open color coded prompt tokenizer context cliff visualizer optimize"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/optimize", hash: "prompt-tokenizer" });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → Prompt Tokenizer &amp; Context-Cliff Visualizer</span>
+              </CommandItem>
+              <CommandItem
+                value="open ptu gsu paygo diurnal capacity spillover burst planner calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/calculator",
+                    search: { cat: "infra", focus: "ptu-capacity" },
+                    hash: "ptu-capacity",
+                  });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → PTU / GSU vs. PayGo Diurnal Capacity Planner</span>
+              </CommandItem>
+              <CommandItem
+                value="open live workspace finops health score action feed dashboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "finops-health" });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Live FinOps Health Score &amp; Quantified Action Feed</span>
+              </CommandItem>
+              <CommandItem
+                value="open executive cfo one pager print pdf board brief dashboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "cfo-brief" });
+                }}
+              >
+                <Printer strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Print-Ready CFO One-Pager &amp; Board Brief</span>
+              </CommandItem>
+              <CommandItem
+                value="open live multi agent token simulator swarm anomaly suite dashboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "live-anomaly-suite" });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Live Multi-Agent Token Simulator &amp; Anomaly Suite</span>
+              </CommandItem>
+              <CommandItem
+                value="open automated circuit breaker webhook rules slack pagerduty envoy dashboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", hash: "circuit-breaker-rules" });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Automated Circuit-Breaker &amp; Webhook Rules</span>
+              </CommandItem>
+              <CommandItem
+                value="open models billing traps sortable pricing matrix csv export"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "billing" } });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Billing Traps &amp; Sortable Pricing Matrix</span>
+              </CommandItem>
+              <CommandItem
+                value="open governance zdr retention compliance matrix csv export"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "compliance" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → ZDR &amp; Retention Compliance Matrix</span>
               </CommandItem>
               <CommandItem
                 value="open provider invoice vs token tracker reconciler audit"

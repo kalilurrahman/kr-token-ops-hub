@@ -15,6 +15,19 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
       glossaryMissedTerms: ["KV Cache"],
       pinnedCalculators: ["cascade-tuner"],
       teamBudgets: [{ id: "tb-rag", teamSlug: "rag-search", monthlyCapUsd: 9500, warnAtPct: 80 }],
+      circuitBreakerRules: [
+        {
+          id: "cb-custom-burn",
+          name: "Custom burn cap",
+          metric: "cost_per_min_usd",
+          operator: "gt",
+          threshold: 3.25,
+          action: "halt_circuit",
+          webhookFormat: "pagerduty",
+          webhookTargetLabel: "FinOps P1",
+          enabled: true,
+        },
+      ],
     },
     [
       {
@@ -77,6 +90,9 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
       "models/december-2026-model-refresh.md",
     ]);
     assert.equal(parsed.payload.workspace.teamBudgets[0].teamSlug, "rag-search");
+    assert.equal(parsed.payload.workspace.circuitBreakerRules.length, 1);
+    assert.equal(parsed.payload.workspace.circuitBreakerRules[0].id, "cb-custom-burn");
+    assert.equal(parsed.payload.workspace.circuitBreakerRules[0].threshold, 3.25);
     assert.equal(parsed.payload.readingCollections.length, 1);
     assert.equal(parsed.payload.scenarioSnapshots.length, 1);
     assert.equal(parsed.payload.tokenRuns.length, 1);

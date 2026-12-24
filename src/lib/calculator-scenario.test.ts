@@ -61,3 +61,29 @@ test("percent inputs accept 0 and 100", () => {
   assert.equal(scenario.cacheHitRate, 0);
   assert.equal(scenario.batchShare, 100);
 });
+
+test("suite view filters and PTU planner URL params validate and round-trip cleanly", async () => {
+  const { ptuParamsFromSearch, ptuShareUrl } = await import("./calculator-scenario");
+  const url = ptuShareUrl("https://x.test", {
+    providerId: "google-vertex-gsu",
+    peakTpm: 450_000,
+    committedUnits: 70,
+    outputSharePct: 30,
+    diurnalPattern: "global-24x7",
+    weekendTrafficPct: 65,
+    allowPaygoSpillover: false,
+    modelId: "gemini-4-carbon",
+  });
+  const parsedUrl = new URL(url);
+  assert.equal(parsedUrl.hash, "#ptu-capacity");
+  const rawSearch = Object.fromEntries(parsedUrl.searchParams.entries());
+  const validated = validateCalculatorSearch(rawSearch, providers);
+  assert.equal(validated.cat, "infra");
+  assert.equal(validated.focus, "ptu-capacity");
+  const hydrated = ptuParamsFromSearch(rawSearch, "fallback-model");
+  assert.equal(hydrated.providerId, "google-vertex-gsu");
+  assert.equal(hydrated.peakTpm, 450_000);
+  assert.equal(hydrated.committedUnits, 70);
+  assert.equal(hydrated.allowPaygoSpillover, false);
+  assert.equal(hydrated.modelId, "gemini-4-carbon");
+});

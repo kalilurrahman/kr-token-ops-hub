@@ -11,6 +11,7 @@ import {
   FileCode2,
   Printer,
   Scale,
+  Search,
   ShieldCheck,
   Sparkles,
   Terminal,
@@ -21,6 +22,7 @@ import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
 import { PrCostDiffPanel } from "@/components/governance/PrCostDiffPanel";
+import { IncidentRcaPanel } from "@/components/governance/IncidentRcaPanel";
 import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
@@ -41,12 +43,14 @@ import {
 } from "@/lib/governance-tools";
 import { hostedModelOptions, modelCatalogue, pricingReviewedDate } from "@/tokenops/data";
 
-export type HubTab = "policy" | "linter" | "pr-gate" | "compliance" | "brief" | "qbr" | "rfq";
+export type HubTab =
+  "policy" | "linter" | "pr-gate" | "rca" | "compliance" | "brief" | "qbr" | "rfq";
 
 const VALID_GOVERNANCE_TABS: readonly HubTab[] = [
   "policy",
   "linter",
   "pr-gate",
+  "rca",
   "compliance",
   "brief",
   "qbr",
@@ -186,6 +190,15 @@ function GovernanceHubPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "rca"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "rca" ? "active" : ""}`}
+          onClick={() => setActiveTab("rca")}
+        >
+          Incident Post-Mortem &amp; RCA
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "compliance"}
           className={`filter-tab whitespace-nowrap ${activeTab === "compliance" ? "active" : ""}`}
           onClick={() => setActiveTab("compliance")}
@@ -224,6 +237,7 @@ function GovernanceHubPage() {
       {activeTab === "policy" && <PolicyAsCodePanel />}
       {activeTab === "linter" && <PromptLinterPanel initialPrompt={incomingPrompt} />}
       {activeTab === "pr-gate" && <PrCostDiffPanel />}
+      {activeTab === "rca" && <IncidentRcaPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
       {activeTab === "qbr" && (
@@ -807,17 +821,25 @@ function PromptLinterPanel({ initialPrompt }: { initialPrompt: string | null }) 
 
 function ComplianceMatrixPanel() {
   const [filter, setFilter] = useState<"all" | "zdr" | "thinking" | "cliffs">("all");
+  const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<"name" | "zdr" | "cliff">("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return modelCatalogue.filter((item) => {
-      if (filter === "zdr") return item.zdrEligible;
-      if (filter === "thinking") return item.thinkingAlwaysOn;
-      if (filter === "cliffs") return item.longContextThreshold !== null;
-      return true;
+      if (filter === "zdr" && !item.zdrEligible) return false;
+      if (filter === "thinking" && !item.thinkingAlwaysOn) return false;
+      if (filter === "cliffs" && item.longContextThreshold === null) return false;
+      if (!q) return true;
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.provider.toLowerCase().includes(q) ||
+        item.license.toLowerCase().includes(q) ||
+        item.notes.toLowerCase().includes(q)
+      );
     });
-  }, [filter]);
+  }, [filter, query]);
 
   const sortedFiltered = useMemo(() => {
     const list = [...filtered];
@@ -861,10 +883,12 @@ function ComplianceMatrixPanel() {
       item.contextTokens,
       item.notes,
     ]);
-    const csv = [
-      headers.join(","),
-      ...rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")),
-    ].join("\r\n");
+    const safeCell = (c: string | number) => {
+      const raw = String(c);
+      const safe = typeof c === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replaceAll('"', '""')}"`;
+    };
+    const csv = [headers.join(","), ...rows.map((r) => r.map(safeCell).join(","))].join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -894,18 +918,33 @@ function ComplianceMatrixPanel() {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[175px]">
+            <Search
+              size={13}
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search models or licence..."
+              aria-label="Search compliance matrix"
+              className="w-full rounded-lg border border-border bg-card py-1.5 pr-3 pl-8 text-xs text-foreground"
+            />
+          </div>
           <button
             type="button"
             onClick={exportCsv}
-            className="secondary-action !py-1.5 !px-3 text-xs"
+            className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
           >
             <Download size={13} aria-hidden="true" />
             <span>Export Filtered CSV</span>
           </button>
           <Link
             to="/models"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-money-text"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-money-text whitespace-nowrap"
           >
             <Scale size={14} aria-hidden="true" />
             <span>Full model comparison matrix</span>

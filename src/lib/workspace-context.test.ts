@@ -9,6 +9,7 @@ import {
   parseWorkspaceBackup,
   serializeWorkspaceBackup,
   spendToBand,
+  summarizeBusinessCaseTray,
 } from "./workspace-context";
 
 test("applyEnterpriseDiscount clamps discounts between 0 and 60 percent", () => {
@@ -119,5 +120,70 @@ test("readerNotes, glossary mastery, and pinnedCalculators survive workspace bac
     assert.deepEqual(restored.profile.glossaryMissedTerms, ["Speculative Decoding"]);
     assert.equal(restored.profile.glossaryBestStreak, 9);
     assert.deepEqual(restored.profile.pinnedCalculators, ["cascade-tuner", "gpu-break-even"]);
+  }
+});
+
+test("customModels and businessCaseItems survive backup round-trip and summarizeBusinessCaseTray applies overlap haircut", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    customModels: [
+      {
+        id: "custom/llama-70b-internal",
+        name: "Internal Llama 4 70B",
+        provider: "Private Enterprise",
+        inputPrice: 0.45,
+        cachedInputPrice: 0.12,
+        outputPrice: 1.15,
+        contextTokens: 128_000,
+        zdrEligible: true,
+        notes: "Dedicated H200 cluster rate",
+      },
+    ],
+    businessCaseItems: [
+      {
+        id: "bc-1",
+        title: "Migrate Triage to Balanced Tier",
+        sourceTool: "Pareto Eval Matrix",
+        sourcePath: "/models?tab=eval",
+        monthlyImpactUsd: 6_000,
+        implementationCostUsd: 3_000,
+        category: "savings",
+        notes: "95.8% pass rate",
+        addedAt: "2026-12-23",
+      },
+      {
+        id: "bc-2",
+        title: "Halt Runaway Loop Recurrence",
+        sourceTool: "Incident RCA Generator",
+        sourcePath: "/governance?tab=rca",
+        monthlyImpactUsd: 4_000,
+        implementationCostUsd: 2_000,
+        category: "risk-avoidance",
+        notes: "Max turn cap + dollar breaker",
+        addedAt: "2026-12-23",
+      },
+    ],
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.equal(restored.profile.customModels.length, 1);
+    assert.equal(restored.profile.customModels[0].name, "Internal Llama 4 70B");
+    assert.equal(restored.profile.businessCaseItems.length, 2);
+
+    const summary = summarizeBusinessCaseTray(restored.profile.businessCaseItems, 15);
+    assert.equal(summary.count, 2);
+    assert.equal(summary.grossMonthlyUsd, 10_000);
+    assert.equal(summary.netMonthlyUsd, 8_500);
+    assert.equal(summary.netAnnualUsd, 102_000);
+    assert.equal(summary.totalImplementationUsd, 5_000);
+    assert.ok(
+      summary.paybackMonths !== null && Math.abs(summary.paybackMonths - 5000 / 8500) < 1e-6,
+    );
+
+    // Single item does not apply overlap haircut
+    const singleSummary = summarizeBusinessCaseTray([restored.profile.businessCaseItems[0]], 15);
+    assert.equal(singleSummary.netMonthlyUsd, 6_000);
   }
 });

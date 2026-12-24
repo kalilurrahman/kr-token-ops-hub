@@ -1,6 +1,17 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { useEffect, type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, Download, Link2, Pin, PinOff, RefreshCw, Search, X } from "lucide-react";
+import {
+  Briefcase,
+  Check,
+  Download,
+  Link2,
+  Pin,
+  PinOff,
+  RefreshCw,
+  Search,
+  Share2,
+  X,
+} from "lucide-react";
 import { Route } from "@/routes/calculator";
 import { AdvancedCalculators } from "@/components/advanced-calculators";
 import { LastReviewed } from "@/components/LastReviewed";
@@ -9,7 +20,12 @@ import { ScenarioComparison } from "@/components/scenario-comparison";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { spendToBand } from "@/lib/workspace-context";
 import { providerPresets, exportScenarioCSV, pricingReviewedDate } from "@/tokenops/data";
-import { scenarioFromSearch, scenarioShareUrl, scenarioToSearch } from "@/lib/calculator-scenario";
+import {
+  scenarioFromSearch,
+  scenarioShareUrl,
+  scenarioToSearch,
+  type CalculatorCategoryParam,
+} from "@/lib/calculator-scenario";
 import { calculateBlendedSavings } from "@/lib/billing-mechanics";
 import { RAGCalculator, RoutingCalculator } from "./RoutingCalculators";
 import { BudgetCalculator, CachingCalculator } from "./BudgetCalculators";
@@ -26,17 +42,19 @@ import { SemanticCacheSimulator, StructuredOutputCalculator } from "./CacheAndSc
 import { GpuBreakEvenCalculator } from "./GpuBreakEvenCalculator";
 import { CascadeRoutingCalculator } from "./CascadeRoutingCalculator";
 import { RagRerankerTcoCalculator } from "./RagRerankerTcoCalculator";
+import { PtuCapacityPlanner } from "./PtuCapacityPlanner";
+import { SaasTierDesignerCalculator } from "./SaasTierDesignerCalculator";
 
-type CalcCategory = "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
+type CalcCategory = CalculatorCategoryParam;
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (29)" },
+  { id: "all", label: "All calculators (31)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
   { id: "multimodal", label: "Voice & Vision" },
   { id: "agents", label: "Agents & Quality" },
   { id: "routing", label: "Routing, RAG & Batch" },
-  { id: "infra", label: "Infra, Budget & TCO" },
+  { id: "infra", label: "Infra, PTU & TCO" },
 ];
 
 interface CalcModuleSpec {
@@ -54,6 +72,13 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     title: "2026 Billing Traps Suite (Cache Write TTL, Long-Context Cliff, Effort Cap)",
     keywords: "cache write ttl long context cliff reasoning effort billing trap",
     render: () => <BillingTrapsCalculators />,
+  },
+  {
+    id: "saas-tier-designer",
+    category: "platform",
+    title: "SaaS Tier, Credit-Pack & Gross-Margin Designer",
+    keywords: "saas tier seat pricing credit pack top up overage gross margin power user",
+    render: () => <SaasTierDesignerCalculator />,
   },
   {
     id: "platform-saas",
@@ -147,6 +172,13 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     render: () => <RoutingCalculator />,
   },
   {
+    id: "ptu-capacity",
+    category: "infra",
+    title: "PTU / GSU vs. PayGo Diurnal Capacity & Spillover Planner",
+    keywords: "ptu gsu bedrock provisioned throughput diurnal spillover burst tpm 429 capacity",
+    render: () => <PtuCapacityPlanner />,
+  },
+  {
     id: "gpu-tco",
     category: "infra",
     title: "Self-Hosted GPU Cluster vs. Hosted API Break-Even",
@@ -186,7 +218,7 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
 export function SavingsCalculator() {
   // A shared link seeds the inputs (server render included); defaults otherwise.
   const search = Route.useSearch();
-  const { profile, updateProfile, formatMoney, formatRate } = useWorkspace();
+  const { profile, updateProfile, formatMoney, formatRate, addBusinessCaseItem } = useWorkspace();
   const [initial] = useState(() => scenarioFromSearch(search, Object.keys(providerPresets)));
   const navigate = useNavigate({ from: Route.fullPath });
   const [provider, setProvider] = useState(initial.provider);
@@ -197,15 +229,61 @@ export function SavingsCalculator() {
   const [batchShare, setBatchShare] = useState(initial.batchShare);
   const [cheapModelShare, setCheapModelShare] = useState(initial.cheapModelShare);
   const [implementationCost, setImplementationCost] = useState(initial.implementationCost);
-  const [activeCategory, setActiveCategory] = useState<CalcCategory>("all");
-  const [calcQuery, setCalcQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<CalcCategory>(() =>
+    typeof search.cat === "string" ? (search.cat as CalcCategory) : "all",
+  );
+  const [calcQuery, setCalcQuery] = useState(() => (typeof search.q === "string" ? search.q : ""));
   const [showPinnedOnly, setShowPinnedOnly] = useState(false);
   const [workspaceSynced, setWorkspaceSynced] = useState(false);
+  const [copiedSuiteId, setCopiedSuiteId] = useState<string | null>(null);
   const [shareState, setShareState] = useState<{
     status: "idle" | "copied" | "manual";
     url: string;
   }>({ status: "idle", url: "" });
   const pricing = providerPresets[provider];
+
+  const hasSharedParams = Object.keys(search).length > 0;
+
+  useEffect(() => {
+    if (typeof search.focus === "string" && typeof document !== "undefined") {
+      const target = document.getElementById(search.focus);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [search.focus]);
+
+  const copySuiteShareLink = async (focusId?: string) => {
+    const scenario = {
+      provider,
+      requestsPerMonth,
+      inputTokens,
+      outputTokens,
+      cacheHitRate,
+      batchShare,
+      cheapModelShare,
+      implementationCost,
+    };
+    const url = scenarioShareUrl(window.location.origin, scenario, {
+      cat: activeCategory,
+      q: calcQuery,
+      focus: focusId,
+    });
+    const nextSearch: Record<string, string | number> = {
+      ...scenarioToSearch(scenario),
+      ...(activeCategory !== "all" ? { cat: activeCategory } : {}),
+      ...(calcQuery.trim() ? { q: calcQuery.trim() } : {}),
+      ...(focusId ? { focus: focusId } : {}),
+    };
+    void navigate({ search: nextSearch, replace: true, resetScroll: false });
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSuiteId(focusId ?? "__view__");
+      setTimeout(() => setCopiedSuiteId(null), 1800);
+    } catch {
+      setShareState({ status: "manual", url });
+    }
+  };
 
   const pinnedSet = useMemo(() => new Set(profile.pinnedCalculators), [profile.pinnedCalculators]);
 
@@ -312,12 +390,22 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Twenty-nine calculators derived from the model catalogue verified {pricingReviewedDate} —
-          covering cached-read rates, cache-write surcharges, reasoning-token taxes, confidence
-          cascade routing, RAG chunking and reranker TCO, long-context cliffs, SaaS power-user
-          margins, MCP fan-out, Voice/Realtime audio, Vision/PDF hybrid routing, fine-tune
-          break-even, and self-hosted GPU economics.
+          Thirty-one calculators derived from the model catalogue verified {pricingReviewedDate} —
+          covering SaaS tier &amp; credit-pack gross margins, PTU/GSU diurnal capacity &amp; burst
+          spillover, cached-read rates, cache-write surcharges, reasoning-token taxes, confidence
+          cascade routing, RAG chunking and reranker TCO, long-context cliffs, MCP fan-out,
+          Voice/Realtime audio, Vision/PDF hybrid routing, fine-tune break-even, and self-hosted GPU
+          economics.
         </p>
+        {hasSharedParams && (
+          <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-lg border border-saving/40 bg-saving/10 px-3 py-1.5 text-xs text-foreground">
+            <Link2 size={13} className="text-saving" aria-hidden="true" />
+            <span>
+              Loaded from a URL-shared calculator link — zero backend state; edits stay local in
+              your browser.
+            </span>
+          </div>
+        )}
         <LastReviewed page="/calculator" />
       </div>
       <div className="calculator-layout">
@@ -460,6 +548,28 @@ export function SavingsCalculator() {
               )}
               {workspaceSynced ? "Synced to Workspace" : "Sync to Workspace"}
             </button>
+            <button
+              className="secondary-action"
+              type="button"
+              onClick={() => {
+                const netSavings = Math.round(
+                  summary.savings * (1 - profile.enterpriseDiscountPct / 100),
+                );
+                if (netSavings <= 0) return;
+                addBusinessCaseItem({
+                  id: `blended-savings-${provider}`,
+                  title: `Blended Optimization (${pricing.label})`,
+                  sourceTool: "Blended Savings Calculator",
+                  sourcePath: "/calculator",
+                  monthlyImpactUsd: netSavings,
+                  implementationCostUsd: implementationCost,
+                  category: "savings",
+                  notes: `${cacheHitRate}% cache hit, ${batchShare}% batch, ${cheapModelShare}% tiering (${summary.savingsPct.toFixed(1)}% cut).`,
+                });
+              }}
+            >
+              <Briefcase size={17} aria-hidden="true" /> Add to Business Case
+            </button>
           </div>
           <div role="status" className="result-share-status">
             {shareState.status === "copied" && (
@@ -525,6 +635,20 @@ export function SavingsCalculator() {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
+            onClick={() => void copySuiteShareLink()}
+            className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
+          >
+            {copiedSuiteId === "__view__" ? (
+              <Check size={13} aria-hidden="true" />
+            ) : (
+              <Share2 size={13} aria-hidden="true" />
+            )}
+            <span>
+              {copiedSuiteId === "__view__" ? "View link copied" : "Copy shareable view link"}
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowPinnedOnly((prev) => !prev)}
             className={`secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
           >
@@ -550,6 +674,7 @@ export function SavingsCalculator() {
         ) : (
           visibleModules.map((mod) => {
             const isPinned = pinnedSet.has(mod.id);
+            const isLinkCopied = copiedSuiteId === mod.id;
             return (
               <div key={mod.id} className="grid gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
@@ -559,27 +684,46 @@ export function SavingsCalculator() {
                   >
                     {mod.title}
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => togglePinCalculator(mod.id)}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
-                      isPinned
-                        ? "border-money-text bg-surface-1 text-money-text"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {isPinned ? (
-                      <>
-                        <PinOff size={12} aria-hidden="true" />
-                        <span>Pinned</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pin size={12} aria-hidden="true" />
-                        <span>Pin</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => void copySuiteShareLink(mod.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      {isLinkCopied ? (
+                        <>
+                          <Check size={12} aria-hidden="true" />
+                          <span>Link copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 size={12} aria-hidden="true" />
+                          <span>Share link</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => togglePinCalculator(mod.id)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        isPinned
+                          ? "border-money-text bg-surface-1 text-money-text"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {isPinned ? (
+                        <>
+                          <PinOff size={12} aria-hidden="true" />
+                          <span>Pinned</span>
+                        </>
+                      ) : (
+                        <>
+                          <Pin size={12} aria-hidden="true" />
+                          <span>Pin</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 {mod.render()}
               </div>

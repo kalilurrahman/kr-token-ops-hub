@@ -9,6 +9,11 @@ import {
   sanitizeTeamBudgets,
   type TeamBudgetCap,
 } from "@/lib/team-budgets";
+import {
+  DEFAULT_CIRCUIT_BREAKER_RULES,
+  sanitizeCircuitBreakerRules,
+  type CircuitBreakerRule,
+} from "@/lib/circuit-breaker-rules";
 
 export type WorkspaceCurrency = "USD" | "EUR" | "GBP" | "INR" | "JPY";
 
@@ -92,6 +97,36 @@ export interface WorkspaceProfile {
   glossaryBestStreak: number;
   /** Calculator section IDs pinned on /calculator for quick focus. */
   pinnedCalculators: string[];
+  /** Device-local automated circuit-breaker & webhook alert rules. */
+  circuitBreakerRules: CircuitBreakerRule[];
+  /** Custom private / negotiated enterprise model SKU rate overrides across calculators. */
+  customModels: CustomModelSku[];
+  /** Persistent cross-tool Business Case Tray items bundling savings initiatives. */
+  businessCaseItems: BusinessCaseItem[];
+}
+
+export interface CustomModelSku {
+  id: string;
+  name: string;
+  provider: string;
+  inputPrice: number;
+  cachedInputPrice: number | null;
+  outputPrice: number;
+  contextTokens: number;
+  zdrEligible: boolean;
+  notes: string;
+}
+
+export interface BusinessCaseItem {
+  id: string;
+  title: string;
+  sourceTool: string;
+  sourcePath: string;
+  monthlyImpactUsd: number;
+  implementationCostUsd: number;
+  category: "savings" | "risk-avoidance" | "margin-lift";
+  notes: string;
+  addedAt: string;
 }
 
 export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
@@ -122,6 +157,9 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   glossaryMissedTerms: [],
   glossaryBestStreak: 0,
   pinnedCalculators: [],
+  circuitBreakerRules: DEFAULT_CIRCUIT_BREAKER_RULES.map((rule) => ({ ...rule })),
+  customModels: [],
+  businessCaseItems: [],
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -299,6 +337,132 @@ function sanitizeReaderNotes(raw: unknown): Record<string, string> {
   return result;
 }
 
+export function sanitizeCustomModels(raw: unknown): CustomModelSku[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: CustomModelSku[] = [];
+  for (const item of raw) {
+    if (out.length >= 24) break;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const obj = item as Partial<CustomModelSku>;
+    const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : "";
+    const name =
+      typeof obj.name === "string" && obj.name.trim() ? obj.name.trim().slice(0, 80) : "";
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    const inputPrice =
+      typeof obj.inputPrice === "number" && Number.isFinite(obj.inputPrice)
+        ? Math.min(500, Math.max(0, obj.inputPrice))
+        : 0;
+    const outputPrice =
+      typeof obj.outputPrice === "number" && Number.isFinite(obj.outputPrice)
+        ? Math.min(2_000, Math.max(0, obj.outputPrice))
+        : 0;
+    const cachedInputPrice =
+      typeof obj.cachedInputPrice === "number" && Number.isFinite(obj.cachedInputPrice)
+        ? Math.min(500, Math.max(0, obj.cachedInputPrice))
+        : null;
+    const contextTokens =
+      typeof obj.contextTokens === "number" && Number.isFinite(obj.contextTokens)
+        ? Math.min(10_000_000, Math.max(4_096, Math.round(obj.contextTokens)))
+        : 128_000;
+    out.push({
+      id,
+      name,
+      provider:
+        typeof obj.provider === "string" && obj.provider.trim()
+          ? obj.provider.trim().slice(0, 48)
+          : "Private Enterprise",
+      inputPrice,
+      cachedInputPrice,
+      outputPrice,
+      contextTokens,
+      zdrEligible: typeof obj.zdrEligible === "boolean" ? obj.zdrEligible : true,
+      notes: typeof obj.notes === "string" ? obj.notes.slice(0, 240) : "",
+    });
+  }
+  return out;
+}
+
+export function sanitizeBusinessCaseItems(raw: unknown): BusinessCaseItem[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: BusinessCaseItem[] = [];
+  for (const item of raw) {
+    if (out.length >= 30) break;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const obj = item as Partial<BusinessCaseItem>;
+    const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : "";
+    const title =
+      typeof obj.title === "string" && obj.title.trim() ? obj.title.trim().slice(0, 120) : "";
+    if (!id || !title || seen.has(id)) continue;
+    seen.add(id);
+    const category =
+      obj.category === "risk-avoidance" || obj.category === "margin-lift"
+        ? obj.category
+        : "savings";
+    out.push({
+      id,
+      title,
+      sourceTool:
+        typeof obj.sourceTool === "string" && obj.sourceTool.trim()
+          ? obj.sourceTool.trim().slice(0, 64)
+          : "Atlas Tool",
+      sourcePath:
+        typeof obj.sourcePath === "string" && obj.sourcePath.startsWith("/")
+          ? obj.sourcePath.slice(0, 96)
+          : "/calculator",
+      monthlyImpactUsd:
+        typeof obj.monthlyImpactUsd === "number" && Number.isFinite(obj.monthlyImpactUsd)
+          ? Math.max(0, Math.min(100_000_000, obj.monthlyImpactUsd))
+          : 0,
+      implementationCostUsd:
+        typeof obj.implementationCostUsd === "number" && Number.isFinite(obj.implementationCostUsd)
+          ? Math.max(0, Math.min(100_000_000, obj.implementationCostUsd))
+          : 0,
+      category,
+      notes: typeof obj.notes === "string" ? obj.notes.slice(0, 280) : "",
+      addedAt:
+        typeof obj.addedAt === "string" && obj.addedAt.length <= 40
+          ? obj.addedAt
+          : new Date().toISOString().slice(0, 10),
+    });
+  }
+  return out;
+}
+
+export function summarizeBusinessCaseTray(
+  items: readonly BusinessCaseItem[],
+  overlapHaircutPct = 15,
+): {
+  count: number;
+  grossMonthlyUsd: number;
+  netMonthlyUsd: number;
+  netAnnualUsd: number;
+  totalImplementationUsd: number;
+  paybackMonths: number | null;
+} {
+  const haircut = Math.min(60, Math.max(0, overlapHaircutPct)) / 100;
+  const grossMonthlyUsd = items.reduce((sum, i) => sum + Math.max(0, i.monthlyImpactUsd), 0);
+  // Apply overlap haircut only when bundling 2+ initiatives so single items stay exact
+  const netMonthlyUsd = items.length >= 2 ? grossMonthlyUsd * (1 - haircut) : grossMonthlyUsd;
+  const totalImplementationUsd = items.reduce(
+    (sum, i) => sum + Math.max(0, i.implementationCostUsd),
+    0,
+  );
+  const paybackMonths =
+    netMonthlyUsd > 0 && totalImplementationUsd > 0 ? totalImplementationUsd / netMonthlyUsd : null;
+
+  return {
+    count: items.length,
+    grossMonthlyUsd,
+    netMonthlyUsd,
+    netAnnualUsd: netMonthlyUsd * 12,
+    totalImplementationUsd,
+    paybackMonths,
+  };
+}
+
 export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
   if (!raw) return DEFAULT_WORKSPACE_PROFILE;
   try {
@@ -353,6 +517,9 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
           ? Math.min(10_000, Math.max(0, Math.round(parsed.glossaryBestStreak)))
           : 0,
       pinnedCalculators: sanitizeStringList(parsed.pinnedCalculators, []),
+      circuitBreakerRules: sanitizeCircuitBreakerRules(parsed.circuitBreakerRules),
+      customModels: sanitizeCustomModels(parsed.customModels),
+      businessCaseItems: sanitizeBusinessCaseItems(parsed.businessCaseItems),
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;

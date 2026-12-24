@@ -22,6 +22,8 @@ import { useWorkspace } from "@/components/WorkspaceProvider";
 import { ForecastAndAlertsPanel } from "@/components/dashboard/ForecastAndAlertsPanel";
 import { GreenOpsEmissionsPanel } from "@/components/dashboard/GreenOpsEmissionsPanel";
 import { TeamBudgetsPanel } from "@/components/dashboard/TeamBudgetsPanel";
+import { LiveAgentAnomalySuite } from "@/components/dashboard/LiveAgentAnomalySuite";
+import { FinOpsHealthAndCfoBrief } from "@/components/dashboard/FinOpsHealthAndCfoBrief";
 import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPanel";
 import { convertFromUsd, spendToBand } from "@/lib/workspace-context";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
@@ -428,6 +430,8 @@ function DashboardPage() {
         ))}
       </div>
 
+      <FinOpsHealthAndCfoBrief runs={runs} isLive={isLive} />
+
       <div className="dashboard-grid">
         <article className="dash-panel wide">
           <h2>
@@ -563,6 +567,8 @@ function DashboardPage() {
           </div>
         ))}
       </section>
+
+      <LiveAgentAnomalySuite />
 
       <TeamBudgetsPanel
         runs={runs}

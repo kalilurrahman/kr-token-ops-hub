@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
-import { AlertTriangle, Check, Copy, Download, FileSpreadsheet, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  Search,
+  Upload,
+} from "lucide-react";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { SAMPLE_FOCUS_RUNS } from "@/lib/focus-chargeback";
 import {
@@ -21,6 +29,8 @@ export function InvoiceReconcilerPanel({ runs }: { runs: readonly TokenRun[] }) 
   const { profile, formatMoney } = useWorkspace();
   const [rawInvoiceText, setRawInvoiceText] = useState(SAMPLE_VENDOR_INVOICE_CSV);
   const [tolerancePct, setTolerancePct] = useState(5);
+  const [statusFilter, setStatusFilter] = useState<"all" | "flagged" | ReconcileStatus>("all");
+  const [lineQuery, setLineQuery] = useState("");
   const [copiedMd, setCopiedMd] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -37,6 +47,23 @@ export function InvoiceReconcilerPanel({ runs }: { runs: readonly TokenRun[] }) 
       }),
     [rawInvoiceText, effectiveRuns, profile.enterpriseDiscountPct, tolerancePct],
   );
+
+  const visibleLines = useMemo(() => {
+    const q = lineQuery.trim().toLowerCase();
+    return report.lines.filter((line) => {
+      if (statusFilter === "flagged" && line.status === "matched") return false;
+      if (statusFilter !== "all" && statusFilter !== "flagged" && line.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        line.model.toLowerCase().includes(q) ||
+        line.provider.toLowerCase().includes(q) ||
+        line.workload.toLowerCase().includes(q) ||
+        line.explanation.toLowerCase().includes(q)
+      );
+    });
+  }, [report.lines, statusFilter, lineQuery]);
 
   const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -234,57 +261,108 @@ export function InvoiceReconcilerPanel({ runs }: { runs: readonly TokenRun[] }) 
       </div>
 
       {report.lines.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-border bg-surface-1 text-muted-foreground">
-                <th className="p-3 font-semibold text-foreground">Provider / Model</th>
-                <th className="p-3 font-semibold text-foreground">Workload</th>
-                <th className="p-3 font-semibold text-foreground">Billed</th>
-                <th className="p-3 font-semibold text-foreground">Tracker Expected</th>
-                <th className="p-3 font-semibold text-foreground">Variance</th>
-                <th className="p-3 font-semibold text-foreground">Verdict &amp; Audit Note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.lines.map((line) => {
-                const badge = STATUS_META[line.status];
-                return (
-                  <tr
-                    key={`${line.lineNumber}-${line.model}-${line.workload}`}
-                    className="border-b border-border align-top last:border-b-0"
-                  >
-                    <td className="p-3">
-                      <strong className="block text-foreground">{line.model}</strong>
-                      <span className="text-muted-foreground">{line.provider}</span>
-                    </td>
-                    <td className="p-3 text-muted-foreground">{line.workload}</td>
-                    <td className="p-3 font-mono text-foreground">
-                      {formatMoney(line.billedUsd, { maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="p-3 font-mono text-foreground">
-                      {formatMoney(line.trackerUsd, { maximumFractionDigits: 2 })}
-                      <span className="block font-sans text-muted-foreground">
-                        {line.trackerMatchedRuns} run{line.trackerMatchedRuns === 1 ? "" : "s"}
-                      </span>
-                    </td>
-                    <td
-                      className={`p-3 font-mono font-semibold ${line.varianceUsd > 0 ? "text-risk" : "text-saving"}`}
-                    >
-                      {line.varianceUsd >= 0 ? "+" : "-"}
-                      {formatMoney(Math.abs(line.varianceUsd), { maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="p-3 leading-5">
-                      <span className={`font-mono font-bold ${badge.className}`}>
-                        {badge.label}
-                      </span>
-                      <p className="mt-0.5 m-0 text-muted-foreground">{line.explanation}</p>
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="filter-tabs" role="tablist" aria-label="Filter invoice variance lines">
+              {(
+                [
+                  { id: "all", label: `All (${report.lines.length})` },
+                  { id: "flagged", label: `Flagged (${report.flaggedLineCount})` },
+                  { id: "overbill", label: "Overbill" },
+                  { id: "edp-gap", label: "EDP Gap" },
+                  { id: "shadow-untracked", label: "Shadow" },
+                  { id: "matched", label: "Matched" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === tab.id}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`filter-tab whitespace-nowrap ${statusFilter === tab.id ? "active" : ""}`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="relative min-w-[190px]">
+              <Search
+                size={13}
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={lineQuery}
+                onChange={(e) => setLineQuery(e.target.value)}
+                placeholder="Search provider, model, workload..."
+                aria-label="Filter reconciled invoice rows"
+                className="w-full rounded-lg border border-border bg-surface-1 py-1.5 pr-3 pl-8 text-xs text-foreground"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[820px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-border bg-surface-1 text-muted-foreground">
+                  <th className="p-3 font-semibold text-foreground">Provider / Model</th>
+                  <th className="p-3 font-semibold text-foreground">Workload</th>
+                  <th className="p-3 font-semibold text-foreground">Billed</th>
+                  <th className="p-3 font-semibold text-foreground">Tracker Expected</th>
+                  <th className="p-3 font-semibold text-foreground">Variance</th>
+                  <th className="p-3 font-semibold text-foreground">Verdict &amp; Audit Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleLines.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                      No invoice lines match the active filter.
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ) : (
+                  visibleLines.map((line) => {
+                    const badge = STATUS_META[line.status];
+                    return (
+                      <tr
+                        key={`${line.lineNumber}-${line.model}-${line.workload}`}
+                        className="border-b border-border align-top last:border-b-0"
+                      >
+                        <td className="p-3">
+                          <strong className="block text-foreground">{line.model}</strong>
+                          <span className="text-muted-foreground">{line.provider}</span>
+                        </td>
+                        <td className="p-3 text-muted-foreground">{line.workload}</td>
+                        <td className="p-3 font-mono text-foreground">
+                          {formatMoney(line.billedUsd, { maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="p-3 font-mono text-foreground">
+                          {formatMoney(line.trackerUsd, { maximumFractionDigits: 2 })}
+                          <span className="block font-sans text-muted-foreground">
+                            {line.trackerMatchedRuns} run{line.trackerMatchedRuns === 1 ? "" : "s"}
+                          </span>
+                        </td>
+                        <td
+                          className={`p-3 font-mono font-semibold ${line.varianceUsd > 0 ? "text-risk" : "text-saving"}`}
+                        >
+                          {line.varianceUsd >= 0 ? "+" : "-"}
+                          {formatMoney(Math.abs(line.varianceUsd), { maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="p-3 leading-5">
+                          <span className={`font-mono font-bold ${badge.className}`}>
+                            {badge.label}
+                          </span>
+                          <p className="mt-0.5 m-0 text-muted-foreground">{line.explanation}</p>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>

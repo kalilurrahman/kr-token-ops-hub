@@ -6,6 +6,8 @@ import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { FIFTEEN_PATTERNS } from "@/lib/pattern-tracker";
 import { summarizeDrillCertification } from "@/lib/incident-drills";
 import { PlaybookChecklist, type PlaybookChecklistItem } from "@/components/PlaybookChecklist";
+import { McpToolBloatAuditor } from "@/components/optimize/McpToolBloatAuditor";
+import { PromptTokenizerLab } from "@/components/optimize/PromptTokenizerLab";
 
 const OPTIMIZE_CHECKLIST: readonly PlaybookChecklistItem[] = [
   {
@@ -167,19 +169,27 @@ function OptimizeHub() {
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-muted-foreground">Next Actions</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            Interactive Labs &amp; Next Actions
+          </p>
           <div className="mt-1.5 flex flex-col gap-1 text-xs font-medium">
+            <a
+              href="#mcp-auditor"
+              className="inline-flex items-center gap-1 text-saving underline-offset-4 hover:underline"
+            >
+              MCP Tool-Bloat Auditor <ArrowRight className="h-3 w-3" />
+            </a>
+            <a
+              href="#prompt-tokenizer"
+              className="inline-flex items-center gap-1 text-saving underline-offset-4 hover:underline"
+            >
+              Prompt Tokenizer &amp; Cliff Lab <ArrowRight className="h-3 w-3" />
+            </a>
             <Link
               to="/calculator"
               className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
             >
-              Open 29 Calculators <ArrowRight className="h-3 w-3" />
-            </Link>
-            <Link
-              to="/governance"
-              className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
-            >
-              Policy-as-Code & Linter <ArrowRight className="h-3 w-3" />
+              Open 31 Calculators <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
         </div>
@@ -225,6 +235,10 @@ function OptimizeHub() {
           ))}
         </div>
       </div>
+
+      <McpToolBloatAuditor />
+
+      <PromptTokenizerLab />
 
       <PlaybookChecklist
         title="Optimization rollout checklist"

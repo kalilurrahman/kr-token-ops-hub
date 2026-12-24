@@ -18,10 +18,14 @@ import {
   formatTokenRate,
   formatWorkspaceMoney,
   parseStoredWorkspace,
+  type BusinessCaseItem,
+  type CustomModelSku,
   type FormatMoneyOptions,
   type WorkspaceCurrency,
   type WorkspaceProfile,
 } from "@/lib/workspace-context";
+import { hostedModelOptions } from "@/tokenops/data";
+import type { ModelCatalogueEntry } from "@/types/model-economics.types";
 import { exportFullBackupFile, parseUnifiedBackup, restoreFullBackup } from "@/lib/unified-backup";
 import type { PrimaryWorkload, SpendBand } from "@/lib/roadmap-wizard";
 import {
@@ -32,18 +36,62 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+export type PricedModelOption = ModelCatalogueEntry & {
+  inputPrice: number;
+  outputPrice: number;
+  isCustomSku?: boolean;
+};
+
+export function customSkuToModelOption(sku: CustomModelSku): PricedModelOption {
+  return {
+    id: sku.id,
+    provider: sku.provider,
+    name: sku.name,
+    inputPrice: sku.inputPrice,
+    cachedInputPrice: sku.cachedInputPrice,
+    cacheWriteShortPrice: null,
+    cacheWriteLongPrice: null,
+    cacheWriteShortLabel: null,
+    cacheWriteLongLabel: null,
+    outputPrice: sku.outputPrice,
+    contextTokens: sku.contextTokens,
+    longContextThreshold: null,
+    longContextInputPrice: null,
+    longContextOutputPrice: null,
+    thinkingAlwaysOn: false,
+    zdrEligible: sku.zdrEligible,
+    promoExpires: null,
+    serverlessHostRange: null,
+    tier: "custom",
+    accessModel: "proprietary",
+    deployment: "Private / Negotiated SKU",
+    license: "Enterprise Contract",
+    verifiedDate: "Custom",
+    verifiedUrl: "",
+    notes: sku.notes || "Local custom private model SKU override.",
+    isCustomSku: true,
+  };
+}
+
 interface WorkspaceContextValue {
   profile: WorkspaceProfile;
   updateProfile: (patch: Partial<WorkspaceProfile>) => void;
   resetProfile: () => void;
   formatMoney: (usdAmount: number, options?: FormatMoneyOptions) => string;
   formatRate: (usdPerMtok: number, applyDiscount?: boolean) => string;
+  allPricedModels: PricedModelOption[];
+  addBusinessCaseItem: (item: Omit<BusinessCaseItem, "id" | "addedAt"> & { id?: string }) => void;
+  removeBusinessCaseItem: (id: string) => void;
+  clearBusinessCaseItems: () => void;
+  businessCaseTrayOpen: boolean;
+  setBusinessCaseTrayOpen: (open: boolean) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<WorkspaceProfile>(DEFAULT_WORKSPACE_PROFILE);
+  const [businessCaseTrayOpen, setBusinessCaseTrayOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -87,6 +135,56 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     persist(DEFAULT_WORKSPACE_PROFILE);
   }, [persist]);
 
+  const addBusinessCaseItem = useCallback(
+    (item: Omit<BusinessCaseItem, "id" | "addedAt"> & { id?: string }) => {
+      setProfile((prev) => {
+        const id =
+          item.id ?? `bc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const entry: BusinessCaseItem = {
+          ...item,
+          id,
+          addedAt: new Date().toISOString().slice(0, 10),
+        };
+        const filtered = prev.businessCaseItems.filter((existing) => existing.id !== id);
+        const next: WorkspaceProfile = {
+          ...prev,
+          businessCaseItems: [entry, ...filtered].slice(0, 30),
+        };
+        persist(next);
+        return next;
+      });
+      setBusinessCaseTrayOpen(true);
+    },
+    [persist],
+  );
+
+  const removeBusinessCaseItem = useCallback(
+    (id: string) => {
+      setProfile((prev) => {
+        const next: WorkspaceProfile = {
+          ...prev,
+          businessCaseItems: prev.businessCaseItems.filter((item) => item.id !== id),
+        };
+        persist(next);
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const clearBusinessCaseItems = useCallback(() => {
+    setProfile((prev) => {
+      const next: WorkspaceProfile = { ...prev, businessCaseItems: [] };
+      persist(next);
+      return next;
+    });
+  }, [persist]);
+
+  const allPricedModels = useMemo<PricedModelOption[]>(
+    () => [...profile.customModels.map(customSkuToModelOption), ...hostedModelOptions],
+    [profile.customModels],
+  );
+
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       profile,
@@ -95,8 +193,23 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       formatMoney: (usdAmount, options) => formatWorkspaceMoney(usdAmount, profile, options),
       formatRate: (usdPerMtok, applyDiscount = true) =>
         formatTokenRate(usdPerMtok, profile, applyDiscount),
+      allPricedModels,
+      addBusinessCaseItem,
+      removeBusinessCaseItem,
+      clearBusinessCaseItems,
+      businessCaseTrayOpen,
+      setBusinessCaseTrayOpen,
     }),
-    [profile, updateProfile, resetProfile],
+    [
+      profile,
+      updateProfile,
+      resetProfile,
+      allPricedModels,
+      addBusinessCaseItem,
+      removeBusinessCaseItem,
+      clearBusinessCaseItems,
+      businessCaseTrayOpen,
+    ],
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
@@ -113,6 +226,12 @@ export function useWorkspace(): WorkspaceContextValue {
       formatWorkspaceMoney(usdAmount, DEFAULT_WORKSPACE_PROFILE, options),
     formatRate: (usdPerMtok, applyDiscount = true) =>
       formatTokenRate(usdPerMtok, DEFAULT_WORKSPACE_PROFILE, applyDiscount),
+    allPricedModels: hostedModelOptions,
+    addBusinessCaseItem: () => {},
+    removeBusinessCaseItem: () => {},
+    clearBusinessCaseItems: () => {},
+    businessCaseTrayOpen: false,
+    setBusinessCaseTrayOpen: () => {},
   };
 }
 

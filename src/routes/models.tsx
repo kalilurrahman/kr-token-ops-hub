@@ -1,10 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { ArrowRight, Clock3, Coins, Layers3, Ruler, Scale } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpDown,
+  Clock3,
+  Coins,
+  Download,
+  Layers3,
+  Ruler,
+  Scale,
+  Search,
+} from "lucide-react";
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { MigrationAndEdpPanel } from "@/components/models/MigrationAndEdpPanel";
 import { PricingAuditPanel } from "@/components/models/PricingAuditPanel";
+import { ParetoEvalMatrixPanel } from "@/components/models/ParetoEvalMatrixPanel";
+import { PricingShockPanel } from "@/components/models/PricingShockPanel";
+import { CustomModelSkusPanel } from "@/components/models/CustomModelSkusPanel";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
 import {
   embeddingsCatalogue,
@@ -15,7 +28,15 @@ import {
 } from "@/tokenops/data";
 
 export type ModelsViewMode =
-  "guide" | "billing" | "ecosystem" | "multimodal" | "migration" | "audit";
+  | "guide"
+  | "billing"
+  | "ecosystem"
+  | "multimodal"
+  | "migration"
+  | "eval"
+  | "shock"
+  | "custom-skus"
+  | "audit";
 
 const VALID_TABS: readonly ModelsViewMode[] = [
   "guide",
@@ -23,6 +44,9 @@ const VALID_TABS: readonly ModelsViewMode[] = [
   "ecosystem",
   "multimodal",
   "migration",
+  "eval",
+  "shock",
+  "custom-skus",
   "audit",
 ];
 
@@ -73,20 +97,158 @@ function ModelsPage() {
     void navigate({ search: { tab: next === "guide" ? undefined : next }, replace: true });
   };
   const [accessFilter, setAccessFilter] = useState("All");
-  const entries =
-    accessFilter === "All"
-      ? modelComparisonEntries
-      : modelComparisonEntries.filter((entry) => entry.accessModel === accessFilter);
+  const [tableQuery, setTableQuery] = useState("");
+  const [billingTraitFilter, setBillingTraitFilter] = useState<
+    "all" | "zdr" | "cliff" | "thinking"
+  >("all");
+  const [billingSortKey, setBillingSortKey] = useState<
+    "default" | "name" | "input" | "cached" | "context"
+  >("default");
+  const [billingSortDir, setBillingSortDir] = useState<"asc" | "desc">("asc");
 
-  const billingEntries =
-    accessFilter === "All"
-      ? modelCatalogue
-      : modelCatalogue.filter((entry) => {
-          if (accessFilter === "Proprietary") return entry.accessModel === "proprietary";
-          if (accessFilter === "Open weight") return entry.accessModel === "open-weight";
-          if (accessFilter === "Open source") return entry.accessModel === "open-source";
-          return false;
-        });
+  const normalizedQuery = tableQuery.trim().toLowerCase();
+
+  const entries = useMemo(() => {
+    return modelComparisonEntries.filter((entry) => {
+      if (accessFilter !== "All" && entry.accessModel !== accessFilter) return false;
+      if (!normalizedQuery) return true;
+      return (
+        entry.name.toLowerCase().includes(normalizedQuery) ||
+        entry.role.toLowerCase().includes(normalizedQuery) ||
+        entry.capabilities.toLowerCase().includes(normalizedQuery) ||
+        entry.pricing.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [accessFilter, normalizedQuery]);
+
+  const billingEntries = useMemo(() => {
+    const filtered = modelCatalogue.filter((entry) => {
+      if (accessFilter === "Proprietary" && entry.accessModel !== "proprietary") return false;
+      if (accessFilter === "Open weight" && entry.accessModel !== "open-weight") return false;
+      if (accessFilter === "Open source" && entry.accessModel !== "open-source") return false;
+      if (billingTraitFilter === "zdr" && !entry.zdrEligible) return false;
+      if (billingTraitFilter === "cliff" && entry.longContextThreshold === null) return false;
+      if (billingTraitFilter === "thinking" && !entry.thinkingAlwaysOn) return false;
+      if (!normalizedQuery) return true;
+      return (
+        entry.name.toLowerCase().includes(normalizedQuery) ||
+        entry.provider.toLowerCase().includes(normalizedQuery) ||
+        entry.notes.toLowerCase().includes(normalizedQuery)
+      );
+    });
+
+    if (billingSortKey === "default") return filtered;
+    const sorted = [...filtered];
+    sorted.sort((a, b) => {
+      let cmp = 0;
+      if (billingSortKey === "name") {
+        cmp = a.name.localeCompare(b.name);
+      } else if (billingSortKey === "input") {
+        cmp = (a.inputPrice ?? Number.MAX_SAFE_INTEGER) - (b.inputPrice ?? Number.MAX_SAFE_INTEGER);
+      } else if (billingSortKey === "cached") {
+        cmp =
+          (a.cachedInputPrice ?? Number.MAX_SAFE_INTEGER) -
+          (b.cachedInputPrice ?? Number.MAX_SAFE_INTEGER);
+      } else if (billingSortKey === "context") {
+        cmp = a.contextTokens - b.contextTokens;
+      }
+      return billingSortDir === "asc" ? cmp : -cmp;
+    });
+    return sorted;
+  }, [accessFilter, billingTraitFilter, normalizedQuery, billingSortKey, billingSortDir]);
+
+  const toggleBillingSort = (key: Exclude<typeof billingSortKey, "default">) => {
+    if (billingSortKey === key) {
+      setBillingSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setBillingSortKey(key);
+      setBillingSortDir("asc");
+    }
+  };
+
+  const csvCell = (val: string | number | null | undefined) => {
+    const raw = val === null || val === undefined ? "" : String(val);
+    const safe = typeof val === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replaceAll('"', '""')}"`;
+  };
+
+  const exportBillingCsv = () => {
+    const headers = [
+      "Model",
+      "Provider",
+      "AccessModel",
+      "InputPer1MUsd",
+      "OutputPer1MUsd",
+      "CachedInputPer1MUsd",
+      "ContextTokens",
+      "LongContextCliffTokens",
+      "AlwaysOnThinking",
+      "ZdrEligible",
+      "VerifiedDate",
+    ];
+    const rows = billingEntries.map((item) =>
+      [
+        item.name,
+        item.provider,
+        item.accessModel,
+        item.inputPrice ?? "self-hosted",
+        item.outputPrice ?? "self-hosted",
+        item.cachedInputPrice ?? "",
+        item.contextTokens,
+        item.longContextThreshold ?? "",
+        item.thinkingAlwaysOn ? "Yes" : "No",
+        item.zdrEligible ? "Yes" : "No",
+        item.verifiedDate,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tokenops-models-billing-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportGuideCsv = () => {
+    const headers = [
+      "ModelOrFramework",
+      "Role",
+      "AccessModel",
+      "Capabilities",
+      "ContextLimit",
+      "Pricing",
+      "Latency",
+      "Deployment",
+      "License",
+    ];
+    const rows = entries.map((entry) =>
+      [
+        entry.name,
+        entry.role,
+        entry.accessModel,
+        entry.capabilities,
+        entry.contextLimit,
+        entry.pricing,
+        entry.latency,
+        entry.deployment,
+        entry.license,
+      ]
+        .map(csvCell)
+        .join(","),
+    );
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tokenops-models-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <section className="stack">
@@ -160,6 +322,33 @@ function ModelsPage() {
           <button
             type="button"
             role="tab"
+            aria-selected={viewMode === "eval"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "eval" ? "active" : ""}`}
+            onClick={() => setViewMode("eval")}
+          >
+            Pareto Eval Matrix
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "shock"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "shock" ? "active" : ""}`}
+            onClick={() => setViewMode("shock")}
+          >
+            Pricing Shock
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === "custom-skus"}
+            className={`filter-tab whitespace-nowrap ${viewMode === "custom-skus" ? "active" : ""}`}
+            onClick={() => setViewMode("custom-skus")}
+          >
+            Custom SKUs{profile.customModels.length > 0 ? ` (${profile.customModels.length})` : ""}
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={viewMode === "audit"}
             className={`filter-tab whitespace-nowrap ${viewMode === "audit" ? "active" : ""}`}
             onClick={() => setViewMode("audit")}
@@ -167,10 +356,8 @@ function ModelsPage() {
             Freshness &amp; Promo Audit
           </button>
         </div>
-        {viewMode !== "ecosystem" &&
-          viewMode !== "multimodal" &&
-          viewMode !== "migration" &&
-          viewMode !== "audit" && (
+        {(viewMode === "guide" || viewMode === "billing") && (
+          <div className="flex flex-wrap items-center gap-2">
             <div className="filter-tabs" aria-label="Filter model access">
               {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
                 <button
@@ -183,11 +370,68 @@ function ModelsPage() {
                 </button>
               ))}
             </div>
-          )}
+            <div className="relative min-w-[180px]">
+              <Search
+                size={13}
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={tableQuery}
+                onChange={(e) => setTableQuery(e.target.value)}
+                placeholder="Search models..."
+                aria-label="Search models table"
+                className="w-full rounded-lg border border-border bg-card py-1.5 pr-3 pl-8 text-xs text-foreground"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={viewMode === "billing" ? exportBillingCsv : exportGuideCsv}
+              className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
+            >
+              <Download size={13} aria-hidden="true" />
+              <span>Export Filtered CSV</span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {viewMode === "billing" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="filter-tabs" aria-label="Filter billing traits">
+            {(
+              [
+                { id: "all", label: `All billing rows (${billingEntries.length})` },
+                { id: "zdr", label: "ZDR Eligible" },
+                { id: "cliff", label: "Long-Context Cliff" },
+                { id: "thinking", label: "Always-On Thinking" },
+              ] as const
+            ).map((trait) => (
+              <button
+                key={trait.id}
+                type="button"
+                onClick={() => setBillingTraitFilter(trait.id)}
+                className={`filter-tab whitespace-nowrap ${billingTraitFilter === trait.id ? "active" : ""}`}
+              >
+                {trait.label}
+              </button>
+            ))}
+          </div>
+          <span>
+            Click column headers to sort by name, input rate, cache read, or context window.
+          </span>
+        </div>
+      )}
 
       {viewMode === "audit" ? (
         <PricingAuditPanel />
+      ) : viewMode === "eval" ? (
+        <ParetoEvalMatrixPanel />
+      ) : viewMode === "shock" ? (
+        <PricingShockPanel />
+      ) : viewMode === "custom-skus" ? (
+        <CustomModelSkusPanel />
       ) : viewMode === "migration" ? (
         <MigrationAndEdpPanel />
       ) : viewMode === "multimodal" ? (
@@ -432,10 +676,58 @@ function ModelsPage() {
           <table className="w-full min-w-[1040px] border-collapse text-left text-sm tabular-nums">
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground">
-                <th className="p-4 font-semibold text-foreground">Model</th>
-                <th className="p-4 font-semibold text-foreground">Input / Output ($/1M)</th>
-                <th className="p-4 font-semibold text-foreground">Cache Read / Write</th>
-                <th className="p-4 font-semibold text-foreground">Context Cliff</th>
+                <th className="p-4 font-semibold text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => toggleBillingSort("name")}
+                    className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-money-text"
+                  >
+                    <span>Model</span>
+                    <ArrowUpDown size={12} aria-hidden="true" />
+                    {billingSortKey === "name" && (
+                      <span>{billingSortDir === "asc" ? "↑" : "↓"}</span>
+                    )}
+                  </button>
+                </th>
+                <th className="p-4 font-semibold text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => toggleBillingSort("input")}
+                    className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-money-text"
+                  >
+                    <span>Input / Output ($/1M)</span>
+                    <ArrowUpDown size={12} aria-hidden="true" />
+                    {billingSortKey === "input" && (
+                      <span>{billingSortDir === "asc" ? "↑" : "↓"}</span>
+                    )}
+                  </button>
+                </th>
+                <th className="p-4 font-semibold text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => toggleBillingSort("cached")}
+                    className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-money-text"
+                  >
+                    <span>Cache Read / Write</span>
+                    <ArrowUpDown size={12} aria-hidden="true" />
+                    {billingSortKey === "cached" && (
+                      <span>{billingSortDir === "asc" ? "↑" : "↓"}</span>
+                    )}
+                  </button>
+                </th>
+                <th className="p-4 font-semibold text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => toggleBillingSort("context")}
+                    className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-money-text"
+                  >
+                    <span>Context Cliff</span>
+                    <ArrowUpDown size={12} aria-hidden="true" />
+                    {billingSortKey === "context" && (
+                      <span>{billingSortDir === "asc" ? "↑" : "↓"}</span>
+                    )}
+                  </button>
+                </th>
                 <th className="p-4 font-semibold text-foreground">Thinking &amp; Retention</th>
                 <th className="p-4 font-semibold text-foreground">Verified</th>
               </tr>

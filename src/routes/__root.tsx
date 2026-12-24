@@ -18,6 +18,7 @@ import { MobileTabBar } from "@/components/MobileTabBar";
 import { EmailLinkCompletion } from "@/components/EmailLinkCompletion";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
+import { BusinessCaseTray } from "@/components/BusinessCaseTray";
 import { DEFAULT_THEME, THEME_COLOR, THEME_HEAD_SCRIPT } from "@/lib/theme";
 import { RELEASE_VERSION } from "@/lib/release";
 import { canonicalLink, SITE_ORIGIN } from "@/lib/canonical";
@@ -195,6 +196,7 @@ function RootComponent() {
       <WorkspaceProvider>
         <EmailLinkCompletion />
         <KeyboardShortcutsDialog />
+        <BusinessCaseTray />
         <div className="to-bg-glow" aria-hidden="true" />
         <div className="to-bg-grid" aria-hidden="true" />
         <div className="tokenops-root flex min-h-screen flex-col">
