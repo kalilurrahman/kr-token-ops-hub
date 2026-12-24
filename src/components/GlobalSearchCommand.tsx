@@ -2,13 +2,17 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Activity,
+  BarChart3,
   BookOpen,
   Briefcase,
   Calculator,
   Coins,
+  Compass,
   Cpu,
   Download,
+  Eye,
   FileText,
+  GitCompareArrows,
   Keyboard,
   Layers,
   Leaf,
@@ -42,6 +46,9 @@ import {
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { INDUSTRY_BLUEPRINTS } from "@/lib/industry-blueprints";
 import { exportFullBackupFile } from "@/lib/unified-backup";
+import { WORKSPACE_LENS_OPTIONS } from "@/components/RoleLensBar";
+import { dispatchOpenScenarioCompare } from "@/components/WorkspaceScenarioCompareModal";
+import { dispatchOpenOnboardingTour } from "@/components/OnboardingTourModal";
 import type { NavGroup, NavItem } from "@/components/SiteHeader";
 import type { WorkspaceCurrency } from "@/lib/workspace-context";
 
@@ -170,6 +177,330 @@ export function GlobalSearchCommand({
                 </span>
               </CommandItem>
               <CommandItem
+                value="compare saved workspace scenarios side by side diff snapshot restore"
+                onSelect={() => {
+                  setOpen(false);
+                  dispatchOpenScenarioCompare();
+                }}
+              >
+                <GitCompareArrows strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  Compare Saved Workspace Scenarios ({profile.savedScenarios.length} saved)
+                </span>
+              </CommandItem>
+              <CommandItem
+                value="home 30 second finops roi diagnostic savings estimator payback"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/", hash: "finops-diagnostic" });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Home → 30-Second FinOps ROI Diagnostic</span>
+              </CommandItem>
+              <CommandItem
+                value="dashboard live simulated token stream circuit breaker feed velocity"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "gateway" },
+                    hash: "live-token-stream",
+                  });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Live Simulated Token Stream &amp; Circuit Breaker Feed</span>
+              </CommandItem>
+              <CommandItem
+                value="governance litellm kong gateway yaml github actions pr cost gate otel focus sdk deploy config generator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "deploy" } });
+                }}
+              >
+                <Terminal strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → LiteLLM YAML, GitHub PR Cost-Gate &amp; OTel SDK Generator</span>
+              </CommandItem>
+              <CommandItem
+                value="governance agentic multi tenant llm gateway circuit breaker simulator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "gateway" } });
+                }}
+              >
+                <Cpu strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Agentic Multi-Tenant Gateway Simulator</span>
+              </CommandItem>
+              <CommandItem
+                value="models head to head side by side 2 to 4 model workload comparator pricing cliff zdr"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/models", search: { tab: "compare" } });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Models → Side-by-Side 2–4 Model Workload Comparator</span>
+              </CommandItem>
+              <CommandItem
+                value="optimize before after prompt diff token prefix cache breaker monthly cost estimator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/optimize",
+                    search: { tab: "prompt-diff" },
+                    hash: "prompt-diff",
+                  });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → Before vs. After Prompt Diff Cost Estimator</span>
+              </CommandItem>
+              <CommandItem
+                value="training tokenops finops certification quiz exam local certificate badge"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/training",
+                    search: { course: undefined, module: undefined, tab: "exam" },
+                    hash: "certification-exam",
+                  });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Training → Interactive TokenOps Certification Exam (10 Qs)</span>
+              </CommandItem>
+              <CommandItem
+                value="tracker historical run counterfactual replay alternate models batch savings"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/token-tracker",
+                    search: { tab: "replay" },
+                    hash: "counterfactual-replay",
+                  });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Tracker → Historical Run Counterfactual Replay</span>
+              </CommandItem>
+              <CommandItem
+                value="optimize multi agent dag node cost fan out retry modeler workflow"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/optimize",
+                    search: { tab: "dag" },
+                    hash: "agent-dag-modeler",
+                  });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → Multi-Agent DAG Cost &amp; Retry Modeler</span>
+              </CommandItem>
+              <CommandItem
+                value="open noisy neighbor tenant cogs gross margin heatmap dashboard saas"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "margins" },
+                    hash: "tenant-margin-heatmap",
+                  });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Noisy-Neighbor Tenant COGS &amp; Margin Heatmap</span>
+              </CommandItem>
+              <CommandItem
+                value="open internal team showback invoice allocation rule builder governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "showback" } });
+                }}
+              >
+                <BarChart3 strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Internal Team Showback &amp; Allocation Builder</span>
+              </CommandItem>
+              <CommandItem
+                value="open executive board packet builder markdown print pdf governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "packet" } });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Executive Board Packet Builder</span>
+              </CommandItem>
+              <CommandItem
+                value="open payload format compaction diff json yaml csv toon optimize"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/optimize", hash: "payload-compaction" });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → Payload Format Compaction Diff (JSON/YAML/CSV/TOON)</span>
+              </CommandItem>
+              <CommandItem
+                value="open agent memory compaction curve 5 to 60 turns optimize"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/optimize", hash: "memory-compaction" });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Optimize → Agent Memory Compaction Curve (5–60 Turns)</span>
+              </CommandItem>
+              <CommandItem
+                value="open gateway failover 429 retry storm latency slo simulator calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", hash: "gateway-resilience" });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → Gateway Failover, 429 Retry &amp; SLO Simulator</span>
+              </CommandItem>
+              <CommandItem
+                value="open cache ttl arrival pattern keep alive ping roi simulator calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", hash: "cache-warmup-sim" });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → Cache TTL Warmup &amp; Keep-Alive Ping Lab</span>
+              </CommandItem>
+              <CommandItem
+                value="coding agent seat flat license byok roi engineering calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", hash: "coding-agent-roi" });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → Coding Agent Seat vs. API BYOK ROI</span>
+              </CommandItem>
+              <CommandItem
+                value="image video tts media generation multimodal cost estimator calculator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", hash: "media-generation-cost" });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator → Image, Video &amp; Neural TTS Cost Estimator</span>
+              </CommandItem>
+              <CommandItem
+                value="finops telemetry tag focus completeness auditor unallocated spend governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "tags" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → FinOps Telemetry Tag &amp; FOCUS Auditor</span>
+              </CommandItem>
+              <CommandItem
+                value="prompt pii secret leak denial of wallet cost injection sanitizer governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "sanitizer" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Prompt PII, Secret &amp; Cost-Injection Sanitizer</span>
+              </CommandItem>
+              <CommandItem
+                value="interactive onboarding workflow tour walkthrough guide help"
+                onSelect={() => {
+                  setOpen(false);
+                  dispatchOpenOnboardingTour();
+                }}
+              >
+                <Compass strokeWidth={1.75} aria-hidden="true" />
+                <span>Launch Interactive Onboarding Tour (6 Key Workflows)</span>
+              </CommandItem>
+              <CommandItem
+                value="open otel langfuse trace waterfall cost debugger tracker span waste"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/token-tracker", hash: "trace-debugger" });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Tracker → OTel &amp; Langfuse Trace Waterfall Cost Debugger</span>
+              </CommandItem>
+              <CommandItem
+                value="open multi cloud edp macc cud commit optimizer dashboard portfolio"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "forecast" },
+                    hash: "cloud-commit-optimizer",
+                  });
+                }}
+              >
+                <Coins strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Multi-Cloud EDP, MACC &amp; CUD Commit Optimizer</span>
+              </CommandItem>
+              <CommandItem
+                value="open 12 month probabilistic budget forecast p10 p90 bands dashboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "forecast" },
+                    hash: "budget-forecast-bands",
+                  });
+                }}
+              >
+                <Activity strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → 12-Month Budget Forecast (P10–P90 Bands)</span>
+              </CommandItem>
+              <CommandItem
+                value="open cost variance bridge waterfall chart qbr dashboard cfo"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "forecast" },
+                    hash: "variance-bridge",
+                  });
+                }}
+              >
+                <BarChart3 strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Cost Variance Bridge Waterfall Chart</span>
+              </CommandItem>
+              <CommandItem
+                value="open enterprise ai contract clause sla checklist auditor redline memo governance"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "contracts" } });
+                }}
+              >
+                <Scale strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Enterprise AI Contract &amp; SLA Auditor</span>
+              </CommandItem>
+              {WORKSPACE_LENS_OPTIONS.map((lens) => (
+                <CommandItem
+                  key={lens.value}
+                  value={`switch role lens ${lens.label.toLowerCase()} cfo engineer finops`}
+                  onSelect={() => {
+                    updateProfile({ activeLens: lens.value });
+                    setOpen(false);
+                  }}
+                >
+                  <Eye strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    Switch role lens to {lens.label}
+                    {profile.activeLens === lens.value ? " (active)" : ""}
+                  </span>
+                </CommandItem>
+              ))}
+              <CommandItem
                 value="open pareto model migration eval matrix scatter cost quality models tab"
                 onSelect={() => {
                   setOpen(false);
@@ -291,7 +622,11 @@ export function GlobalSearchCommand({
                 value="open live multi agent token simulator swarm anomaly suite dashboard"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/dashboard", hash: "live-anomaly-suite" });
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "gateway" },
+                    hash: "live-anomaly-suite",
+                  });
                 }}
               >
                 <Activity strokeWidth={1.75} aria-hidden="true" />
@@ -301,7 +636,11 @@ export function GlobalSearchCommand({
                 value="open automated circuit breaker webhook rules slack pagerduty envoy dashboard"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/dashboard", hash: "circuit-breaker-rules" });
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "forecast" },
+                    hash: "circuit-breaker-rules",
+                  });
                 }}
               >
                 <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
@@ -341,7 +680,11 @@ export function GlobalSearchCommand({
                 value="open month-end finops close pack dashboard exporter"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/dashboard", hash: "month-end-close-pack" });
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "ops" },
+                    hash: "month-end-close-pack",
+                  });
                 }}
               >
                 <FileText strokeWidth={1.75} aria-hidden="true" />
@@ -431,7 +774,11 @@ export function GlobalSearchCommand({
                 value="open dashboard greenops carbon emissions estimator"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/dashboard", hash: "greenops-emissions" });
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "ops" },
+                    hash: "greenops-emissions",
+                  });
                 }}
               >
                 <Leaf strokeWidth={1.75} aria-hidden="true" />
@@ -441,7 +788,11 @@ export function GlobalSearchCommand({
                 value="open dashboard team budget caps variance alerts"
                 onSelect={() => {
                   setOpen(false);
-                  void navigate({ to: "/dashboard", hash: "team-budgets-heading" });
+                  void navigate({
+                    to: "/dashboard",
+                    search: { tab: "margins" },
+                    hash: "team-budgets-heading",
+                  });
                 }}
               >
                 <Coins strokeWidth={1.75} aria-hidden="true" />

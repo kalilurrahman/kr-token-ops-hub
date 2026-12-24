@@ -105,6 +105,48 @@ export const GLOBAL_CALCULATORS: readonly GlobalCalculatorEntry[] = [
     keywords: "saas tier seat pricing credit pack top up overage gross margin power user",
     hash: "saas-tier-designer",
   },
+  {
+    id: "eval-suite-cost",
+    label: "LLM-as-a-Judge & CI Eval Suite Spend Estimator",
+    keywords: "eval judge llm ci pr nightly golden set sampling cascade quality",
+    hash: "eval-suite-cost",
+  },
+  {
+    id: "finetune-crossover",
+    label: "Fine-Tuning vs. Prompt-Caching Cumulative Crossover Chart",
+    keywords: "fine tuning sft lora prompt caching paygo crossover 18 month tco retrain",
+    hash: "finetune-crossover",
+  },
+  {
+    id: "kv-cache-sizer",
+    label: "KV-Cache VRAM, Quantization & Concurrency Hardware Sizer",
+    keywords: "kv cache vram quantization fp8 int4 awq concurrency h100 h200 b200 mi300x",
+    hash: "kv-cache-sizer",
+  },
+  {
+    id: "gateway-resilience",
+    label: "AI Gateway Failover, 429 Retry-Storm & Latency SLO Simulator",
+    keywords: "gateway failover 429 retry storm circuit breaker latency slo penalty timeout",
+    hash: "gateway-resilience",
+  },
+  {
+    id: "cache-warmup-sim",
+    label: "Cache TTL Arrival-Pattern & Keep-Alive Ping ROI Simulator",
+    keywords: "cache ttl warmup keep alive ping diurnal arrival shard expiry 5m 1h",
+    hash: "cache-warmup-sim",
+  },
+  {
+    id: "coding-agent-roi",
+    label: "Coding Agent Seat vs. API BYOK ROI Calculator",
+    keywords: "coding agent cursor claude code flat seat byok cohort hybrid",
+    hash: "coding-agent-roi",
+  },
+  {
+    id: "media-generation-cost",
+    label: "Image, Video & Neural TTS Media Generation Cost Estimator",
+    keywords: "image video veo sora imagen tts neural audio cdn cache draft preview media",
+    hash: "media-generation-cost",
+  },
 ];
 
 export interface GlobalStudioModule {

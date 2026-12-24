@@ -10,9 +10,18 @@ import {
   RefreshCw,
   Search,
   Share2,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { Route } from "@/routes/calculator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { AdvancedCalculators } from "@/components/advanced-calculators";
 import { LastReviewed } from "@/components/LastReviewed";
 import { OptimizationCalculators } from "@/components/optimization-calculators";
@@ -44,17 +53,94 @@ import { CascadeRoutingCalculator } from "./CascadeRoutingCalculator";
 import { RagRerankerTcoCalculator } from "./RagRerankerTcoCalculator";
 import { PtuCapacityPlanner } from "./PtuCapacityPlanner";
 import { SaasTierDesignerCalculator } from "./SaasTierDesignerCalculator";
+import { EvalSuiteCostCalculator } from "./EvalSuiteCostCalculator";
+import { FinetuneCrossoverCalculator } from "./FinetuneCrossoverCalculator";
+import { KvCacheHardwareSizer } from "./KvCacheHardwareSizer";
+import { GatewayResilienceCalculator } from "./GatewayResilienceCalculator";
+import { CacheWarmupSimulator } from "./CacheWarmupSimulator";
+import { CodingAgentRoiCalculator } from "./CodingAgentRoiCalculator";
+import { MediaGenerationCostCalculator } from "./MediaGenerationCostCalculator";
 
 type CalcCategory = CalculatorCategoryParam;
 
 const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
-  { id: "all", label: "All calculators (31)" },
+  { id: "all", label: "All calculators (38)" },
   { id: "billing", label: "2026 Billing Mechanics" },
   { id: "platform", label: "Platform & SaaS Margin" },
   { id: "multimodal", label: "Voice & Vision" },
   { id: "agents", label: "Agents & Quality" },
   { id: "routing", label: "Routing, RAG & Batch" },
   { id: "infra", label: "Infra, PTU & TCO" },
+];
+
+type CalcGoalId =
+  "all" | "cut-bill" | "saas-margins" | "agent-loops" | "infra-gpu" | "multimodal-seats";
+
+const CALC_GOALS: readonly {
+  id: CalcGoalId;
+  label: string;
+  description: string;
+  moduleIds?: readonly string[];
+}[] = [
+  {
+    id: "all",
+    label: "All Goals",
+    description: "Show every TokenOps economics suite",
+  },
+  {
+    id: "cut-bill",
+    label: "Cut API Bill Fast",
+    description: "Caching, cascade routing, batch arbitrage & billing traps",
+    moduleIds: [
+      "billing-traps",
+      "optimization-suite",
+      "cascade-tuner",
+      "semantic-cache",
+      "batch-arbitrage",
+      "model-routing",
+      "cache-warmup-sim",
+      "caching-roi",
+    ],
+  },
+  {
+    id: "saas-margins",
+    label: "Protect SaaS Margins",
+    description: "Seat tiers, credit packs, noisy neighbors & budgets",
+    moduleIds: ["saas-tier-designer", "platform-saas", "budget-planner", "tco-estimator"],
+  },
+  {
+    id: "agent-loops",
+    label: "Control Agent Loops",
+    description: "Runaway turns, reasoning effort, evals & schema overhead",
+    moduleIds: [
+      "multi-agent-loop",
+      "reasoning-tuner",
+      "structured-output",
+      "eval-suite-cost",
+      "advanced-decision",
+      "gateway-resilience",
+    ],
+  },
+  {
+    id: "infra-gpu",
+    label: "Infra & GPU Sizing",
+    description: "PTU/GSU commitments, KV-cache VRAM, fine-tuning & RAG TCO",
+    moduleIds: [
+      "ptu-capacity",
+      "finetune-crossover",
+      "kv-cache-sizer",
+      "gpu-tco",
+      "self-hosted",
+      "rag-reranker-tco",
+      "rag-pipeline",
+    ],
+  },
+  {
+    id: "multimodal-seats",
+    label: "Multimodal & Seats",
+    description: "Voice/Vision OCR, image/video/TTS media & coding agent seats",
+    moduleIds: ["multimodal-voice-vision", "media-generation-cost", "coding-agent-roi"],
+  },
 ];
 
 interface CalcModuleSpec {
@@ -95,6 +181,20 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     render: () => <MultimodalCalculators />,
   },
   {
+    id: "media-generation-cost",
+    category: "multimodal",
+    title: "Image, Video & Neural TTS Media Generation Cost Estimator",
+    keywords: "image video veo sora imagen tts neural audio cdn cache draft preview media",
+    render: () => <MediaGenerationCostCalculator />,
+  },
+  {
+    id: "coding-agent-roi",
+    category: "agents",
+    title: "Coding Agent Seat vs. API BYOK ROI Calculator",
+    keywords: "coding agent cursor claude code seat flat license byok api cohort hybrid",
+    render: () => <CodingAgentRoiCalculator />,
+  },
+  {
     id: "multi-agent-loop",
     category: "agents",
     title: "Multi-Agent Loop & Circuit-Breaker Simulator",
@@ -121,6 +221,13 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     title: "Optimization Levers Suite",
     keywords: "optimization caching batch prompt compression",
     render: () => <OptimizationCalculators />,
+  },
+  {
+    id: "eval-suite-cost",
+    category: "agents",
+    title: "LLM-as-a-Judge & CI Eval Suite Spend Estimator",
+    keywords: "eval judge llm ci pr nightly golden set sampling cascade quality",
+    render: () => <EvalSuiteCostCalculator />,
   },
   {
     id: "advanced-decision",
@@ -179,6 +286,34 @@ const CALC_MODULES: readonly CalcModuleSpec[] = [
     render: () => <PtuCapacityPlanner />,
   },
   {
+    id: "finetune-crossover",
+    category: "infra",
+    title: "Fine-Tuning vs. Prompt-Caching Cumulative Crossover Chart",
+    keywords: "fine tuning sft lora prompt caching paygo crossover 18 month tco retrain",
+    render: () => <FinetuneCrossoverCalculator />,
+  },
+  {
+    id: "kv-cache-sizer",
+    category: "infra",
+    title: "KV-Cache VRAM, Quantization & Concurrency Hardware Sizer",
+    keywords: "kv cache vram quantization fp8 int4 awq concurrency h100 h200 b200 mi300x",
+    render: () => <KvCacheHardwareSizer />,
+  },
+  {
+    id: "gateway-resilience",
+    category: "infra",
+    title: "AI Gateway Failover, 429 Retry-Storm & Latency SLO Simulator",
+    keywords: "gateway failover 429 retry storm circuit breaker latency slo penalty timeout",
+    render: () => <GatewayResilienceCalculator />,
+  },
+  {
+    id: "cache-warmup-sim",
+    category: "infra",
+    title: "Cache TTL Arrival-Pattern & Keep-Alive Ping ROI Simulator",
+    keywords: "cache ttl warmup keep alive ping diurnal arrival shard expiry 5m 1h",
+    render: () => <CacheWarmupSimulator />,
+  },
+  {
     id: "gpu-tco",
     category: "infra",
     title: "Self-Hosted GPU Cluster vs. Hosted API Break-Even",
@@ -232,6 +367,8 @@ export function SavingsCalculator() {
   const [activeCategory, setActiveCategory] = useState<CalcCategory>(() =>
     typeof search.cat === "string" ? (search.cat as CalcCategory) : "all",
   );
+  const [activeGoal, setActiveGoal] = useState<CalcGoalId>("all");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [calcQuery, setCalcQuery] = useState(() => (typeof search.q === "string" ? search.q : ""));
   const [showPinnedOnly, setShowPinnedOnly] = useState(false);
   const [workspaceSynced, setWorkspaceSynced] = useState(false);
@@ -294,10 +431,17 @@ export function SavingsCalculator() {
     updateProfile({ pinnedCalculators: next });
   };
 
+  const activeGoalSpec = useMemo(
+    () => CALC_GOALS.find((g) => g.id === activeGoal) ?? CALC_GOALS[0],
+    [activeGoal],
+  );
+
   const visibleModules = useMemo(() => {
     const q = calcQuery.trim().toLowerCase();
+    const goalIds = activeGoalSpec.moduleIds ? new Set(activeGoalSpec.moduleIds) : null;
     return CALC_MODULES.filter((mod) => {
       if (activeCategory !== "all" && mod.category !== activeCategory) return false;
+      if (goalIds && !goalIds.has(mod.id)) return false;
       if (showPinnedOnly && !pinnedSet.has(mod.id)) return false;
       if (!q) return true;
       return (
@@ -306,7 +450,22 @@ export function SavingsCalculator() {
         mod.id.toLowerCase().includes(q)
       );
     }).sort((a, b) => Number(pinnedSet.has(b.id)) - Number(pinnedSet.has(a.id)));
-  }, [activeCategory, calcQuery, pinnedSet, showPinnedOnly]);
+  }, [activeCategory, activeGoalSpec, calcQuery, pinnedSet, showPinnedOnly]);
+
+  const jumpToModule = (modId: string) => {
+    setDrawerOpen(false);
+    // Ensure the selected module is visible if filtered out
+    const targetMod = CALC_MODULES.find((m) => m.id === modId);
+    if (targetMod && !visibleModules.some((m) => m.id === modId)) {
+      setActiveCategory("all");
+      setActiveGoal("all");
+      setShowPinnedOnly(false);
+      setCalcQuery("");
+    }
+    window.setTimeout(() => {
+      document.getElementById(modId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 90);
+  };
 
   const summary = useMemo(
     () =>
@@ -390,12 +549,12 @@ export function SavingsCalculator() {
         <p className="eyebrow">Calculators</p>
         <h1>TokenOps Economics &amp; Savings Calculators</h1>
         <p>
-          Thirty-one calculators derived from the model catalogue verified {pricingReviewedDate} —
+          Thirty-eight calculators derived from the model catalogue verified {pricingReviewedDate} —
           covering SaaS tier &amp; credit-pack gross margins, PTU/GSU diurnal capacity &amp; burst
-          spillover, cached-read rates, cache-write surcharges, reasoning-token taxes, confidence
-          cascade routing, RAG chunking and reranker TCO, long-context cliffs, MCP fan-out,
-          Voice/Realtime audio, Vision/PDF hybrid routing, fine-tune break-even, and self-hosted GPU
-          economics.
+          spillover, coding agent seat vs. BYOK ROI, image/video/TTS generation, cached-read rates,
+          cache-write surcharges, reasoning-token taxes, confidence cascade routing, RAG chunking
+          and reranker TCO, long-context cliffs, MCP fan-out, fine-tune break-even, and self-hosted
+          GPU economics.
         </p>
         {hasSharedParams && (
           <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-lg border border-saving/40 bg-saving/10 px-3 py-1.5 text-xs text-foreground">
@@ -590,6 +749,116 @@ export function SavingsCalculator() {
         </div>
       </div>
 
+      {/* Sticky Calculator Finder & Mobile Quick-Jump Drawer */}
+      <div className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+            {CALC_GOALS.map((goal) => {
+              const isActive = activeGoal === goal.id;
+              return (
+                <button
+                  key={goal.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setActiveGoal(goal.id);
+                    if (goal.id !== "all") setActiveCategory("all");
+                  }}
+                  className={`min-h-10 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {goal.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap hover:bg-primary/15"
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>Browse All ({visibleModules.length})</span>
+              </button>
+            </SheetTrigger>
+            <SheetContent
+              side="bottom"
+              className="max-h-[82vh] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-8 pt-5"
+            >
+              <SheetHeader className="text-left">
+                <SheetTitle>Calculator Finder &amp; Quick Jump</SheetTitle>
+                <SheetDescription>
+                  Filter by FinOps goal or jump straight to any of the 38 TokenOps calculators.
+                </SheetDescription>
+              </SheetHeader>
+
+              <div className="mt-4 grid gap-3">
+                <div className="relative">
+                  <Search
+                    size={15}
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={calcQuery}
+                    onChange={(e) => setCalcQuery(e.target.value)}
+                    placeholder="Search calculators (e.g. gpu, cache, seat, media, ptu)..."
+                    className="min-h-11 w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-sm text-foreground"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {CALC_GOALS.map((goal) => (
+                    <button
+                      key={goal.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveGoal(goal.id);
+                        if (goal.id !== "all") setActiveCategory("all");
+                      }}
+                      className={`min-h-10 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap ${
+                        activeGoal === goal.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-surface-1 text-muted-foreground"
+                      }`}
+                    >
+                      {goal.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid gap-1.5 pt-1">
+                  {visibleModules.map((mod) => (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => jumpToModule(mod.id)}
+                      className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 py-2 text-left text-xs font-medium text-foreground hover:border-primary/60"
+                    >
+                      <span>{mod.title}</span>
+                      <span className="shrink-0 font-mono text-[11px] uppercase text-muted-foreground">
+                        {mod.category}
+                      </span>
+                    </button>
+                  ))}
+                  {visibleModules.length === 0 && (
+                    <p className="py-4 text-center text-xs text-muted-foreground">
+                      No calculators match that search. Try clearing filters.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+
       <div className="filter-tabs" role="tablist" aria-label="Filter calculators by focus">
         {CALC_TABS.map((tab) => (
           <button
@@ -598,7 +867,10 @@ export function SavingsCalculator() {
             role="tab"
             aria-selected={activeCategory === tab.id}
             className={`filter-tab whitespace-nowrap ${activeCategory === tab.id ? "active" : ""}`}
-            onClick={() => setActiveCategory(tab.id)}
+            onClick={() => {
+              setActiveCategory(tab.id);
+              if (tab.id !== "all") setActiveGoal("all");
+            }}
           >
             {tab.label}
           </button>
@@ -618,7 +890,7 @@ export function SavingsCalculator() {
             onChange={(e) => setCalcQuery(e.target.value)}
             placeholder="Filter calculators by keyword (e.g. cascade, gpu, batch, semantic, ocr)..."
             aria-label="Filter calculators by keyword"
-            className="w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-xs text-foreground"
+            className="min-h-11 w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-xs text-foreground"
           />
           {calcQuery && (
             <button
@@ -636,7 +908,7 @@ export function SavingsCalculator() {
           <button
             type="button"
             onClick={() => void copySuiteShareLink()}
-            className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
+            className="secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs"
           >
             {copiedSuiteId === "__view__" ? (
               <Check size={13} aria-hidden="true" />
@@ -650,7 +922,7 @@ export function SavingsCalculator() {
           <button
             type="button"
             onClick={() => setShowPinnedOnly((prev) => !prev)}
-            className={`secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
+            className={`secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
           >
             <Pin size={13} aria-hidden="true" />
             <span>
@@ -668,15 +940,16 @@ export function SavingsCalculator() {
         <ScenarioComparison />
         {visibleModules.length === 0 ? (
           <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            No calculators match your current filter. Clear the keyword search or disable{" "}
-            <strong className="text-foreground">Pinned only</strong> to view all suites.
+            No calculators match your current filter. Clear the keyword search, reset the goal
+            filter, or disable <strong className="text-foreground">Pinned only</strong> to view all
+            suites.
           </div>
         ) : (
           visibleModules.map((mod) => {
             const isPinned = pinnedSet.has(mod.id);
             const isLinkCopied = copiedSuiteId === mod.id;
             return (
-              <div key={mod.id} className="grid gap-2">
+              <div key={mod.id} id={mod.id} className="grid gap-2 scroll-mt-28">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                   <a
                     href={`#${mod.id}`}

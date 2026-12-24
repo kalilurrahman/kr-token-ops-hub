@@ -18,6 +18,7 @@ import { PricingAuditPanel } from "@/components/models/PricingAuditPanel";
 import { ParetoEvalMatrixPanel } from "@/components/models/ParetoEvalMatrixPanel";
 import { PricingShockPanel } from "@/components/models/PricingShockPanel";
 import { CustomModelSkusPanel } from "@/components/models/CustomModelSkusPanel";
+import { ModelComparatorPanel } from "@/components/models/ModelComparatorPanel";
 import { modelComparisonEntries, MODEL_REVIEW_DATE } from "@/lib/model-comparison";
 import {
   embeddingsCatalogue,
@@ -28,6 +29,7 @@ import {
 } from "@/tokenops/data";
 
 export type ModelsViewMode =
+  | "compare"
   | "guide"
   | "billing"
   | "ecosystem"
@@ -39,6 +41,7 @@ export type ModelsViewMode =
   | "audit";
 
 const VALID_TABS: readonly ModelsViewMode[] = [
+  "compare",
   "guide",
   "billing",
   "ecosystem",
@@ -48,6 +51,19 @@ const VALID_TABS: readonly ModelsViewMode[] = [
   "shock",
   "custom-skus",
   "audit",
+];
+
+const MODEL_TAB_META: readonly { id: ModelsViewMode; label: string; shortLabel: string }[] = [
+  { id: "guide", label: "Workload Comparison", shortLabel: "Guide" },
+  { id: "compare", label: "Head-to-Head Compare", shortLabel: "Compare 2–4" },
+  { id: "billing", label: "Billing Traps & ZDR Matrix", shortLabel: "Billing & ZDR" },
+  { id: "ecosystem", label: "Open Hosts, Embeddings & Grounding", shortLabel: "Ecosystem" },
+  { id: "multimodal", label: "Multimodal (Voice, Vision & Media)", shortLabel: "Multimodal" },
+  { id: "migration", label: "Migration & EDP/PTU", shortLabel: "Migration" },
+  { id: "eval", label: "Pareto Eval Matrix", shortLabel: "Pareto Eval" },
+  { id: "shock", label: "Pricing Shock", shortLabel: "Shock" },
+  { id: "custom-skus", label: "Custom SKUs", shortLabel: "Custom SKUs" },
+  { id: "audit", label: "Freshness & Promo Audit", shortLabel: "Audit" },
 ];
 
 export const Route = createFileRoute("/models")({
@@ -272,104 +288,131 @@ function ModelsPage() {
         <LastReviewed page="/models" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="filter-tabs" role="tablist" aria-label="Model matrix view">
+      {/* Sticky Hub Sub-Navigation (Mobile Dropdown + Scroll Chips, Desktop Tabs) */}
+      <div
+        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-3"
+        role="navigation"
+        aria-label="Model intelligence views"
+      >
+        <div className="md:hidden">
+          <label className="sr-only" htmlFor="models-mobile-jumper">
+            Jump to model view
+          </label>
+          <select
+            id="models-mobile-jumper"
+            value={viewMode}
+            onChange={(e) => setViewMode(e.target.value as ModelsViewMode)}
+            className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
+          >
+            {MODEL_TAB_META.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.label}
+                {tab.id === "custom-skus" && profile.customModels.length > 0
+                  ? ` (${profile.customModels.length})`
+                  : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 md:hidden">
+          {MODEL_TAB_META.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setViewMode(tab.id)}
+              className={`min-h-9 shrink-0 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap ${
+                viewMode === tab.id
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              {tab.shortLabel}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="hidden flex-wrap gap-1.5 md:flex"
+          role="tablist"
+          aria-label="Model matrix view"
+        >
+          {MODEL_TAB_META.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === tab.id}
+              className={`min-h-10 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                viewMode === tab.id
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-transparent bg-transparent text-muted-foreground hover:bg-surface-1 hover:text-foreground"
+              }`}
+              onClick={() => setViewMode(tab.id)}
+            >
+              {tab.label}
+              {tab.id === "custom-skus" && profile.customModels.length > 0
+                ? ` (${profile.customModels.length})`
+                : ""}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Compact 2x2 Mobile / 4-col Desktop Catalog KPI Strip */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <div className="rounded-xl border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Catalog Models</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-foreground sm:text-xl">
+            {modelCatalogue.length}
+          </div>
+          <div className="text-[11px] text-muted-foreground">verified {MODEL_REVIEW_DATE}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">ZDR-Eligible Routes</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-saving sm:text-xl">
+            {modelCatalogue.filter((m) => m.zdrEligible).length}
+          </div>
+          <div className="text-[11px] text-muted-foreground">enterprise retention safe</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Long-Context Cliffs</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-money-text sm:text-xl">
+            {modelCatalogue.filter((m) => m.longContextThreshold !== null).length}
+          </div>
+          <div className="text-[11px] text-muted-foreground">models with retroactive repricing</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Active Rate Basis</div>
+          <div className="mt-1 font-mono text-lg font-semibold text-foreground sm:text-xl">
+            {profile.currency}
+            {profile.enterpriseDiscountPct > 0 ? ` -${profile.enterpriseDiscountPct}%` : ""}
+          </div>
           <button
             type="button"
-            role="tab"
-            aria-selected={viewMode === "guide"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "guide" ? "active" : ""}`}
-            onClick={() => setViewMode("guide")}
+            onClick={() => setViewMode("compare")}
+            className="mt-0.5 text-[11px] font-semibold text-primary hover:underline"
           >
-            Workload comparison
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "billing"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "billing" ? "active" : ""}`}
-            onClick={() => setViewMode("billing")}
-          >
-            Billing traps &amp; ZDR matrix
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "ecosystem"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "ecosystem" ? "active" : ""}`}
-            onClick={() => setViewMode("ecosystem")}
-          >
-            Open hosts, embeddings &amp; grounding
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "multimodal"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "multimodal" ? "active" : ""}`}
-            onClick={() => setViewMode("multimodal")}
-          >
-            Multimodal (Voice, Vision &amp; Media)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "migration"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "migration" ? "active" : ""}`}
-            onClick={() => setViewMode("migration")}
-          >
-            Migration &amp; EDP/PTU
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "eval"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "eval" ? "active" : ""}`}
-            onClick={() => setViewMode("eval")}
-          >
-            Pareto Eval Matrix
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "shock"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "shock" ? "active" : ""}`}
-            onClick={() => setViewMode("shock")}
-          >
-            Pricing Shock
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "custom-skus"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "custom-skus" ? "active" : ""}`}
-            onClick={() => setViewMode("custom-skus")}
-          >
-            Custom SKUs{profile.customModels.length > 0 ? ` (${profile.customModels.length})` : ""}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === "audit"}
-            className={`filter-tab whitespace-nowrap ${viewMode === "audit" ? "active" : ""}`}
-            onClick={() => setViewMode("audit")}
-          >
-            Freshness &amp; Promo Audit
+            Compare 2–4 models →
           </button>
         </div>
-        {(viewMode === "guide" || viewMode === "billing") && (
+      </div>
+
+      {(viewMode === "guide" || viewMode === "billing") && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="filter-tabs" aria-label="Filter model access">
+            {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
+              <button
+                type="button"
+                className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
+                key={filter}
+                onClick={() => setAccessFilter(filter)}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="filter-tabs" aria-label="Filter model access">
-              {["All", "Proprietary", "Open weight", "Open source", "Framework"].map((filter) => (
-                <button
-                  type="button"
-                  className={`filter-tab whitespace-nowrap ${accessFilter === filter ? "active" : ""}`}
-                  key={filter}
-                  onClick={() => setAccessFilter(filter)}
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
             <div className="relative min-w-[180px]">
               <Search
                 size={13}
@@ -382,20 +425,20 @@ function ModelsPage() {
                 onChange={(e) => setTableQuery(e.target.value)}
                 placeholder="Search models..."
                 aria-label="Search models table"
-                className="w-full rounded-lg border border-border bg-card py-1.5 pr-3 pl-8 text-xs text-foreground"
+                className="min-h-10 w-full rounded-lg border border-border bg-card py-1.5 pr-3 pl-8 text-xs text-foreground"
               />
             </div>
             <button
               type="button"
               onClick={viewMode === "billing" ? exportBillingCsv : exportGuideCsv}
-              className="secondary-action whitespace-nowrap !py-1.5 !px-3 text-xs"
+              className="secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs"
             >
               <Download size={13} aria-hidden="true" />
               <span>Export Filtered CSV</span>
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {viewMode === "billing" && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -424,7 +467,9 @@ function ModelsPage() {
         </div>
       )}
 
-      {viewMode === "audit" ? (
+      {viewMode === "compare" ? (
+        <ModelComparatorPanel />
+      ) : viewMode === "audit" ? (
         <PricingAuditPanel />
       ) : viewMode === "eval" ? (
         <ParetoEvalMatrixPanel />

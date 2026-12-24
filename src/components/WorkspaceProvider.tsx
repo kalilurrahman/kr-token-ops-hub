@@ -9,7 +9,16 @@ import {
   type ChangeEvent,
   type ReactNode,
 } from "react";
-import { Download, RotateCcw, SlidersHorizontal, Upload } from "lucide-react";
+import {
+  Compass,
+  Download,
+  HardDrive,
+  RefreshCw,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   CURRENCY_CONFIGS,
   DEFAULT_WORKSPACE_PROFILE,
@@ -27,6 +36,15 @@ import {
 import { hostedModelOptions } from "@/tokenops/data";
 import type { ModelCatalogueEntry } from "@/types/model-economics.types";
 import { exportFullBackupFile, parseUnifiedBackup, restoreFullBackup } from "@/lib/unified-backup";
+import {
+  buildStorageFootprintReport,
+  collectIndexedDbFootprint,
+  formatBytesCompact,
+  resetSelectiveStorageModule,
+  type IndexedDbFootprintStats,
+  type StorageModuleId,
+} from "@/lib/local-storage-inspector";
+import { dispatchOpenOnboardingTour } from "@/components/OnboardingTourModal";
 import type { PrimaryWorkload, SpendBand } from "@/lib/roadmap-wizard";
 import {
   Dialog,
@@ -241,7 +259,46 @@ export function WorkspaceSettingsButton() {
   const [importStatus, setImportStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(
     null,
   );
+  const [idbStats, setIdbStats] = useState<IndexedDbFootprintStats>({
+    runsCount: 0,
+    runsBytes: 0,
+    collectionsCount: 0,
+    readingItemsCount: 0,
+    snapshotsCount: 0,
+    readingAndSnapshotsBytes: 0,
+  });
+  const [inspecting, setInspecting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshFootprint = useCallback(async () => {
+    setInspecting(true);
+    try {
+      const stats = await collectIndexedDbFootprint();
+      setIdbStats(stats);
+    } finally {
+      setInspecting(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      void refreshFootprint();
+    }
+  }, [open, refreshFootprint]);
+
+  const storageReport = useMemo(
+    () => buildStorageFootprintReport(profile, idbStats),
+    [profile, idbStats],
+  );
+
+  const handleSelectiveReset = async (moduleId: StorageModuleId, label: string) => {
+    await resetSelectiveStorageModule(moduleId, updateProfile);
+    await refreshFootprint();
+    setImportStatus({
+      kind: "ok",
+      text: `Cleared "${label}" cleanly while leaving unrelated modules untouched.`,
+    });
+  };
 
   const hasOverride =
     profile.currency !== "USD" ||
@@ -300,7 +357,7 @@ export function WorkspaceSettingsButton() {
           {profile.enterpriseDiscountPct > 0 && <span>-{profile.enterpriseDiscountPct}%</span>}
         </button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg border border-border bg-card p-6 text-foreground">
+      <DialogContent className="max-h-[86vh] max-w-2xl overflow-y-auto border border-border bg-card p-6 text-foreground">
         <DialogTitle className="text-lg font-semibold text-foreground">
           Local Workspace Profile &amp; Pricing Overrides
         </DialogTitle>
@@ -513,18 +570,99 @@ export function WorkspaceSettingsButton() {
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                resetProfile();
-                setImportStatus({ kind: "ok", text: "Workspace reset to defaults." });
-              }}
-              className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <RotateCcw size={13} aria-hidden="true" />
-              <span>Reset defaults</span>
-            </button>
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <HardDrive size={14} className="text-primary" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold text-foreground">
+                    Browser Storage Footprint Inspector
+                  </div>
+                  <div className="text-muted-foreground tabular-nums">
+                    Total {formatBytesCompact(storageReport.totalBytes)} (
+                    {formatBytesCompact(storageReport.localStorageBytes)} localStorage ·{" "}
+                    {storageReport.localStorageQuotaUsedPct.toFixed(2)}% of 5 MB quota +{" "}
+                    {formatBytesCompact(storageReport.indexedDbBytes)} IndexedDB)
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshFootprint()}
+                disabled={inspecting}
+                className="secondary-action whitespace-nowrap text-xs"
+              >
+                <RefreshCw
+                  size={12}
+                  className={inspecting ? "animate-spin" : ""}
+                  aria-hidden="true"
+                />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div className="mt-3 grid gap-1.5">
+              {storageReport.modules.map((mod) => (
+                <div
+                  key={mod.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-foreground">{mod.label}</span>
+                      <span className="rounded border border-border bg-surface-1 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                        {mod.backing}
+                      </span>
+                    </div>
+                    <div className="truncate text-[11px] text-muted-foreground">
+                      {mod.itemCount} items · {mod.sharePct.toFixed(1)}% of Atlas footprint
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 tabular-nums">
+                    <span className="font-mono text-xs text-foreground">
+                      {formatBytesCompact(mod.bytes)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!mod.hasData}
+                      onClick={() => void handleSelectiveReset(mod.id, mod.label)}
+                      className="inline-flex items-center gap-1 rounded border border-border bg-surface-1 px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:border-risk/50 hover:text-risk disabled:opacity-40"
+                      title={`Clear only ${mod.label}`}
+                    >
+                      <Trash2 size={11} aria-hidden="true" />
+                      <span>Reset</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  resetProfile();
+                  setImportStatus({ kind: "ok", text: "Workspace reset to defaults." });
+                }}
+                className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>Reset all settings</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  dispatchOpenOnboardingTour();
+                }}
+                className="inline-flex items-center gap-1.5 text-primary transition-colors hover:underline"
+              >
+                <Compass size={13} aria-hidden="true" />
+                <span>Replay Onboarding Tour</span>
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setOpen(false)}

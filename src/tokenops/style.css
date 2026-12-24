@@ -256,18 +256,19 @@ p:not(.ops-studio-scope *) {
   font-size: var(--to-fs-xs);
 }
 
-/* Bottom tab bar (new MobileTabBar component) — mobile only */
+/* Bottom tab bar (MobileTabBar component) — mobile only */
 .to-tabbar {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 60;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 6px;
-  background: color-mix(in srgb, var(--to-surface) 94%, transparent);
-  backdrop-filter: blur(16px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--to-surface) 95%, transparent);
+  backdrop-filter: blur(18px);
   border: 1px solid var(--to-line-2);
   border-radius: 20px;
   box-shadow: var(--to-shadow-2);
@@ -278,16 +279,22 @@ p:not(.ops-studio-scope *) {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  min-height: 52px;
+  min-height: 50px;
+  min-width: 0;
+  padding: 4px 2px;
   justify-content: center;
+  border-radius: 14px;
   color: var(--to-ink-3);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
+  line-height: 1.1;
   text-decoration: none;
   background: none;
   border: 0;
+  white-space: nowrap;
 }
 .to-tabbar [aria-current="page"] {
+  background: var(--to-money-fill);
   color: var(--to-primary);
   font-weight: 600;
 }
@@ -969,16 +976,23 @@ html[data-palette="bright"] .tokenops-root input[type="range"] {
   gap: 4px;
   padding: 4px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
   scrollbar-width: none;
   border-radius: 12px;
   background: var(--to-bg-1);
   border: 1px solid var(--to-line);
 }
+.filter-tabs::-webkit-scrollbar,
+.hub-tabs::-webkit-scrollbar {
+  display: none;
+}
 .filter-tab,
 .hub-tab {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 14px;
+  scroll-snap-align: start;
   border-radius: var(--to-radius-input);
   border: 0;
   background: transparent;
@@ -2177,13 +2191,26 @@ body {
   min-height: var(--to-header-h);
   display: flex;
   align-items: center;
-  gap: var(--to-space-4);
+  gap: var(--to-space-2);
+}
+@media (min-width: 768px) {
+  .site-header-inner {
+    gap: var(--to-space-4);
+  }
 }
 .site-header-logo {
   flex: none;
   min-height: 44px;
   text-decoration: none;
   color: var(--to-ink);
+}
+@media (max-width: 479px) {
+  .site-header-inner {
+    width: calc(100% - 24px);
+  }
+  .site-header-actions {
+    gap: 6px;
+  }
 }
 .brand-wordmark {
   white-space: nowrap;

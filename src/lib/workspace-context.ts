@@ -14,6 +14,10 @@ import {
   sanitizeCircuitBreakerRules,
   type CircuitBreakerRule,
 } from "@/lib/circuit-breaker-rules";
+import type { ContractClauseStatus } from "@/lib/contract-audit";
+import { DEFAULT_FAVORITE_TOOL_IDS } from "@/lib/favorite-tools";
+
+export type WorkspaceLens = "all" | "cfo" | "engineer" | "finops";
 
 export type WorkspaceCurrency = "USD" | "EUR" | "GBP" | "INR" | "JPY";
 
@@ -103,6 +107,33 @@ export interface WorkspaceProfile {
   customModels: CustomModelSku[];
   /** Persistent cross-tool Business Case Tray items bundling savings initiatives. */
   businessCaseItems: BusinessCaseItem[];
+  /** Active role-based UI lens highlighting relevant workflows across Atlas. */
+  activeLens: WorkspaceLens;
+  /** Enterprise AI contract clause & SLA audit statuses persisted locally. */
+  contractAudit: Record<string, ContractClauseStatus>;
+  /** Saved named workspace scenario snapshots for side-by-side comparison and diffing. */
+  savedScenarios: WorkspaceScenarioSnapshot[];
+  /** Pinned tool IDs shown in the cross-app Favorites Quick-Launch Bar. */
+  favoriteTools: string[];
+  /** Whether the user has completed or skipped the interactive first-run onboarding tour. */
+  onboardingCompleted: boolean;
+}
+
+export interface WorkspaceScenarioSnapshot {
+  id: string;
+  name: string;
+  savedAt: string;
+  orgName: string;
+  currency: WorkspaceCurrency;
+  enterpriseDiscountPct: number;
+  monthlyAiSpendUsd: number;
+  monthlyAiBudgetUsd: number;
+  cacheHitRatePct: number;
+  zdrRequired: boolean;
+  primaryWorkload: PrimaryWorkload;
+  activeLens: WorkspaceLens;
+  businessCaseCount: number;
+  customModelCount: number;
 }
 
 export interface CustomModelSku {
@@ -160,6 +191,11 @@ export const DEFAULT_WORKSPACE_PROFILE: WorkspaceProfile = {
   circuitBreakerRules: DEFAULT_CIRCUIT_BREAKER_RULES.map((rule) => ({ ...rule })),
   customModels: [],
   businessCaseItems: [],
+  activeLens: "all",
+  contractAudit: {},
+  savedScenarios: [],
+  favoriteTools: [...DEFAULT_FAVORITE_TOOL_IDS],
+  onboardingCompleted: false,
 };
 
 export const WORKSPACE_STORAGE_KEY = "tokenops.workspace.v1";
@@ -431,6 +467,85 @@ export function sanitizeBusinessCaseItems(raw: unknown): BusinessCaseItem[] {
   return out;
 }
 
+export function sanitizeContractAudit(raw: unknown): Record<string, ContractClauseStatus> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, ContractClauseStatus> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    if (
+      key.length <= 64 &&
+      (val === "verified" || val === "partial" || val === "missing" || val === "na")
+    ) {
+      result[key] = val;
+    }
+  }
+  return result;
+}
+
+export function sanitizeSavedScenarios(raw: unknown): WorkspaceScenarioSnapshot[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: WorkspaceScenarioSnapshot[] = [];
+  for (const item of raw) {
+    if (out.length >= 16) break;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const obj = item as Partial<WorkspaceScenarioSnapshot>;
+    const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : "";
+    const name =
+      typeof obj.name === "string" && obj.name.trim() ? obj.name.trim().slice(0, 80) : "";
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    const currency: WorkspaceCurrency =
+      obj.currency && obj.currency in CURRENCY_CONFIGS ? obj.currency : "USD";
+    const activeLens: WorkspaceLens =
+      obj.activeLens === "cfo" || obj.activeLens === "engineer" || obj.activeLens === "finops"
+        ? obj.activeLens
+        : "all";
+    out.push({
+      id,
+      name,
+      savedAt:
+        typeof obj.savedAt === "string" && obj.savedAt.length <= 40
+          ? obj.savedAt
+          : new Date().toISOString().slice(0, 10),
+      orgName:
+        typeof obj.orgName === "string" && obj.orgName.trim()
+          ? obj.orgName.trim().slice(0, 80)
+          : DEFAULT_WORKSPACE_PROFILE.orgName,
+      currency,
+      enterpriseDiscountPct: clampDiscountPct(
+        typeof obj.enterpriseDiscountPct === "number" ? obj.enterpriseDiscountPct : 0,
+      ),
+      monthlyAiSpendUsd:
+        typeof obj.monthlyAiSpendUsd === "number" && Number.isFinite(obj.monthlyAiSpendUsd)
+          ? Math.max(0, obj.monthlyAiSpendUsd)
+          : 0,
+      monthlyAiBudgetUsd:
+        typeof obj.monthlyAiBudgetUsd === "number" && Number.isFinite(obj.monthlyAiBudgetUsd)
+          ? Math.max(1, obj.monthlyAiBudgetUsd)
+          : DEFAULT_WORKSPACE_PROFILE.monthlyAiBudgetUsd,
+      cacheHitRatePct:
+        typeof obj.cacheHitRatePct === "number" && Number.isFinite(obj.cacheHitRatePct)
+          ? Math.min(100, Math.max(0, obj.cacheHitRatePct))
+          : 0,
+      zdrRequired: typeof obj.zdrRequired === "boolean" ? obj.zdrRequired : true,
+      primaryWorkload:
+        typeof obj.primaryWorkload === "string"
+          ? (obj.primaryWorkload as PrimaryWorkload)
+          : DEFAULT_WORKSPACE_PROFILE.primaryWorkload,
+      activeLens,
+      businessCaseCount:
+        typeof obj.businessCaseCount === "number" && Number.isFinite(obj.businessCaseCount)
+          ? Math.max(0, Math.round(obj.businessCaseCount))
+          : 0,
+      customModelCount:
+        typeof obj.customModelCount === "number" && Number.isFinite(obj.customModelCount)
+          ? Math.max(0, Math.round(obj.customModelCount))
+          : 0,
+    });
+  }
+  return out;
+}
+
 export function summarizeBusinessCaseTray(
   items: readonly BusinessCaseItem[],
   overlapHaircutPct = 15,
@@ -520,6 +635,17 @@ export function parseStoredWorkspace(raw: string | null): WorkspaceProfile {
       circuitBreakerRules: sanitizeCircuitBreakerRules(parsed.circuitBreakerRules),
       customModels: sanitizeCustomModels(parsed.customModels),
       businessCaseItems: sanitizeBusinessCaseItems(parsed.businessCaseItems),
+      activeLens:
+        parsed.activeLens === "cfo" ||
+        parsed.activeLens === "engineer" ||
+        parsed.activeLens === "finops"
+          ? parsed.activeLens
+          : "all",
+      contractAudit: sanitizeContractAudit(parsed.contractAudit),
+      savedScenarios: sanitizeSavedScenarios(parsed.savedScenarios),
+      favoriteTools: sanitizeStringList(parsed.favoriteTools, [...DEFAULT_FAVORITE_TOOL_IDS]),
+      onboardingCompleted:
+        typeof parsed.onboardingCompleted === "boolean" ? parsed.onboardingCompleted : false,
     };
   } catch {
     return DEFAULT_WORKSPACE_PROFILE;

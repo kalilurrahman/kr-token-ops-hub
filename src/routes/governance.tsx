@@ -23,6 +23,14 @@ import { ExecutiveQbrDeck } from "@/components/ExecutiveQbrDeck";
 import { VendorRfqPanel } from "@/components/governance/VendorRfqPanel";
 import { PrCostDiffPanel } from "@/components/governance/PrCostDiffPanel";
 import { IncidentRcaPanel } from "@/components/governance/IncidentRcaPanel";
+import { ContractClauseAuditorPanel } from "@/components/governance/ContractClauseAuditorPanel";
+import { ShowbackAllocationPanel } from "@/components/governance/ShowbackAllocationPanel";
+import { BoardPacketBuilderPanel } from "@/components/governance/BoardPacketBuilderPanel";
+import { TelemetryTagAuditPanel } from "@/components/governance/TelemetryTagAuditPanel";
+import { PromptSanitizerPanel } from "@/components/governance/PromptSanitizerPanel";
+import { DeployConfigGeneratorPanel } from "@/components/governance/DeployConfigGeneratorPanel";
+import { AgenticGatewaySimulatorPanel } from "@/components/gateway/AgenticGatewaySimulatorPanel";
+import { VarianceBridgeWaterfallPanel } from "@/components/finops/VarianceBridgeWaterfallPanel";
 import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPanel";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
@@ -44,17 +52,56 @@ import {
 import { hostedModelOptions, modelCatalogue, pricingReviewedDate } from "@/tokenops/data";
 
 export type HubTab =
-  "policy" | "linter" | "pr-gate" | "rca" | "compliance" | "brief" | "qbr" | "rfq";
+  | "policy"
+  | "deploy"
+  | "linter"
+  | "sanitizer"
+  | "tags"
+  | "gateway"
+  | "pr-gate"
+  | "rca"
+  | "compliance"
+  | "contracts"
+  | "showback"
+  | "packet"
+  | "brief"
+  | "qbr"
+  | "rfq";
 
 const VALID_GOVERNANCE_TABS: readonly HubTab[] = [
   "policy",
+  "deploy",
   "linter",
+  "sanitizer",
+  "tags",
+  "gateway",
   "pr-gate",
   "rca",
   "compliance",
+  "contracts",
+  "showback",
+  "packet",
   "brief",
   "qbr",
   "rfq",
+];
+
+const GOVERNANCE_TAB_LABELS: readonly { id: HubTab; label: string }[] = [
+  { id: "policy", label: "Policy-as-Code Generator" },
+  { id: "deploy", label: "Gateway YAML, CI Gate & OTel SDK" },
+  { id: "linter", label: "Prompt & MCP Token Linter" },
+  { id: "sanitizer", label: "PII & Cost Sanitizer" },
+  { id: "tags", label: "Telemetry Tag Auditor" },
+  { id: "gateway", label: "Agentic Gateway Simulator" },
+  { id: "pr-gate", label: "PR Cost Diff Gate" },
+  { id: "rca", label: "Incident Post-Mortem & RCA" },
+  { id: "compliance", label: "ZDR & Retention Matrix" },
+  { id: "contracts", label: "Contract & SLA Auditor" },
+  { id: "showback", label: "Showback & Allocation" },
+  { id: "packet", label: "Board Packet Builder" },
+  { id: "brief", label: "CFO & Board Brief" },
+  { id: "qbr", label: "Executive QBR Deck" },
+  { id: "rfq", label: "Vendor RFQ Scorecard" },
 ];
 
 export const Route = createFileRoute("/governance")({
@@ -159,6 +206,24 @@ function GovernanceHubPage() {
 
       <IndustryBlueprintBar compact />
 
+      <div className="md:hidden">
+        <label className="grid gap-1.5 text-xs font-semibold text-muted-foreground">
+          Jump to Governance Module ({GOVERNANCE_TAB_LABELS.length})
+          <select
+            aria-label="Jump to governance module"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value as HubTab)}
+            className="min-h-12 w-full rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground"
+          >
+            {GOVERNANCE_TAB_LABELS.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <div className="filter-tabs" role="tablist" aria-label="Governance workbench modules">
         <button
           type="button"
@@ -172,11 +237,47 @@ function GovernanceHubPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "deploy"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "deploy" ? "active" : ""}`}
+          onClick={() => setActiveTab("deploy")}
+        >
+          Config, CI &amp; OTel SDK
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "linter"}
           className={`filter-tab whitespace-nowrap ${activeTab === "linter" ? "active" : ""}`}
           onClick={() => setActiveTab("linter")}
         >
           Prompt &amp; MCP Token Linter
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "sanitizer"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "sanitizer" ? "active" : ""}`}
+          onClick={() => setActiveTab("sanitizer")}
+        >
+          PII &amp; Cost Sanitizer
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "tags"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "tags" ? "active" : ""}`}
+          onClick={() => setActiveTab("tags")}
+        >
+          Telemetry Tag Auditor
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "gateway"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "gateway" ? "active" : ""}`}
+          onClick={() => setActiveTab("gateway")}
+        >
+          Agentic Gateway Simulator
         </button>
         <button
           type="button"
@@ -208,6 +309,33 @@ function GovernanceHubPage() {
         <button
           type="button"
           role="tab"
+          aria-selected={activeTab === "contracts"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "contracts" ? "active" : ""}`}
+          onClick={() => setActiveTab("contracts")}
+        >
+          Contract &amp; SLA Auditor
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "showback"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "showback" ? "active" : ""}`}
+          onClick={() => setActiveTab("showback")}
+        >
+          Showback &amp; Allocation
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "packet"}
+          className={`filter-tab whitespace-nowrap ${activeTab === "packet" ? "active" : ""}`}
+          onClick={() => setActiveTab("packet")}
+        >
+          Board Packet Builder
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={activeTab === "brief"}
           className={`filter-tab whitespace-nowrap ${activeTab === "brief" ? "active" : ""}`}
           onClick={() => setActiveTab("brief")}
@@ -235,14 +363,22 @@ function GovernanceHubPage() {
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}
+      {activeTab === "deploy" && <DeployConfigGeneratorPanel />}
       {activeTab === "linter" && <PromptLinterPanel initialPrompt={incomingPrompt} />}
+      {activeTab === "sanitizer" && <PromptSanitizerPanel />}
+      {activeTab === "tags" && <TelemetryTagAuditPanel />}
+      {activeTab === "gateway" && <AgenticGatewaySimulatorPanel />}
       {activeTab === "pr-gate" && <PrCostDiffPanel />}
       {activeTab === "rca" && <IncidentRcaPanel />}
       {activeTab === "compliance" && <ComplianceMatrixPanel />}
+      {activeTab === "contracts" && <ContractClauseAuditorPanel />}
+      {activeTab === "showback" && <ShowbackAllocationPanel />}
+      {activeTab === "packet" && <BoardPacketBuilderPanel />}
       {activeTab === "brief" && <BoardBriefPanel />}
       {activeTab === "qbr" && (
         <div className="stack">
           <ExecutiveQbrDeck />
+          <VarianceBridgeWaterfallPanel />
           <MonthEndClosePackPanel />
         </div>
       )}

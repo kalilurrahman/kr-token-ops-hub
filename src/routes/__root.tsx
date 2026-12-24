@@ -19,6 +19,10 @@ import { EmailLinkCompletion } from "@/components/EmailLinkCompletion";
 import { WorkspaceProvider } from "@/components/WorkspaceProvider";
 import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
 import { BusinessCaseTray } from "@/components/BusinessCaseTray";
+import { WorkspaceScenarioCompareModal } from "@/components/WorkspaceScenarioCompareModal";
+import { OnboardingTourModal } from "@/components/OnboardingTourModal";
+import { RoleLensBanner } from "@/components/RoleLensBar";
+import { FavoritesQuickBar } from "@/components/FavoritesQuickBar";
 import { DEFAULT_THEME, THEME_COLOR, THEME_HEAD_SCRIPT } from "@/lib/theme";
 import { RELEASE_VERSION } from "@/lib/release";
 import { canonicalLink, SITE_ORIGIN } from "@/lib/canonical";
@@ -197,11 +201,15 @@ function RootComponent() {
         <EmailLinkCompletion />
         <KeyboardShortcutsDialog />
         <BusinessCaseTray />
+        <WorkspaceScenarioCompareModal />
+        <OnboardingTourModal />
         <div className="to-bg-glow" aria-hidden="true" />
         <div className="to-bg-grid" aria-hidden="true" />
         <div className="tokenops-root flex min-h-screen flex-col">
           <SiteHeader />
           <main className={isStudio ? "app-shell-studio flex-1" : "app-shell flex-1"}>
+            {!isStudio && <RoleLensBanner />}
+            {!isStudio && <FavoritesQuickBar />}
             <Outlet />
           </main>
           <SiteFooter />

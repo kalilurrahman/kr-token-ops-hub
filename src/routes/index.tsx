@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
 import { HomeHero } from "@/components/home/HomeHero";
+import { HomeFinOpsDiagnostic } from "@/components/home/HomeFinOpsDiagnostic";
 import { HomeDiscovery } from "@/components/home/HomeDiscovery";
 import { HomeInsights } from "@/components/home/HomeInsights";
 import { HomeTrends } from "@/components/home/HomeTrends";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "FinOps for the AI Era. Verified December 2026 model pricing, 29 token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
+          "FinOps for the AI Era. Verified December 2026 model pricing, 38+ token economics calculators, policy-as-code guardrails, and a 40-module FinOps workbench.",
       },
       {
         property: "og:title",
@@ -45,6 +46,7 @@ function Index() {
         }
       />
       <IndustryBlueprintBar />
+      <HomeFinOpsDiagnostic />
       <TokenOpsProgressStrip />
       <HomeDiscovery />
       <HomeInsights />

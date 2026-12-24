@@ -79,6 +79,22 @@ export async function importScenarioSnapshots(
   }
 }
 
+export async function clearScenarioSnapshots(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const db = await openScenarioDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(SCENARIO_STORE, "readwrite");
+      tx.objectStore(SCENARIO_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export function serializeUnifiedBackup(
   workspace: WorkspaceProfile,
   readingCollections: readonly ReadingCollection[],

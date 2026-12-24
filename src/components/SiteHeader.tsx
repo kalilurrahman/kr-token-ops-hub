@@ -26,12 +26,20 @@ import {
   Cpu,
   ShieldCheck,
   TrendingUp,
+  GitCompareArrows,
+  Compass,
+  Briefcase,
+  Eye,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { WorkspaceSettingsButton } from "@/components/WorkspaceProvider";
+import { WorkspaceSettingsButton, useWorkspace } from "@/components/WorkspaceProvider";
+import { RoleLensSwitcher, WORKSPACE_LENS_OPTIONS } from "@/components/RoleLensBar";
+import { dispatchOpenScenarioCompare } from "@/components/WorkspaceScenarioCompareModal";
+import { dispatchOpenOnboardingTour } from "@/components/OnboardingTourModal";
 import { GlobalSearchCommand } from "@/components/GlobalSearchCommand";
+import type { WorkspaceLens } from "@/lib/workspace-context";
 import {
   Sheet,
   SheetContent,
@@ -51,7 +59,7 @@ export const FULL_NAV = [
   { to: "/guide", label: "Operating Manual", icon: BookOpen, group: "Benchmark" },
   { to: "/sample-chapter", label: "Free Chapter", icon: BookMarked, group: "Benchmark" },
   { to: "/about", label: "About", icon: Info, group: "Benchmark" },
-  { to: "/calculator", label: "Calculators (29)", icon: Calculator, group: "Simulate" },
+  { to: "/calculator", label: "Calculators (38)", icon: Calculator, group: "Simulate" },
   { to: "/optimize", label: "Optimize Playbook", icon: Sparkles, group: "Simulate" },
   { to: "/techniques", label: "Techniques", icon: Layers, group: "Simulate" },
   { to: "/tool-guides", label: "Tool Guides", icon: Wrench, group: "Simulate" },
@@ -162,6 +170,25 @@ export function SiteHeader() {
             navByGroup={navByGroup}
             totalRoutes={FULL_NAV.length}
           />
+          <RoleLensSwitcher />
+          <button
+            type="button"
+            onClick={dispatchOpenOnboardingTour}
+            className="hidden h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground md:inline-flex"
+            title="Start interactive workflow tour"
+            aria-label="Start interactive workflow tour"
+          >
+            <Compass size={14} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={dispatchOpenScenarioCompare}
+            className="hidden h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-1 text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground md:inline-flex"
+            title="Compare saved workspace scenarios"
+            aria-label="Compare saved workspace scenarios"
+          >
+            <GitCompareArrows size={14} strokeWidth={1.75} aria-hidden="true" />
+          </button>
           <WorkspaceSettingsButton />
           <ThemeToggle />
           <ReviewCta
@@ -191,6 +218,7 @@ export function AllSectionsSheet({
   side: "right" | "bottom";
   trigger: ReactNode;
 }) {
+  const { profile, updateProfile, setBusinessCaseTrayOpen } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -214,10 +242,75 @@ export function AllSectionsSheet({
     >
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent side={side} className={`to-sheet sheet-${side}`}>
-        <SheetTitle className="to-sheet-title">All sections</SheetTitle>
+        {side === "bottom" && (
+          <div
+            aria-hidden="true"
+            className="mx-auto -mt-1 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-border"
+          />
+        )}
+        <SheetTitle className="to-sheet-title">Navigation &amp; Quick Tools</SheetTitle>
         <SheetDescription className="sr-only">
-          Every section of TokenOps Atlas, grouped. Type to filter.
+          Every section of TokenOps Atlas, grouped, plus mobile role lens and quick actions.
         </SheetDescription>
+
+        <div className="grid gap-2.5 rounded-xl border border-border bg-card p-3 md:hidden">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+              <Eye size={13} className="text-primary" aria-hidden="true" />
+              Role Lens
+            </span>
+            <select
+              aria-label="Mobile role lens selector"
+              value={profile.activeLens}
+              onChange={(event) =>
+                updateProfile({ activeLens: event.target.value as WorkspaceLens })
+              }
+              className="min-h-10 rounded-lg border border-border bg-surface-1 px-2.5 text-xs font-medium text-foreground"
+            >
+              {WORKSPACE_LENS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setBusinessCaseTrayOpen(true);
+              }}
+              className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-1 px-2 py-1.5 text-[11px] font-medium text-foreground"
+            >
+              <Briefcase size={15} className="text-saving" aria-hidden="true" />
+              <span>Tray ({profile.businessCaseItems.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                dispatchOpenScenarioCompare();
+              }}
+              className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-1 px-2 py-1.5 text-[11px] font-medium text-foreground"
+            >
+              <GitCompareArrows size={15} className="text-primary" aria-hidden="true" />
+              <span>Compare</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                dispatchOpenOnboardingTour();
+              }}
+              className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface-1 px-2 py-1.5 text-[11px] font-medium text-foreground"
+            >
+              <Compass size={15} className="text-money-text" aria-hidden="true" />
+              <span>Tour</span>
+            </button>
+          </div>
+        </div>
+
         <label className="to-sheet-search">
           <Search size={16} strokeWidth={1.75} aria-hidden="true" />
           <span className="sr-only">Filter sections</span>
@@ -230,6 +323,48 @@ export function AllSectionsSheet({
           />
         </label>
         <nav className="to-sheet-groups" aria-label="All sections">
+          {!query && (
+            <section aria-label="Featured workflows">
+              <p className="to-eyebrow">Quick Launch</p>
+              <div className="to-sheet-chips">
+                <Link
+                  to="/governance"
+                  search={{ tab: "deploy" }}
+                  className="to-sheet-chip"
+                  onClick={() => setOpen(false)}
+                >
+                  Config &amp; CI YAML
+                </Link>
+                <Link
+                  to="/token-tracker"
+                  hash="counterfactual-replay"
+                  className="to-sheet-chip"
+                  onClick={() => setOpen(false)}
+                >
+                  Counterfactual Replay
+                </Link>
+                <Link
+                  to="/optimize"
+                  hash="agent-dag-modeler"
+                  className="to-sheet-chip"
+                  onClick={() => setOpen(false)}
+                >
+                  Agent DAG Modeler
+                </Link>
+                <Link to="/dashboard" className="to-sheet-chip" onClick={() => setOpen(false)}>
+                  FinOps Dashboard
+                </Link>
+                <Link
+                  to="/studio"
+                  search={{ section: undefined }}
+                  className="to-sheet-chip"
+                  onClick={() => setOpen(false)}
+                >
+                  Ops Studio
+                </Link>
+              </div>
+            </section>
+          )}
           {groups.map(({ group, items }) => (
             <section key={group} aria-label={group}>
               <p className="to-eyebrow">{group}</p>

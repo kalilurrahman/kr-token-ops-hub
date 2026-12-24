@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowRightLeft,
   Check,
   CheckCircle2,
@@ -15,9 +17,11 @@ import {
   evaluatePrCostDiff,
   type PrCostDiffPreset,
 } from "@/lib/pr-cost-diff";
+import { saveDeployConfigHandoff } from "@/lib/tool-handoff";
 import { hostedModelOptions } from "@/tokenops/data";
 
 export function PrCostDiffPanel() {
+  const navigate = useNavigate();
   const { profile, formatMoney, formatRate } = useWorkspace();
   const modelChoices = useMemo(() => hostedModelOptions.filter((m) => m.outputPrice > 0), []);
 
@@ -152,6 +156,24 @@ export function PrCostDiffPanel() {
           >
             <ArrowRightLeft size={13} aria-hidden="true" />
             <span>Promote PR to Base</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              saveDeployConfigHandoff({
+                subTab: "ci-gate",
+                sourceLabel: `PR Cost Diff Gate (${selectedModel?.name ?? "Model"})`,
+                primaryModelId: selectedModel?.id,
+                ciMaxMonthlyDeltaUsd: monthlyDeltaBudgetUsd,
+                ciMonthlyRequests: monthlyRequests,
+                targetCacheHitPct: cacheHitRatePct,
+              });
+              void navigate({ to: "/governance", search: { tab: "deploy" } });
+            }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 whitespace-nowrap"
+          >
+            <span>Generate CI Workflow</span>
+            <ArrowRight size={13} aria-hidden="true" />
           </button>
         </div>
       </div>

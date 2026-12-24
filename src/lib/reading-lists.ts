@@ -178,3 +178,27 @@ export async function importReadingCollections(
   }
   return mergedCount;
 }
+
+export async function resetAllReadingCollections(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      store.put({
+        id: DEFAULT_COLLECTION_ID,
+        name: "Saved",
+        createdAt: new Date().toISOString(),
+        items: [],
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Failed to reset reading lists."));
+      tx.onabort = () => reject(tx.error ?? new Error("Reading list reset aborted."));
+    });
+  } finally {
+    database.close();
+  }
+  window.dispatchEvent(new Event(READING_LISTS_CHANGED));
+}

@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Download, ExternalLink, GraduationCap } from "lucide-react";
+import { ArrowLeft, Award, Download, ExternalLink, GraduationCap, ShieldAlert } from "lucide-react";
 import { IncidentDrillsLab } from "@/components/training/IncidentDrillsLab";
+import { TokenOpsCertificationPanel } from "@/components/training/TokenOpsCertificationPanel";
 import {
   COURSE_SITE,
   fetchCourses,
@@ -21,9 +22,19 @@ import {
 // deployment opts in with VITE_COURSE_SHOW_DRAFTS=1, and then it carries a visible draft note.
 
 export const Route = createFileRoute("/training")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    course?: string;
+    module?: string;
+    tab?: "drills" | "exam";
+  } => ({
     course: typeof search["course"] === "string" ? search["course"] : undefined,
     module: typeof search["module"] === "string" ? search["module"] : undefined,
+    tab:
+      search["tab"] === "exam" || search["tab"] === "drills"
+        ? (search["tab"] as "drills" | "exam")
+        : undefined,
   }),
   component: TrainingPage,
   head: () => ({
@@ -53,8 +64,19 @@ function TrainingPage() {
   const search = useSearch({ from: "/training" });
   const navigate = useNavigate();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [activeLab, setActiveLab] = useState<"drills" | "exam">(search.tab ?? "drills");
   const courseSlug = search.course ?? "";
   const moduleParam = Number(search.module ?? "1");
+
+  useEffect(() => {
+    if (search.tab) setActiveLab(search.tab);
+  }, [search.tab]);
+
+  useEffect(() => {
+    if (window.location.hash === "#certification-exam") {
+      setActiveLab("exam");
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,7 +129,42 @@ function TrainingPage() {
         </p>
       </div>
 
-      {!course && <IncidentDrillsLab />}
+      {!course && (
+        <>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Training modules">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeLab === "drills"}
+              onClick={() => setActiveLab("drills")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeLab === "drills"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <ShieldAlert size={14} aria-hidden="true" />
+              <span>Offline Incident Drills</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeLab === "exam"}
+              onClick={() => setActiveLab("exam")}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeLab === "exam"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Award size={14} aria-hidden="true" />
+              <span>FinOps Certification Exam (10 Qs)</span>
+            </button>
+          </div>
+
+          {activeLab === "drills" ? <IncidentDrillsLab /> : <TokenOpsCertificationPanel />}
+        </>
+      )}
 
       <div className="border-t border-border pt-6">
         <h2 className="text-lg font-semibold text-foreground">External interactive courses</h2>

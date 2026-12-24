@@ -113,3 +113,22 @@ export async function getTraceDraft(id: string): Promise<TokenRun | undefined> {
 export async function deleteTraceDraft(id: string): Promise<void> {
   await transact(DRAFTS, "readwrite", (store) => store.delete(id));
 }
+
+export async function clearTokenRunsAndBaselines(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const database = await openTracker();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction([RUNS, DRAFTS, WORKLOAD_BASELINES], "readwrite");
+      tx.objectStore(RUNS).clear();
+      tx.objectStore(DRAFTS).clear();
+      tx.objectStore(WORKLOAD_BASELINES).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Failed to clear tracker storage."));
+      tx.onabort = () => reject(tx.error ?? new Error("Tracker clear aborted."));
+    });
+  } finally {
+    database.close();
+  }
+  window.dispatchEvent(new Event(TOKEN_TRACKER_CHANGED));
+}

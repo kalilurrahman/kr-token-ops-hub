@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import {
   Briefcase,
+  CalendarRange,
   Check,
   ChevronDown,
   ChevronUp,
@@ -13,6 +14,11 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { summarizeBusinessCaseTray, type BusinessCaseItem } from "@/lib/workspace-context";
+import {
+  buildFinOpsRoadmap,
+  exportRoadmapJiraCsv,
+  exportRoadmapLinearMarkdown,
+} from "@/lib/finops-roadmap";
 
 const CATEGORY_LABELS: Record<BusinessCaseItem["category"], string> = {
   savings: "Cost Savings",
@@ -74,18 +80,21 @@ export function BusinessCaseTray() {
   } = useWorkspace();
 
   const [overlapHaircutPct, setOverlapHaircutPct] = useState(15);
+  const [trayView, setTrayView] = useState<"items" | "roadmap">("items");
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState("");
   const [monthlyImpact, setMonthlyImpact] = useState("4500");
   const [implCost, setImplCost] = useState("2000");
   const [category, setCategory] = useState<BusinessCaseItem["category"]>("savings");
   const [copied, setCopied] = useState(false);
+  const [copiedLinear, setCopiedLinear] = useState(false);
 
   const items = profile.businessCaseItems;
   const summary = useMemo(
     () => summarizeBusinessCaseTray(items, overlapHaircutPct),
     [items, overlapHaircutPct],
   );
+  const roadmap = useMemo(() => buildFinOpsRoadmap(items), [items]);
 
   const handleManualAdd = (event: FormEvent) => {
     event.preventDefault();
@@ -166,13 +175,35 @@ export function BusinessCaseTray() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportJiraCsv = () => {
+    const csv = exportRoadmapJiraCsv(profile.orgName, roadmap);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `tokenops-30-60-90-jira-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyLinearRoadmap = async () => {
+    const md = exportRoadmapLinearMarkdown(profile.orgName, roadmap);
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedLinear(true);
+      setTimeout(() => setCopiedLinear(false), 2000);
+    } catch {
+      // Clipboard blocked in restricted frame
+    }
+  };
+
   return (
-    <div className="fixed right-4 bottom-4 z-40 print:hidden">
+    <div className="fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 md:right-4 md:bottom-4 print:hidden">
       {!businessCaseTrayOpen ? (
         <button
           type="button"
           onClick={() => setBusinessCaseTrayOpen(true)}
-          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-lg transition-colors ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-lg transition-colors sm:gap-2 sm:px-3.5 sm:py-2.5 ${
             items.length > 0
               ? "border-saving/50 bg-card text-foreground hover:border-saving"
               : "border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
@@ -184,7 +215,8 @@ export function BusinessCaseTray() {
             className={items.length > 0 ? "text-saving" : "text-primary"}
             aria-hidden="true"
           />
-          <span>Business Case</span>
+          <span className="hidden sm:inline">Business Case</span>
+          <span className="sm:hidden">Case</span>
           <span
             className={`rounded-md px-1.5 py-0.5 font-mono text-xs ${
               items.length > 0 ? "bg-saving/15 text-saving" : "bg-surface-1 text-muted-foreground"
@@ -200,7 +232,7 @@ export function BusinessCaseTray() {
       ) : (
         <aside
           aria-label="Persistent Business Case Tray"
-          className="flex max-h-[82vh] w-[min(92vw,420px)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+          className="flex max-h-[70dvh] w-[min(94vw,420px)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl md:max-h-[82vh] md:rounded-xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-1 px-4 py-3">
@@ -256,8 +288,35 @@ export function BusinessCaseTray() {
             </div>
           </div>
 
+          {/* Tray View Switcher: Initiatives vs 30/60/90 Roadmap */}
+          <div className="grid grid-cols-2 gap-1.5 border-b border-border bg-surface-1/70 px-4 py-2">
+            <button
+              type="button"
+              onClick={() => setTrayView("items")}
+              className={`min-h-9 rounded-md border text-xs font-semibold transition-colors ${
+                trayView === "items"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Initiatives ({items.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTrayView("roadmap")}
+              className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border text-xs font-semibold transition-colors ${
+                trayView === "roadmap"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <CalendarRange size={13} aria-hidden="true" />
+              <span>30/60/90 Roadmap</span>
+            </button>
+          </div>
+
           {/* Overlap Haircut Control */}
-          {items.length >= 2 && (
+          {trayView === "items" && items.length >= 2 && (
             <div className="border-b border-border bg-surface-1/60 px-4 py-2 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Multi-initiative overlap haircut</span>
@@ -278,17 +337,70 @@ export function BusinessCaseTray() {
             </div>
           )}
 
-          {/* Items List */}
+          {/* Body */}
           <div className="flex-1 space-y-2 overflow-y-auto p-4">
-            {items.length === 0 ? (
+            {trayView === "roadmap" ? (
+              items.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-border bg-surface-1 p-4 text-center text-xs text-muted-foreground">
+                  Add at least one initiative from Calculators, Models, Optimize, or Dashboard to
+                  auto-sequence a 30/60/90-day Jira &amp; Linear sprint roadmap.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {roadmap.phases.map((phase) => (
+                    <div
+                      key={phase.id}
+                      className="rounded-lg border border-border bg-surface-1 p-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">{phase.label}</span>
+                        <span className="font-mono font-semibold text-saving">
+                          +{formatMoney(phase.monthlyImpactUsd)}/mo
+                        </span>
+                      </div>
+                      <p className="mt-0.5 mb-2 text-[11px] text-muted-foreground">
+                        {phase.subtitle}
+                      </p>
+                      {phase.initiatives.length === 0 ? (
+                        <p className="m-0 text-[11px] text-muted-foreground">
+                          No initiatives assigned to this window.
+                        </p>
+                      ) : (
+                        <ul className="m-0 space-y-1.5 pl-0 list-none">
+                          {phase.initiatives.map((init) => (
+                            <li
+                              key={init.item.id}
+                              className="rounded-md border border-border bg-card p-2"
+                            >
+                              <div className="flex items-center justify-between gap-2 font-medium text-foreground">
+                                <span>{init.item.title}</span>
+                                <span className="shrink-0 font-mono text-[11px] text-saving">
+                                  +{formatMoney(init.item.monthlyImpactUsd)}
+                                </span>
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-muted-foreground">
+                                <span>
+                                  {init.ownerTrack} · {init.storyPoints} pts
+                                </span>
+                                <span>{init.priority} priority</span>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : items.length === 0 ? (
               <div className="rounded-lg border border-dashed border-border bg-surface-1 p-4 text-center text-xs text-muted-foreground">
                 Bundle savings, margin lift, or risk avoidance from{" "}
-                <strong className="text-foreground">Pareto Eval Matrix</strong>,{" "}
-                <strong className="text-foreground">Pricing Shock</strong>,{" "}
-                <strong className="text-foreground">SaaS Tier Designer</strong>,{" "}
-                <strong className="text-foreground">Incident RCA</strong>, or{" "}
+                <strong className="text-foreground">Model Comparator</strong>,{" "}
+                <strong className="text-foreground">Prompt Diff Lab</strong>,{" "}
+                <strong className="text-foreground">DAG Modeler</strong>,{" "}
+                <strong className="text-foreground">Replay</strong>, or{" "}
                 <strong className="text-foreground">Calculators</strong> into one combined executive
-                business case.
+                business case and 30/60/90 roadmap.
               </div>
             ) : (
               items.map((item) => (
@@ -339,109 +451,139 @@ export function BusinessCaseTray() {
             )}
 
             {/* Quick Manual Add Form */}
-            {showAddForm ? (
-              <form
-                onSubmit={handleManualAdd}
-                className="space-y-2 rounded-lg border border-primary/40 bg-surface-1 p-3 text-xs"
-              >
-                <div className="flex items-center justify-between font-semibold text-foreground">
-                  <span>Add Custom Initiative</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddForm(false)}
-                    aria-label="Cancel adding initiative"
-                    className="text-muted-foreground hover:text-foreground"
+            {trayView === "items" &&
+              (showAddForm ? (
+                <form
+                  onSubmit={handleManualAdd}
+                  className="space-y-2 rounded-lg border border-primary/40 bg-surface-1 p-3 text-xs"
+                >
+                  <div className="flex items-center justify-between font-semibold text-foreground">
+                    <span>Add Custom Initiative</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddForm(false)}
+                      aria-label="Cancel adding initiative"
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <X size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Initiative title (e.g. Semantic Cache Rollout)"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full rounded border border-border bg-card px-2.5 py-1.5 text-foreground"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Monthly USD"
+                      value={monthlyImpact}
+                      onChange={(e) => setMonthlyImpact(e.target.value)}
+                      className="rounded border border-border bg-card px-2 py-1.5 font-mono text-foreground"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Impl Cost USD"
+                      value={implCost}
+                      onChange={(e) => setImplCost(e.target.value)}
+                      className="rounded border border-border bg-card px-2 py-1.5 font-mono text-foreground"
+                    />
+                  </div>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as BusinessCaseItem["category"])}
+                    className="w-full rounded border border-border bg-card px-2 py-1.5 text-foreground"
                   >
-                    <X size={13} aria-hidden="true" />
+                    <option value="savings">Cost Savings</option>
+                    <option value="margin-lift">Margin Lift</option>
+                    <option value="risk-avoidance">Risk Avoidance</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="primary-action button-action min-h-10 w-full justify-center text-xs"
+                  >
+                    Save to Tray
                   </button>
-                </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Initiative title (e.g. Semantic Cache Rollout)"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded border border-border bg-card px-2.5 py-1.5 text-foreground"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Monthly USD"
-                    value={monthlyImpact}
-                    onChange={(e) => setMonthlyImpact(e.target.value)}
-                    className="rounded border border-border bg-card px-2 py-1.5 font-mono text-foreground"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    placeholder="Impl Cost USD"
-                    value={implCost}
-                    onChange={(e) => setImplCost(e.target.value)}
-                    className="rounded border border-border bg-card px-2 py-1.5 font-mono text-foreground"
-                  />
-                </div>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as BusinessCaseItem["category"])}
-                  className="w-full rounded border border-border bg-card px-2 py-1.5 text-foreground"
-                >
-                  <option value="savings">Cost Savings</option>
-                  <option value="margin-lift">Margin Lift</option>
-                  <option value="risk-avoidance">Risk Avoidance</option>
-                </select>
+                </form>
+              ) : (
                 <button
-                  type="submit"
-                  className="primary-action button-action w-full justify-center text-xs"
+                  type="button"
+                  onClick={() => setShowAddForm(true)}
+                  className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                 >
-                  Save to Tray
+                  <Plus size={13} aria-hidden="true" />
+                  <span>Add custom initiative</span>
                 </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAddForm(true)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-              >
-                <Plus size={13} aria-hidden="true" />
-                <span>Add custom initiative</span>
-              </button>
-            )}
+              ))}
           </div>
 
           {/* Export Footer */}
           <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-1 px-4 py-3">
-            <button
-              type="button"
-              disabled={items.length === 0}
-              onClick={() => void handleCopyMarkdown()}
-              className="secondary-action flex-1 justify-center text-xs disabled:opacity-50"
-            >
-              {copied ? (
-                <Check size={12} aria-hidden="true" />
-              ) : (
-                <Copy size={12} aria-hidden="true" />
-              )}
-              <span>{copied ? "Copied" : "Copy (.md)"}</span>
-            </button>
-            <button
-              type="button"
-              disabled={items.length === 0}
-              onClick={handleExportMarkdown}
-              className="primary-action button-action flex-1 justify-center text-xs disabled:opacity-50"
-            >
-              <Download size={12} aria-hidden="true" />
-              <span>Brief (.md)</span>
-            </button>
-            <button
-              type="button"
-              disabled={items.length === 0}
-              onClick={handleExportCsv}
-              className="secondary-action justify-center text-xs disabled:opacity-50"
-            >
-              <Download size={12} aria-hidden="true" />
-              <span>CSV</span>
-            </button>
+            {trayView === "roadmap" ? (
+              <>
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={() => void handleCopyLinearRoadmap()}
+                  className="secondary-action min-h-10 flex-1 justify-center whitespace-nowrap text-xs disabled:opacity-50"
+                >
+                  {copiedLinear ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : (
+                    <Copy size={12} aria-hidden="true" />
+                  )}
+                  <span>{copiedLinear ? "Copied Linear" : "Linear (.md)"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={handleExportJiraCsv}
+                  className="primary-action button-action min-h-10 flex-1 justify-center whitespace-nowrap text-xs disabled:opacity-50"
+                >
+                  <Download size={12} aria-hidden="true" />
+                  <span>Jira (.csv)</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={() => void handleCopyMarkdown()}
+                  className="secondary-action min-h-10 flex-1 justify-center whitespace-nowrap text-xs disabled:opacity-50"
+                >
+                  {copied ? (
+                    <Check size={12} aria-hidden="true" />
+                  ) : (
+                    <Copy size={12} aria-hidden="true" />
+                  )}
+                  <span>{copied ? "Copied" : "Copy (.md)"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={handleExportMarkdown}
+                  className="primary-action button-action min-h-10 flex-1 justify-center whitespace-nowrap text-xs disabled:opacity-50"
+                >
+                  <Download size={12} aria-hidden="true" />
+                  <span>Brief (.md)</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={items.length === 0}
+                  onClick={handleExportCsv}
+                  className="secondary-action min-h-10 justify-center whitespace-nowrap text-xs disabled:opacity-50"
+                >
+                  <Download size={12} aria-hidden="true" />
+                  <span>CSV</span>
+                </button>
+              </>
+            )}
           </div>
         </aside>
       )}

@@ -187,3 +187,77 @@ test("customModels and businessCaseItems survive backup round-trip and summarize
     assert.equal(singleSummary.netMonthlyUsd, 6_000);
   }
 });
+
+test("activeLens and contractAudit survive workspace backup round-trip", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    activeLens: "cfo",
+    contractAudit: {
+      "zdr-zero-retention": "verified",
+      "rate-lock-cap": "partial",
+      "ip-indemnity": "missing",
+    },
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.equal(restored.profile.activeLens, "cfo");
+    assert.deepEqual(restored.profile.contractAudit, {
+      "zdr-zero-retention": "verified",
+      "rate-lock-cap": "partial",
+      "ip-indemnity": "missing",
+    });
+  }
+});
+
+test("savedScenarios survives workspace backup round-trip", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    savedScenarios: [
+      {
+        id: "scn-q4-base",
+        name: "Q4 Current Baseline",
+        savedAt: "2026-12-23",
+        orgName: "Acme AI Platform",
+        currency: "USD",
+        enterpriseDiscountPct: 12,
+        monthlyAiSpendUsd: 78_500,
+        monthlyAiBudgetUsd: 75_000,
+        cacheHitRatePct: 64,
+        zdrRequired: true,
+        primaryWorkload: "coding-mcp-agents",
+        activeLens: "cfo",
+        businessCaseCount: 2,
+        customModelCount: 1,
+      },
+    ],
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.equal(restored.profile.savedScenarios.length, 1);
+    assert.equal(restored.profile.savedScenarios[0].name, "Q4 Current Baseline");
+    assert.equal(restored.profile.savedScenarios[0].enterpriseDiscountPct, 12);
+  }
+});
+
+test("favoriteTools and onboardingCompleted survive workspace backup round-trip", () => {
+  const json = serializeWorkspaceBackup({
+    ...DEFAULT_WORKSPACE_PROFILE,
+    favoriteTools: ["trace-debugger", "payload-compaction", "board-packet"],
+    onboardingCompleted: true,
+  });
+
+  const restored = parseWorkspaceBackup(json);
+  assert.equal(restored.ok, true);
+  if (restored.ok) {
+    assert.deepEqual(restored.profile.favoriteTools, [
+      "trace-debugger",
+      "payload-compaction",
+      "board-packet",
+    ]);
+    assert.equal(restored.profile.onboardingCompleted, true);
+  }
+});
