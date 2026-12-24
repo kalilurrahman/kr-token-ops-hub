@@ -30,7 +30,9 @@ import {
   Compass,
   Briefcase,
   Eye,
+  Star,
 } from "lucide-react";
+import { FAVORITE_TOOL_CATALOG } from "@/lib/favorite-tools";
 import { ReviewCta } from "@/components/ReviewCta";
 import { TokenOpsLogo } from "@/components/TokenOpsLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -210,7 +212,21 @@ export function SiteHeader() {
   );
 }
 
-/** All 26 routes by group with a filter. Tablet menu (right) and mobile "All" tab (bottom). */
+const PINNED_ROUTES_KEY = "tokenops-pinned-routes/v1";
+
+function readPinnedRoutes(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(PINNED_ROUTES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** All 26 routes by group with a filter and pinned favorites. Tablet menu (right) and mobile "All" tab (bottom). */
 export function AllSectionsSheet({
   side,
   trigger,
@@ -221,6 +237,30 @@ export function AllSectionsSheet({
   const { profile, updateProfile, setBusinessCaseTrayOpen } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [pinnedRoutes, setPinnedRoutes] = useState<string[]>(() => readPinnedRoutes());
+
+  const togglePinRoute = (to: string) => {
+    setPinnedRoutes((prev) => {
+      const next = prev.includes(to) ? prev.filter((r) => r !== to) : [...prev, to];
+      try {
+        window.localStorage.setItem(PINNED_ROUTES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const pinnedNavItems = useMemo(
+    () => FULL_NAV.filter((item) => pinnedRoutes.includes(item.to)),
+    [pinnedRoutes],
+  );
+
+  const favoriteToolItems = useMemo(
+    () =>
+      FAVORITE_TOOL_CATALOG.filter((tool) => profile.favoriteTools.includes(tool.id)).slice(0, 5),
+    [profile.favoriteTools],
+  );
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -323,44 +363,71 @@ export function AllSectionsSheet({
           />
         </label>
         <nav className="to-sheet-groups" aria-label="All sections">
+          {!query && (pinnedNavItems.length > 0 || favoriteToolItems.length > 0) && (
+            <section aria-label="Pinned favorites">
+              <p className="to-eyebrow">Pinned Favorites</p>
+              <div className="to-sheet-chips">
+                {pinnedNavItems.map((item) => (
+                  <Link
+                    key={`pin-${item.to}`}
+                    to={item.to}
+                    className="to-sheet-chip inline-flex items-center gap-1 whitespace-nowrap"
+                    onClick={() => setOpen(false)}
+                  >
+                    <Star size={11} className="fill-primary text-primary" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                ))}
+                {favoriteToolItems.map((tool) => (
+                  <Link
+                    key={`fav-${tool.id}`}
+                    to={tool.to}
+                    hash={tool.hash}
+                    search={tool.search}
+                    className="to-sheet-chip whitespace-nowrap"
+                    onClick={() => setOpen(false)}
+                  >
+                    {tool.label}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
           {!query && (
             <section aria-label="Featured workflows">
               <p className="to-eyebrow">Quick Launch</p>
               <div className="to-sheet-chips">
                 <Link
-                  to="/governance"
-                  search={{ tab: "deploy" }}
-                  className="to-sheet-chip"
+                  to="/hub"
+                  search={{ tab: "backup" }}
+                  className="to-sheet-chip whitespace-nowrap"
                   onClick={() => setOpen(false)}
                 >
-                  Config &amp; CI YAML
+                  Backup &amp; Health
                 </Link>
                 <Link
-                  to="/token-tracker"
-                  hash="counterfactual-replay"
-                  className="to-sheet-chip"
+                  to="/hub"
+                  search={{ tab: "report" }}
+                  className="to-sheet-chip whitespace-nowrap"
                   onClick={() => setOpen(false)}
                 >
-                  Counterfactual Replay
+                  Executive Report
                 </Link>
                 <Link
-                  to="/optimize"
-                  hash="agent-dag-modeler"
-                  className="to-sheet-chip"
+                  to="/hub"
+                  search={{ tab: "stress" }}
+                  className="to-sheet-chip whitespace-nowrap"
                   onClick={() => setOpen(false)}
                 >
-                  Agent DAG Modeler
-                </Link>
-                <Link to="/dashboard" className="to-sheet-chip" onClick={() => setOpen(false)}>
-                  FinOps Dashboard
+                  Price-Shock Test
                 </Link>
                 <Link
-                  to="/studio"
-                  search={{ section: undefined }}
-                  className="to-sheet-chip"
+                  to="/glossary"
+                  search={{ mode: "flashcards" }}
+                  className="to-sheet-chip whitespace-nowrap"
                   onClick={() => setOpen(false)}
                 >
-                  Ops Studio
+                  Glossary Flashcards
                 </Link>
               </div>
             </section>
@@ -369,17 +436,35 @@ export function AllSectionsSheet({
             <section key={group} aria-label={group}>
               <p className="to-eyebrow">{group}</p>
               <div className="to-sheet-chips">
-                {items.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="to-sheet-chip"
-                    activeOptions={NAV_ACTIVE_OPTIONS}
-                    onClick={() => setOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                {items.map((item) => {
+                  const isPinned = pinnedRoutes.includes(item.to);
+                  return (
+                    <span key={item.to} className="inline-flex items-center gap-0.5">
+                      <Link
+                        to={item.to}
+                        className="to-sheet-chip whitespace-nowrap"
+                        activeOptions={NAV_ACTIVE_OPTIONS}
+                        onClick={() => setOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                      <button
+                        type="button"
+                        aria-label={
+                          isPinned ? `Unpin ${item.label}` : `Pin ${item.label} to favorites`
+                        }
+                        onClick={() => togglePinRoute(item.to)}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-primary"
+                      >
+                        <Star
+                          size={12}
+                          className={isPinned ? "fill-primary text-primary" : ""}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             </section>
           ))}

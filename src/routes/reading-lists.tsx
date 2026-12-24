@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
+  ArrowRight,
   BookOpen,
   Check,
   Copy,
@@ -217,6 +218,10 @@ function ReadingListsPage() {
   };
 
   const totalSaved = collections.reduce((sum, col) => sum + col.items.length, 0);
+  const totalNotes = Object.values(profile.readerNotes).filter((t) => t.trim().length > 0).length;
+  const readCount = profile.readBriefingFiles.length;
+  const readPct =
+    readerEntries.length > 0 ? Math.round((readCount / readerEntries.length) * 100) : 0;
 
   return (
     <section className="stack">
@@ -224,14 +229,61 @@ function ReadingListsPage() {
         <p className="eyebrow">Private by design</p>
         <h1>Reading lists</h1>
         <p>
-          Bookmarks are stored only in this browser on this device. No account, tracking, or cloud
-          sync is used. Export a JSON backup anytime to move collections between browsers.
+          Bookmarks and notes are stored only in this browser on this device. No account, tracking,
+          or cloud sync is used.
         </p>
-        <p className="mt-2 text-xs text-muted-foreground tabular-nums">
-          {collections.length} collection{collections.length === 1 ? "" : "s"} · {totalSaved} saved
-          briefing{totalSaved === 1 ? "" : "s"}
-        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Collections</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+              {collections.length}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Saved Docs</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{totalSaved}</div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Reader Notes</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{totalNotes}</div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Read Progress</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-saving">
+              {readPct}% ({readCount})
+            </div>
+          </div>
+        </div>
+        <div className="mt-3">
+          <Link
+            to="/hub"
+            search={{ tab: "backup" }}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            <span>Open Full Workspace Backup &amp; Health Audit</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
+
+      {/* Single-row sticky mobile jumper */}
+      <nav
+        aria-label="Reading lists section jumper"
+        className="sticky top-[var(--header-h,56px)] z-20 -mx-1 flex items-center gap-2 border-b border-border bg-background/95 px-1 py-2 backdrop-blur md:hidden"
+      >
+        <a
+          href="#saved-collections"
+          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground whitespace-nowrap"
+        >
+          Collections ({collections.length})
+        </a>
+        <a
+          href="#margin-notes-hub"
+          className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground whitespace-nowrap"
+        >
+          Margin Notes ({totalNotes})
+        </a>
+      </nav>
 
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center">
         <label className="sr-only" htmlFor="new-collection">
@@ -277,7 +329,7 @@ function ReadingListsPage() {
         </p>
       )}
 
-      <div className="grid gap-5">
+      <div id="saved-collections" className="grid gap-5">
         {collections.map((collection) => (
           <section className="rounded-xl border border-border bg-card p-5" key={collection.id}>
             <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">

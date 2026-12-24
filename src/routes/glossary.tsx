@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Award, CheckCircle2, Flame, RotateCcw, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Flame,
+  Layers,
+  RotateCcw,
+  Search,
+  Shuffle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { cn } from "@/lib/utils";
 
-type GlossaryMode = "browse" | "quiz" | "missed";
-const VALID_MODES: readonly GlossaryMode[] = ["browse", "quiz", "missed"];
+type GlossaryMode = "browse" | "flashcards" | "quiz" | "missed";
+const VALID_MODES: readonly GlossaryMode[] = ["browse", "flashcards", "quiz", "missed"];
 
 export const Route = createFileRoute("/glossary")({
   validateSearch: (search: Record<string, unknown>): { mode?: GlossaryMode } => ({
@@ -198,6 +208,47 @@ const GLOSSARY: Entry[] = [
     term: "Waste Tokens",
     def: "Input tokens not contributing to answer quality: stale history, irrelevant context, repeated boilerplate, excessive formatting instructions.",
   },
+  // December 2026 additions
+  {
+    term: "Cache-Write TTL",
+    def: "Time-to-live window (commonly 5 min or 1 hour) determining how long a written KV-cache prefix stays warm before expiring. Longer TTLs charge higher write multipliers but pay off on bursty or multi-turn agent loops.",
+  },
+  {
+    term: "Confidence Cascade Routing",
+    def: "Routing pattern that attempts a low-cost utility model first and escalates to a frontier model only when a calibrated confidence score or verifier check falls below threshold.",
+  },
+  {
+    term: "Denial-of-Wallet",
+    def: "Cost-exhaustion failure or attack where unbounded retries, recursive agent loops, or adversarial prompts spike token spend and drain monthly budgets.",
+  },
+  {
+    term: "FOCUS Tagging",
+    def: "Standardized FinOps Open Cost and Usage Specification labels (tenant, feature, environment, workflow) emitted on every LLM gateway call to enable apples-to-apples showback and chargeback.",
+  },
+  {
+    term: "Long-Context Cliff",
+    def: "Tiered pricing step where crossing an input threshold (e.g., 128K or 200K tokens) retroactively raises the per-token rate for the entire request, inflating bills non-linearly.",
+  },
+  {
+    term: "Prompt Prefix Stability",
+    def: "Practice of placing immutable system instructions and sorted tool schemas at the start of every request while pushing dynamic timestamps, UUIDs, and user context to the tail to preserve cache hits.",
+  },
+  {
+    term: "Provisioned Throughput Units (PTU/GSU)",
+    def: "Reserved inference capacity commitments billed by time rather than tokens. Economical only when sustained utilization beats pay-as-you-go list or EDP-discounted rates.",
+  },
+  {
+    term: "Reasoning-Token Tax",
+    def: "Hidden output-rate cost incurred by internal chain-of-thought or thinking tokens generated before the visible answer. Uncapped reasoning effort can multiply request cost 3–10×.",
+  },
+  {
+    term: "Token Yield Rate",
+    def: "Ratio of accepted, user-facing outcome tokens to total billed tokens (including retries, tool loops, reasoning tokens, and truncated outputs). Tracks real production efficiency.",
+  },
+  {
+    term: "Zero Data Retention (ZDR)",
+    def: "Contractual vendor guarantee that prompts, completions, and caches are neither logged persistently nor used for training. Often constrains available regions, caching modes, and Batch API tiers.",
+  },
 ];
 
 function buildQuizOptions(index: number): Entry[] {
@@ -232,12 +283,16 @@ function GlossaryPage() {
   const [correctCount, setCorrectCount] = useState(0);
   const [answeredCount, setAnsweredCount] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [cardOrder, setCardOrder] = useState<number[]>(() => GLOSSARY.map((_, i) => i));
+  const [cardIndex, setCardIndex] = useState(0);
+  const [cardFlipped, setCardFlipped] = useState(false);
 
   useEffect(() => {
     if (search.mode) {
       setModeState(search.mode);
       setSelectedTerm(null);
       setQuizIndex(0);
+      setCardFlipped(false);
     }
   }, [search.mode]);
 
@@ -245,7 +300,39 @@ function GlossaryPage() {
     setModeState(next);
     setSelectedTerm(null);
     setQuizIndex(0);
+    setCardFlipped(false);
     void navigate({ search: { mode: next === "browse" ? undefined : next }, replace: true });
+  };
+
+  const currentCard = GLOSSARY[cardOrder[cardIndex % cardOrder.length] ?? 0];
+
+  const shuffleDeck = () => {
+    const next = [...cardOrder];
+    for (let i = next.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [next[i], next[j]] = [next[j], next[i]];
+    }
+    setCardOrder(next);
+    setCardIndex(0);
+    setCardFlipped(false);
+  };
+
+  const markCardStatus = (known: boolean) => {
+    const nextMastered = new Set(profile.glossaryMasteredTerms);
+    const nextMissed = new Set(profile.glossaryMissedTerms);
+    if (known) {
+      nextMastered.add(currentCard.term);
+      nextMissed.delete(currentCard.term);
+    } else {
+      nextMastered.delete(currentCard.term);
+      nextMissed.add(currentCard.term);
+    }
+    updateProfile({
+      glossaryMasteredTerms: Array.from(nextMastered),
+      glossaryMissedTerms: Array.from(nextMissed),
+    });
+    setCardFlipped(false);
+    setCardIndex((i) => (i + 1) % cardOrder.length);
   };
 
   const masteredSet = useMemo(
@@ -356,7 +443,27 @@ function GlossaryPage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Single-row sticky mobile mode bar */}
+      <div className="sticky top-[var(--header-h,56px)] z-20 -mx-1 border-b border-border bg-background/95 px-1 py-2 backdrop-blur md:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <select
+            aria-label="Glossary study mode"
+            value={mode}
+            onChange={(e) => setMode(e.target.value as GlossaryMode)}
+            className="min-h-10 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground"
+          >
+            <option value="browse">Browse ({GLOSSARY.length} terms)</option>
+            <option value="flashcards">Flashcards (Tap to flip)</option>
+            <option value="quiz">Quiz mode</option>
+            <option value="missed">Review missed ({missedEntries.length})</option>
+          </select>
+          <span className="shrink-0 font-mono text-xs font-semibold text-saving tabular-nums">
+            {masteredSet.size}/{GLOSSARY.length}
+          </span>
+        </div>
+      </div>
+
+      <div className="hidden flex-wrap items-center justify-between gap-3 md:flex">
         <div className="filter-tabs" role="tablist" aria-label="Glossary view mode">
           <button
             type="button"
@@ -366,6 +473,15 @@ function GlossaryPage() {
             onClick={() => setMode("browse")}
           >
             Browse terms ({GLOSSARY.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "flashcards"}
+            className={`filter-tab whitespace-nowrap ${mode === "flashcards" ? "active" : ""}`}
+            onClick={() => setMode("flashcards")}
+          >
+            Flashcards
           </button>
           <button
             type="button"
@@ -396,7 +512,7 @@ function GlossaryPage() {
             <Flame size={13} aria-hidden="true" />
             Best streak: {profile.glossaryBestStreak}
           </span>
-          {mode !== "browse" && (
+          {(mode === "quiz" || mode === "missed") && (
             <span>
               Session: {correctCount}/{answeredCount}
             </span>
@@ -404,7 +520,92 @@ function GlossaryPage() {
         </div>
       </div>
 
-      {mode !== "browse" ? (
+      {mode === "flashcards" ? (
+        <article className="mx-auto w-full max-w-2xl rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground tabular-nums">
+              <Layers size={15} className="text-primary" aria-hidden="true" />
+              <span>
+                Card {(cardIndex % cardOrder.length) + 1} of {cardOrder.length}
+              </span>
+              {masteredSet.has(currentCard.term) && <span className="text-saving">· Mastered</span>}
+              {missedSet.has(currentCard.term) && <span className="text-risk">· Needs review</span>}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10 whitespace-nowrap"
+              onClick={shuffleDeck}
+            >
+              <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Shuffle</span>
+            </Button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCardFlipped((f) => !f)}
+            aria-label={cardFlipped ? "Show term front" : "Reveal definition"}
+            className="mt-4 flex min-h-[220px] w-full flex-col items-center justify-center rounded-xl border border-border bg-surface-1 p-6 text-center transition hover:border-primary/60"
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {cardFlipped ? "Definition — tap to show term" : "Term — tap to reveal definition"}
+            </span>
+            {cardFlipped ? (
+              <p className="mt-3 m-0 text-sm leading-relaxed text-foreground sm:text-base">
+                {currentCard.def}
+              </p>
+            ) : (
+              <h2 className="mt-3 m-0 text-2xl font-bold text-foreground sm:text-3xl">
+                {currentCard.term}
+              </h2>
+            )}
+          </button>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 whitespace-nowrap"
+              onClick={() => {
+                setCardFlipped(false);
+                setCardIndex((i) => (i - 1 + cardOrder.length) % cardOrder.length);
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>Prev</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 whitespace-nowrap text-risk"
+              onClick={() => markCardStatus(false)}
+            >
+              Needs review
+            </Button>
+            <Button
+              type="button"
+              className="min-h-11 whitespace-nowrap"
+              onClick={() => markCardStatus(true)}
+            >
+              Mark known
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 whitespace-nowrap"
+              onClick={() => {
+                setCardFlipped(false);
+                setCardIndex((i) => (i + 1) % cardOrder.length);
+              }}
+            >
+              <span>Next</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </article>
+      ) : mode !== "browse" ? (
         currentQuestion === null ? (
           <article className="rounded-xl border border-border bg-card p-6 text-center">
             <CheckCircle2 size={24} className="mx-auto text-saving" aria-hidden="true" />

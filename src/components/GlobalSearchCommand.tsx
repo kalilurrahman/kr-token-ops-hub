@@ -841,6 +841,46 @@ export function GlobalSearchCommand({
                 <span>Governance → PR Prompt &amp; Schema Cost Diff Gate</span>
               </CommandItem>
               <CommandItem
+                value="open hub backup restore data health audit indexeddb json"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/hub", search: { tab: "backup" } });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Hub → Full Backup &amp; Data Health Audit</span>
+              </CommandItem>
+              <CommandItem
+                value="open hub unified executive report builder qbr roadmap case tray markdown pdf"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/hub", search: { tab: "report" } });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Hub → Unified Executive Report Builder</span>
+              </CommandItem>
+              <CommandItem
+                value="open hub vendor price hike fx deprecation stress test simulator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/hub", search: { tab: "stress" } });
+                }}
+              >
+                <BarChart3 strokeWidth={1.75} aria-hidden="true" />
+                <span>Hub → Price-Shock &amp; Deprecation Stress Test</span>
+              </CommandItem>
+              <CommandItem
+                value="open glossary flashcards mobile study mode flip deck"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/glossary", search: { mode: "flashcards" } });
+                }}
+              >
+                <Layers strokeWidth={1.75} aria-hidden="true" />
+                <span>Glossary → Mobile Flashcard Study Mode</span>
+              </CommandItem>
+              <CommandItem
                 value="open glossary missed terms review quiz drill"
                 onSelect={() => {
                   setOpen(false);

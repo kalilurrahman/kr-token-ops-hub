@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Check, CheckCheck, Copy, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, CheckCheck, Copy, ShieldCheck, X } from "lucide-react";
 import { caveman } from "../data/tokenopsContent";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/WorkspaceProvider";
@@ -82,6 +82,35 @@ function CavemanPage() {
     }
   };
 
+  const navigate = Route.useNavigate();
+  const [copiedOptimize, setCopiedOptimize] = useState(false);
+
+  const bestModelSavings = useMemo(() => {
+    if (benchmarkModels.length === 0) return { name: "—", savedUsd: 0 };
+    return benchmarkModels.reduce(
+      (best, model) => {
+        const savedUsd =
+          Math.max(0, result.originalTokens - result.compressedTokens) *
+          (monthlyCalls / 1_000_000) *
+          model.inputPrice;
+        return savedUsd > best.savedUsd ? { name: model.name, savedUsd } : best;
+      },
+      { name: benchmarkModels[0].name, savedUsd: 0 },
+    );
+  }, [benchmarkModels, result.originalTokens, result.compressedTokens, monthlyCalls]);
+
+  const openInOptimize = async () => {
+    try {
+      await navigator.clipboard.writeText(result.compressed);
+      setCopiedOptimize(true);
+    } catch {
+      setCopiedOptimize(false);
+    }
+    window.setTimeout(() => {
+      void navigate({ to: "/optimize", search: { tab: "prompt-diff" } });
+    }, 180);
+  };
+
   const copySkill = async () => {
     try {
       await navigator.clipboard.writeText(caveman.skillSnippet);
@@ -134,6 +163,39 @@ function CavemanPage() {
           </div>
         </div>
 
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Original Tokens</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+              {result.originalTokens.toLocaleString()}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Compressed Tokens</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-saving">
+              {result.compressedTokens.toLocaleString()}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Token Cut</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-saving">
+              -{result.savingsPct.toFixed(1)}%
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-1 p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">
+              Best Savings ({bestModelSavings.name})
+            </div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-money-text">
+              {formatMoney(bestModelSavings.savedUsd, {
+                applyDiscount: true,
+                maximumFractionDigits: 2,
+              })}
+              /mo
+            </div>
+          </div>
+        </div>
+
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="filter-tabs" role="tablist" aria-label="Compression intensity">
             {INTENSITY_MODES.map((mode) => (
@@ -143,7 +205,7 @@ function CavemanPage() {
                 role="tab"
                 aria-selected={intensity === mode.id}
                 onClick={() => setIntensity(mode.id)}
-                className={`filter-tab whitespace-nowrap ${intensity === mode.id ? "active" : ""}`}
+                className={`filter-tab min-h-10 whitespace-nowrap ${intensity === mode.id ? "active" : ""}`}
               >
                 {mode.label}
               </button>
@@ -157,7 +219,7 @@ function CavemanPage() {
               min={1}
               value={monthlyCalls}
               onChange={(e) => setMonthlyCalls(Math.max(0, Number(e.target.value)))}
-              className="w-32 rounded-lg border border-border bg-surface-1 px-2.5 py-1.5 font-mono text-xs text-foreground"
+              className="min-h-10 w-32 rounded-lg border border-border bg-surface-1 px-2.5 py-1.5 font-mono text-xs text-foreground"
             />
           </label>
         </div>
@@ -180,25 +242,32 @@ function CavemanPage() {
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-              <span className="font-semibold text-saving">Compressed prompt</span>
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-saving">
-                  ~{result.compressedTokens.toLocaleString()} tokens (-
-                  {result.savingsPct.toFixed(1)}%)
-                </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+              <span className="font-semibold text-saving">
+                Compressed prompt (~{result.compressedTokens.toLocaleString()} tok, -
+                {result.savingsPct.toFixed(1)}%)
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void openInOptimize()}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface-1 px-2.5 text-xs font-semibold text-foreground whitespace-nowrap hover:border-primary/60"
+                >
+                  <span>{copiedOptimize ? "Copied — Opening…" : "Open in Optimize"}</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </button>
                 <Link
                   to="/governance"
                   search={{ tab: "linter", ...createPromptHandoffSearch(result.compressed) }}
-                  className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface-1 px-2.5 text-xs font-semibold text-primary whitespace-nowrap hover:border-primary/60"
                 >
                   <ShieldCheck size={13} aria-hidden="true" />
-                  <span>Send to Linter</span>
+                  <span>Lint Prefix</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => void copyCompressed()}
-                  className="inline-flex items-center gap-1 font-semibold text-money-text underline-offset-4 hover:underline"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-md border border-border bg-surface-1 px-2.5 text-xs font-semibold text-money-text whitespace-nowrap hover:border-primary/60"
                 >
                   {copiedCompressed ? <CheckCheck size={13} /> : <Copy size={13} />}
                   <span>{copiedCompressed ? "Copied" : "Copy"}</span>
@@ -243,8 +312,53 @@ function CavemanPage() {
           )}
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface-1">
-          <table className="w-full min-w-[600px] border-collapse text-left text-xs tabular-nums">
+        {/* Mobile benchmark card layout */}
+        <div className="mt-4 grid gap-2.5 md:hidden tabular-nums">
+          {benchmarkModels.map((model) => {
+            const origUsd = ((result.originalTokens * monthlyCalls) / 1_000_000) * model.inputPrice;
+            const compUsd =
+              ((result.compressedTokens * monthlyCalls) / 1_000_000) * model.inputPrice;
+            const savedUsd = Math.max(0, origUsd - compUsd);
+            return (
+              <article
+                key={model.id}
+                className="rounded-xl border border-border bg-surface-1 p-3.5 text-xs"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <div>
+                    <strong className="text-sm text-foreground">{model.name}</strong>
+                    <span className="ml-1.5 text-muted-foreground">{model.provider}</span>
+                  </div>
+                  <strong className="font-mono text-sm text-saving">
+                    -{formatMoney(savedUsd, { applyDiscount: true, maximumFractionDigits: 2 })}
+                  </strong>
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border pt-2 font-mono">
+                  <div>
+                    <span className="block text-[11px] font-sans text-muted-foreground">
+                      Original / mo
+                    </span>
+                    <span className="text-foreground">
+                      {formatMoney(origUsd, { applyDiscount: true, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] font-sans text-muted-foreground">
+                      Compressed / mo
+                    </span>
+                    <span className="text-foreground">
+                      {formatMoney(compUsd, { applyDiscount: true, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Desktop benchmark table */}
+        <div className="mt-4 hidden overflow-x-auto rounded-xl border border-border bg-surface-1 md:block">
+          <table className="w-full border-collapse text-left text-xs tabular-nums">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th className="p-3 font-semibold text-foreground">Model</th>
