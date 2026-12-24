@@ -1570,6 +1570,43 @@ html[data-theme="light"][data-palette="riso-pastel"],
     --to-page-bg: #ffffff;
     --to-header-bg: #ffffff;
   }
+
+  /* Clean PDF/print layout for Reports, QBRs, Patterns, and Checklists */
+  .no-print,
+  header.site-header,
+  nav.mobile-tabbar,
+  .to-bottom-nav,
+  [role="tablist"],
+  .hub-tabs,
+  .filter-tabs,
+  .site-footer-actions {
+    display: none;
+  }
+
+  body {
+    background: var(--to-bg);
+    background-attachment: scroll;
+  }
+
+  .print-keep,
+  .toolkit-panel,
+  .resource-card,
+  article,
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  pre {
+    max-height: none;
+    overflow: visible;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  a[href]::after {
+    content: "";
+  }
 }
 
 @layer base {

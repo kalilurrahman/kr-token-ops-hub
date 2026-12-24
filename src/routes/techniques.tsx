@@ -1,7 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, FileText } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Briefcase,
+  Check,
+  CheckSquare,
+  FileText,
+  Square,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { cn } from "@/lib/utils";
 import { techniques, type Technique } from "../data/tokenopsContent";
 import content from "@/tokenops/content.json";
@@ -110,21 +119,90 @@ const essentialControls = [
 ] as const;
 
 function TechniquesPage() {
+  const { profile, updateProfile, addBusinessCaseItem } = useWorkspace();
   const [cat, setCat] = useState<(typeof categories)[number]>("All");
   const list = useMemo(
     () => (cat === "All" ? techniques : techniques.filter((t) => t.category === cat)),
     [cat],
   );
 
+  const checkedSet = useMemo(
+    () => new Set(profile.checkedPlaybookItems),
+    [profile.checkedPlaybookItems],
+  );
+  const trayTitles = useMemo(
+    () => new Set(profile.businessCaseItems.map((i) => i.title)),
+    [profile.businessCaseItems],
+  );
+
+  const adoptedTechniquesCount = useMemo(
+    () => techniques.filter((t) => checkedSet.has(`tech-id-${t.id}`)).length,
+    [checkedSet],
+  );
+  const checklistDoneCount = useMemo(
+    () => TECHNIQUES_CHECKLIST.filter((c) => checkedSet.has(c.id)).length,
+    [checkedSet],
+  );
+
+  const toggleTechniqueAdopted = (id: string) => {
+    const key = `tech-id-${id}`;
+    const next = new Set(profile.checkedPlaybookItems);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    updateProfile({ checkedPlaybookItems: Array.from(next) });
+  };
+
+  const pushTechniqueToTray = (t: Technique) => {
+    const spend = Math.max(0, profile.monthlyAiSpendUsd || 25_000);
+    const weightPct =
+      t.impact === "Very High" ? 12 : t.impact === "High" ? 7 : t.impact === "Medium" ? 3.5 : 1.5;
+    const setupCost = t.effort === "Low" ? 1_000 : t.effort === "Medium" ? 4_000 : 10_000;
+    addBusinessCaseItem({
+      title: `Technique: ${t.name}`,
+      sourceTool: "Techniques Field Guide",
+      sourcePath: `/techniques#${t.id}`,
+      monthlyImpactUsd: Math.round(spend * (weightPct / 100)),
+      implementationCostUsd: setupCost,
+      category: "savings",
+      notes: `Typical savings: ${t.typicalSavings} · ${t.category}`,
+    });
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
       <p className="eyebrow mb-1.5">Techniques</p>
       <h1 className="text-4xl font-bold tracking-tight">Token Optimization Techniques</h1>
       <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
-        The full toolbox of token-saving techniques. Start with the briefing grid below for
-        deep-dive articles, then browse the catalog of every technique sorted by category — each
-        with typical savings, effort, and impact.
+        The full toolbox of token-saving techniques. Track adoption locally, push high-leverage
+        methods to your Business Case Tray, and validate against quality evals.
       </p>
+
+      <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Techniques</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {techniques.length}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Briefings</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {techniqueBriefings.length}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Adopted</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-saving">
+            {adoptedTechniquesCount}/{techniques.length}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Validation Done</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-money-text">
+            {checklistDoneCount}/{TECHNIQUES_CHECKLIST.length}
+          </div>
+        </div>
+      </div>
 
       <section className="mt-8 border-y border-border py-6" aria-labelledby="essential-controls">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -211,7 +289,30 @@ function TechniquesPage() {
           </p>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        {/* Single-row sticky mobile category filter */}
+        <div className="sticky top-[var(--header-h,56px)] z-20 -mx-1 mt-4 border-b border-border bg-background/95 px-1 py-2 backdrop-blur md:hidden no-print">
+          <label className="flex items-center gap-2 text-xs">
+            <span className="shrink-0 font-semibold text-muted-foreground">Category</span>
+            <select
+              aria-label="Filter techniques by category"
+              value={cat}
+              onChange={(e) => setCat(e.target.value as (typeof categories)[number])}
+              className="min-h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground"
+            >
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div
+          className="mt-6 hidden flex-wrap gap-2 md:flex no-print"
+          role="group"
+          aria-label="Filter by category"
+        >
           {categories.map((c) => (
             <Button
               key={c}
@@ -220,7 +321,7 @@ function TechniquesPage() {
               variant={cat === c ? "default" : "outline"}
               onClick={() => setCat(c)}
               aria-pressed={cat === c}
-              className="rounded-lg"
+              className="rounded-lg whitespace-nowrap"
             >
               {c}
             </Button>
@@ -228,48 +329,91 @@ function TechniquesPage() {
         </div>
 
         <div className="mt-8 space-y-4">
-          {list.map((t) => (
-            <article
-              key={t.id}
-              id={t.id}
-              className="scroll-mt-24 rounded-xl border border-border bg-card p-5 sm:p-6"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-xl font-semibold">{t.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  <span>{t.category}</span>
-                  {" · "}
-                  <span className={cn(impactTextColor[t.impact])}>{t.impact} impact</span>
-                  {" · "}
-                  <span>{t.effort} effort</span>
-                </p>
-              </div>
-
-              <p className="mt-2 text-muted-foreground">{t.summary}</p>
-
-              <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
-                {t.how.map((h, i) => (
-                  <li key={i}>{h}</li>
-                ))}
-              </ul>
-
-              <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                <div className="rounded-lg bg-saving-fill px-3 py-2 text-saving">
-                  <span className="font-semibold">Typical savings:</span> {t.typicalSavings}
+          {list.map((t) => {
+            const isAdopted = checkedSet.has(`tech-id-${t.id}`);
+            const inTray = trayTitles.has(`Technique: ${t.name}`);
+            return (
+              <article
+                key={t.id}
+                id={t.id}
+                className={`scroll-mt-24 rounded-xl border bg-card p-5 sm:p-6 print-keep ${
+                  isAdopted ? "border-saving/50" : "border-border"
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-xl font-semibold">{t.name}</h3>
+                    <p className="mt-0.5 m-0 text-xs text-muted-foreground">
+                      <span>{t.category}</span>
+                      {" · "}
+                      <span className={cn(impactTextColor[t.impact])}>{t.impact} impact</span>
+                      {" · "}
+                      <span>{t.effort} effort</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 no-print">
+                    <button
+                      type="button"
+                      onClick={() => toggleTechniqueAdopted(t.id)}
+                      aria-pressed={isAdopted}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap ${
+                        isAdopted
+                          ? "border-saving/50 bg-saving-fill text-saving"
+                          : "border-border bg-surface-1 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {isAdopted ? (
+                        <CheckSquare size={13} aria-hidden="true" />
+                      ) : (
+                        <Square size={13} aria-hidden="true" />
+                      )}
+                      <span>{isAdopted ? "Adopted" : "Mark adopted"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => pushTechniqueToTray(t)}
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap ${
+                        inTray
+                          ? "border-saving/50 bg-saving-fill text-saving"
+                          : "border-border bg-surface-1 text-foreground hover:border-primary/50"
+                      }`}
+                    >
+                      {inTray ? (
+                        <Check size={12} aria-hidden="true" />
+                      ) : (
+                        <Briefcase size={12} aria-hidden="true" />
+                      )}
+                      <span>{inTray ? "In Tray" : "Push to Tray"}</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-surface-1 px-3 py-2 text-muted-foreground">
-                  <span className="font-semibold text-foreground">Applies to:</span>{" "}
-                  {t.appliesTo.join(", ")}
-                </div>
-              </div>
 
-              {t.pitfalls && (
-                <p className="mt-3 rounded-lg border border-money/30 bg-money-fill px-3 py-2 text-sm text-money-text">
-                  <span className="font-semibold">Watch out:</span> {t.pitfalls}
-                </p>
-              )}
-            </article>
-          ))}
+                <p className="mt-2 text-muted-foreground">{t.summary}</p>
+
+                <ul className="mt-4 list-disc space-y-1 pl-5 text-sm">
+                  {t.how.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                  <div className="rounded-lg bg-saving-fill px-3 py-2 text-saving">
+                    <span className="font-semibold">Typical savings:</span> {t.typicalSavings}
+                  </div>
+                  <div className="rounded-lg bg-surface-1 px-3 py-2 text-muted-foreground">
+                    <span className="font-semibold text-foreground">Applies to:</span>{" "}
+                    {t.appliesTo.join(", ")}
+                  </div>
+                </div>
+
+                {t.pitfalls && (
+                  <p className="mt-3 rounded-lg border border-money/30 bg-money-fill px-3 py-2 text-sm text-money-text">
+                    <span className="font-semibold">Watch out:</span> {t.pitfalls}
+                  </p>
+                )}
+              </article>
+            );
+          })}
         </div>
       </section>
 

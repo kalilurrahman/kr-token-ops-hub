@@ -4,6 +4,10 @@ import { ArrowRight, Code2, Cpu, Database, Download, LineChart, Ruler, Zap } fro
 import { LastReviewed } from "@/components/LastReviewed";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import {
+  ToolkitReadinessPanel,
+  computeToolkitReadinessScore,
+} from "@/components/toolkit/ToolkitReadinessPanel";
+import {
   hostedModelOptions,
   modelPricingData,
   compressPrompt,
@@ -99,17 +103,77 @@ function ToolkitPage() {
 
   const cheapest = comparisonData[0];
   const mostExpensive = comparisonData[comparisonData.length - 1];
+  const readiness = useMemo(
+    () => computeToolkitReadinessScore(profile.checkedPlaybookItems),
+    [profile.checkedPlaybookItems],
+  );
+  const modelsFitCount = contextFitData.filter((row) => row.fits).length;
 
   return (
     <section className="stack">
       <div className="page-heading">
         <h1>Toolkit</h1>
         <p>
-          Interactive tools to test TokenOps optimization strategies. Try prompt compression and
-          model cost comparison live.
+          Interactive tools to audit readiness, test prompt compression, compare model costs, and
+          check context-window fit.
         </p>
+        <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Readiness Score</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-saving">{readiness.pct}%</div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Lowest Model / mo</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+              {cheapest
+                ? formatMoney(cheapest.monthlyCost, {
+                    applyDiscount: true,
+                    maximumFractionDigits: 0,
+                  })
+                : "—"}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Max Spread</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-money-text">
+              {cheapest && mostExpensive && cheapest.monthlyCost > 0
+                ? `${(mostExpensive.monthlyCost / cheapest.monthlyCost).toFixed(1)}×`
+                : "—"}
+            </div>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3">
+            <div className="text-[11px] font-medium text-muted-foreground">Context Fit</div>
+            <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+              {modelsFitCount}/{contextFitData.length}
+            </div>
+          </div>
+        </div>
         <LastReviewed page="/toolkit" />
       </div>
+
+      {/* Single-row sticky mobile jumper */}
+      <nav
+        aria-label="Toolkit section jumper"
+        className="sticky top-[var(--header-h,56px)] z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto border-b border-border bg-background/95 px-1 py-2 backdrop-blur md:hidden no-print"
+      >
+        {[
+          { href: "#readiness-checklist", label: "Readiness" },
+          { href: "#prompt-compressor", label: "Compress" },
+          { href: "#model-comparator", label: "Compare" },
+          { href: "#context-fit", label: "Context Fit" },
+          { href: "#reference-files", label: "Templates" },
+        ].map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground whitespace-nowrap"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <ToolkitReadinessPanel />
 
       <div className="rounded-xl border border-money/40 bg-card p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -152,7 +216,7 @@ function ToolkitPage() {
         </div>
       </div>
 
-      <div className="toolkit-panel">
+      <div id="prompt-compressor" className="toolkit-panel scroll-mt-24">
         <div className="toolkit-panel-header">
           <Zap size={20} />
           <div>
@@ -232,7 +296,7 @@ function ToolkitPage() {
         </div>
       </div>
 
-      <div className="toolkit-panel">
+      <div id="model-comparator" className="toolkit-panel scroll-mt-24">
         <div className="toolkit-panel-header">
           <LineChart size={20} />
           <div>
@@ -345,7 +409,7 @@ function ToolkitPage() {
         )}
       </div>
 
-      <div className="toolkit-panel">
+      <div id="context-fit" className="toolkit-panel scroll-mt-24">
         <div className="toolkit-panel-header">
           <Ruler size={20} />
           <div>
@@ -386,8 +450,49 @@ function ToolkitPage() {
             </strong>
           </div>
         </div>
-        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        {/* Mobile card layout for Context-Window Fit */}
+        <div className="mt-4 grid gap-2.5 md:hidden tabular-nums">
+          {contextFitData.map((row) => (
+            <article
+              key={row.id}
+              className="rounded-lg border border-border bg-surface-1 p-3.5 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <strong className="text-sm text-foreground">{row.name}</strong>
+                  <span className="ml-1.5 text-muted-foreground">{row.provider}</span>
+                </div>
+                <span className="font-mono text-muted-foreground">
+                  {Math.round(row.contextTokens / 1000)}K
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                {!row.fits ? (
+                  <span className="font-semibold text-risk">Exceeds window</span>
+                ) : row.cliffTriggered ? (
+                  <span className="font-semibold text-money-text">
+                    Fits · &gt;{Math.round((row.cliffThreshold ?? 0) / 1000)}K cliff active
+                  </span>
+                ) : (
+                  <span className="font-semibold text-saving">Fits (standard tier)</span>
+                )}
+                <span className="font-mono text-foreground">
+                  {row.fits
+                    ? `${formatMoney(row.singleCallUsd, {
+                        applyDiscount: true,
+                        maximumFractionDigits: 4,
+                        minimumFractionDigits: 3,
+                      })} · ${row.headroomPct.toFixed(0)}% free`
+                    : "—"}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Desktop table for Context-Window Fit */}
+        <div className="mt-4 hidden overflow-x-auto rounded-lg border border-border md:block">
+          <table className="w-full text-left text-sm">
             <thead className="bg-surface-2 text-xs text-muted-foreground">
               <tr>
                 <th className="p-3 font-medium">Model</th>
@@ -435,7 +540,7 @@ function ToolkitPage() {
         </div>
       </div>
 
-      <div className="toolkit-panel">
+      <div id="reference-files" className="toolkit-panel scroll-mt-24">
         <div className="toolkit-panel-header">
           <Code2 size={20} />
           <div>

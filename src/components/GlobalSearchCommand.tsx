@@ -841,6 +841,26 @@ export function GlobalSearchCommand({
                 <span>Governance → PR Prompt &amp; Schema Cost Diff Gate</span>
               </CommandItem>
               <CommandItem
+                value="open toolkit readiness checklist score summary audit"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/toolkit", hash: "readiness-checklist" });
+                }}
+              >
+                <ShieldCheck strokeWidth={1.75} aria-hidden="true" />
+                <span>Toolkit → Readiness Checklist &amp; Score</span>
+              </CommandItem>
+              <CommandItem
+                value="open library unified reference finder tool guides sources"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/library" });
+                }}
+              >
+                <BookOpen strokeWidth={1.75} aria-hidden="true" />
+                <span>Library → Unified Reference Finder</span>
+              </CommandItem>
+              <CommandItem
                 value="open hub backup restore data health audit indexeddb json"
                 onSelect={() => {
                   setOpen(false);
