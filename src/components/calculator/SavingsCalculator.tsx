@@ -34,6 +34,7 @@ import {
   scenarioShareUrl,
   scenarioToSearch,
   type CalculatorCategoryParam,
+  type CalculatorGoalParam,
 } from "@/lib/calculator-scenario";
 import { calculateBlendedSavings } from "@/lib/billing-mechanics";
 import { RAGCalculator, RoutingCalculator } from "./RoutingCalculators";
@@ -73,8 +74,7 @@ const CALC_TABS: readonly { id: CalcCategory; label: string }[] = [
   { id: "infra", label: "Infra, PTU & TCO" },
 ];
 
-type CalcGoalId =
-  "all" | "cut-bill" | "saas-margins" | "agent-loops" | "infra-gpu" | "multimodal-seats";
+type CalcGoalId = CalculatorGoalParam;
 
 const CALC_GOALS: readonly {
   id: CalcGoalId;
@@ -367,7 +367,9 @@ export function SavingsCalculator() {
   const [activeCategory, setActiveCategory] = useState<CalcCategory>(() =>
     typeof search.cat === "string" ? (search.cat as CalcCategory) : "all",
   );
-  const [activeGoal, setActiveGoal] = useState<CalcGoalId>("all");
+  const [activeGoal, setActiveGoal] = useState<CalcGoalId>(() =>
+    typeof search.goal === "string" ? (search.goal as CalcGoalId) : "all",
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [calcQuery, setCalcQuery] = useState(() => (typeof search.q === "string" ? search.q : ""));
   const [showPinnedOnly, setShowPinnedOnly] = useState(false);
@@ -380,6 +382,15 @@ export function SavingsCalculator() {
   const pricing = providerPresets[provider];
 
   const hasSharedParams = Object.keys(search).length > 0;
+
+  useEffect(() => {
+    if (typeof search.goal === "string") {
+      setActiveGoal(search.goal as CalcGoalId);
+      setActiveCategory("all");
+    } else if (typeof search.cat === "string") {
+      setActiveCategory(search.cat as CalcCategory);
+    }
+  }, [search.goal, search.cat]);
 
   useEffect(() => {
     if (typeof search.focus === "string" && typeof document !== "undefined") {
@@ -403,12 +414,14 @@ export function SavingsCalculator() {
     };
     const url = scenarioShareUrl(window.location.origin, scenario, {
       cat: activeCategory,
+      goal: activeGoal,
       q: calcQuery,
       focus: focusId,
     });
     const nextSearch: Record<string, string | number> = {
       ...scenarioToSearch(scenario),
       ...(activeCategory !== "all" ? { cat: activeCategory } : {}),
+      ...(activeGoal !== "all" ? { goal: activeGoal } : {}),
       ...(calcQuery.trim() ? { q: calcQuery.trim() } : {}),
       ...(focusId ? { focus: focusId } : {}),
     };
@@ -567,6 +580,43 @@ export function SavingsCalculator() {
         )}
         <LastReviewed page="/calculator" />
       </div>
+
+      {/* Compact 2x2 Mobile / 4-col Desktop Live Scenario KPI Strip */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Baseline / mo
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-foreground sm:text-2xl">
+            {formatMoney(summary.baselineMonthly, { applyDiscount: true })}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Optimized / mo
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-money-text sm:text-2xl">
+            {formatMoney(summary.optimizedMonthly, { applyDiscount: true })}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-saving/40 bg-saving/10 p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-saving sm:text-xs">
+            Monthly Savings ({summary.savingsPct.toFixed(0)}%)
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-saving sm:text-2xl">
+            {formatMoney(summary.savings, { applyDiscount: true })}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Payback &amp; Suites
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-foreground sm:text-2xl">
+            {summary.paybackMonths.toFixed(1)} mo
+          </strong>
+        </article>
+      </div>
+
       <div className="calculator-layout">
         <form className="control-surface" onSubmit={(e) => e.preventDefault()}>
           <label>
@@ -749,191 +799,282 @@ export function SavingsCalculator() {
         </div>
       </div>
 
-      {/* Sticky Calculator Finder & Mobile Quick-Jump Drawer */}
-      <div className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
-            {CALC_GOALS.map((goal) => {
-              const isActive = activeGoal === goal.id;
-              return (
-                <button
-                  key={goal.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setActiveGoal(goal.id);
-                    if (goal.id !== "all") setActiveCategory("all");
-                  }}
-                  className={`min-h-10 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                    isActive
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {goal.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap hover:bg-primary/15"
-              >
-                <SlidersHorizontal size={14} aria-hidden="true" />
-                <span>Browse All ({visibleModules.length})</span>
-              </button>
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="max-h-[82vh] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-8 pt-5"
-            >
-              <SheetHeader className="text-left">
-                <SheetTitle>Calculator Finder &amp; Quick Jump</SheetTitle>
-                <SheetDescription>
-                  Filter by FinOps goal or jump straight to any of the 38 TokenOps calculators.
-                </SheetDescription>
-              </SheetHeader>
-
-              <div className="mt-4 grid gap-3">
-                <div className="relative">
-                  <Search
-                    size={15}
-                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    value={calcQuery}
-                    onChange={(e) => setCalcQuery(e.target.value)}
-                    placeholder="Search calculators (e.g. gpu, cache, seat, media, ptu)..."
-                    className="min-h-11 w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-sm text-foreground"
-                  />
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {CALC_GOALS.map((goal) => (
-                    <button
-                      key={goal.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveGoal(goal.id);
-                        if (goal.id !== "all") setActiveCategory("all");
-                      }}
-                      className={`min-h-10 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap ${
-                        activeGoal === goal.id
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border bg-surface-1 text-muted-foreground"
-                      }`}
-                    >
-                      {goal.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid gap-1.5 pt-1">
-                  {visibleModules.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => jumpToModule(mod.id)}
-                      className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 py-2 text-left text-xs font-medium text-foreground hover:border-primary/60"
-                    >
-                      <span>{mod.title}</span>
-                      <span className="shrink-0 font-mono text-[11px] uppercase text-muted-foreground">
-                        {mod.category}
-                      </span>
-                    </button>
-                  ))}
-                  {visibleModules.length === 0 && (
-                    <p className="py-4 text-center text-xs text-muted-foreground">
-                      No calculators match that search. Try clearing filters.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </div>
-
-      <div className="filter-tabs" role="tablist" aria-label="Filter calculators by focus">
-        {CALC_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeCategory === tab.id}
-            className={`filter-tab whitespace-nowrap ${activeCategory === tab.id ? "active" : ""}`}
-            onClick={() => {
-              setActiveCategory(tab.id);
-              if (tab.id !== "all") setActiveGoal("all");
+      {/* Unified Sticky Calculator Finder & Mobile Quick-Jump Drawer */}
+      <div className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4 sm:py-3">
+        {/* Compact Single-Row Mobile Bar (respects 15% sticky height cap) */}
+        <div className="flex items-center gap-2 md:hidden">
+          <label className="sr-only" htmlFor="calc-mobile-goal-select">
+            Filter calculators by FinOps goal
+          </label>
+          <select
+            id="calc-mobile-goal-select"
+            value={activeGoal}
+            onChange={(e) => {
+              const nextGoal = e.target.value as CalcGoalId;
+              setActiveGoal(nextGoal);
+              if (nextGoal !== "all") setActiveCategory("all");
             }}
+            className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
           >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+            {CALC_GOALS.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.label}
+              </option>
+            ))}
+          </select>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-        <div className="relative min-w-[240px] flex-1">
-          <Search
-            size={15}
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={calcQuery}
-            onChange={(e) => setCalcQuery(e.target.value)}
-            placeholder="Filter calculators by keyword (e.g. cascade, gpu, batch, semantic, ocr)..."
-            aria-label="Filter calculators by keyword"
-            className="min-h-11 w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-xs text-foreground"
-          />
-          {calcQuery && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap"
+          >
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>Finder ({visibleModules.length})</span>
+          </button>
+        </div>
+
+        {/* Desktop Consolidated Goal + Category + Search Toolbar */}
+        <div className="hidden flex-col gap-2.5 md:flex">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Filter calculators by FinOps goal"
+            >
+              {CALC_GOALS.map((goal) => {
+                const isActive = activeGoal === goal.id;
+                return (
+                  <button
+                    key={goal.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setActiveGoal(goal.id);
+                      if (goal.id !== "all") setActiveCategory("all");
+                    }}
+                    className={`min-h-10 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {goal.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
-              onClick={() => setCalcQuery("")}
-              aria-label="Clear calculator filter"
-              className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap hover:bg-primary/15"
             >
-              <X size={14} aria-hidden="true" />
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Quick Jump ({visibleModules.length})</span>
             </button>
-          )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 pt-2.5">
+            <div className="relative min-w-[220px] flex-1">
+              <Search
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={calcQuery}
+                onChange={(e) => setCalcQuery(e.target.value)}
+                placeholder="Search 38 calculators (e.g. cascade, gpu, batch, semantic, ptu)..."
+                aria-label="Filter calculators by keyword"
+                className="min-h-10 w-full rounded-lg border border-border bg-surface-1 py-1.5 pr-8 pl-9 text-xs text-foreground"
+              />
+              {calcQuery && (
+                <button
+                  type="button"
+                  onClick={() => setCalcQuery("")}
+                  aria-label="Clear calculator filter"
+                  className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <label className="sr-only" htmlFor="calc-desktop-category">
+              Filter by category
+            </label>
+            <select
+              id="calc-desktop-category"
+              value={activeCategory}
+              onChange={(e) => {
+                const nextCat = e.target.value as CalcCategory;
+                setActiveCategory(nextCat);
+                if (nextCat !== "all") setActiveGoal("all");
+              }}
+              className="min-h-10 rounded-lg border border-border bg-card px-3 text-xs font-medium text-foreground"
+            >
+              {CALC_TABS.map((tab) => (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowPinnedOnly((prev) => !prev)}
+              className={`secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
+            >
+              <Pin size={13} aria-hidden="true" />
+              <span>
+                {showPinnedOnly ? "Pinned" : "Pinned only"} ({profile.pinnedCalculators.length})
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void copySuiteShareLink()}
+              className="secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs"
+            >
+              {copiedSuiteId === "__view__" ? (
+                <Check size={13} aria-hidden="true" />
+              ) : (
+                <Share2 size={13} aria-hidden="true" />
+              )}
+              <span>{copiedSuiteId === "__view__" ? "Link Copied" : "Share View"}</span>
+            </button>
+
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              {visibleModules.length}/{CALC_MODULES.length}
+            </span>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => void copySuiteShareLink()}
-            className="secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs"
+        {/* Shared Bottom Drawer for Mobile & Desktop Quick Jump */}
+        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <SheetTrigger asChild>
+            <span className="sr-only">Open calculator finder drawer</span>
+          </SheetTrigger>
+          <SheetContent
+            side="bottom"
+            className="max-h-[82vh] overflow-y-auto rounded-t-3xl border-t border-border bg-card px-4 pb-8 pt-3"
           >
-            {copiedSuiteId === "__view__" ? (
-              <Check size={13} aria-hidden="true" />
-            ) : (
-              <Share2 size={13} aria-hidden="true" />
-            )}
-            <span>
-              {copiedSuiteId === "__view__" ? "View link copied" : "Copy shareable view link"}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPinnedOnly((prev) => !prev)}
-            className={`secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs ${showPinnedOnly ? "border-money-text text-money-text" : ""}`}
-          >
-            <Pin size={13} aria-hidden="true" />
-            <span>
-              {showPinnedOnly ? "Showing pinned" : "Pinned only"} (
-              {profile.pinnedCalculators.length})
-            </span>
-          </button>
-          <span className="font-mono tabular-nums text-muted-foreground">
-            {visibleModules.length} of {CALC_MODULES.length} suites visible
-          </span>
-        </div>
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-border" aria-hidden="true" />
+            <SheetHeader className="text-left">
+              <SheetTitle>Calculator Finder &amp; Quick Jump</SheetTitle>
+              <SheetDescription>
+                Filter by FinOps goal, category, or keyword and jump straight to any suite.
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="mt-4 grid gap-3">
+              <div className="relative">
+                <Search
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={calcQuery}
+                  onChange={(e) => setCalcQuery(e.target.value)}
+                  placeholder="Search calculators (e.g. gpu, cache, seat, media, ptu)..."
+                  className="min-h-11 w-full rounded-lg border border-border bg-surface-1 py-2 pr-8 pl-9 text-sm text-foreground"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {CALC_GOALS.map((goal) => (
+                  <button
+                    key={goal.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveGoal(goal.id);
+                      if (goal.id !== "all") setActiveCategory("all");
+                    }}
+                    className={`min-h-10 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap ${
+                      activeGoal === goal.id
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-surface-1 text-muted-foreground"
+                    }`}
+                  >
+                    {goal.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2 text-xs">
+                <select
+                  aria-label="Filter by calculator category"
+                  value={activeCategory}
+                  onChange={(e) => {
+                    const nextCat = e.target.value as CalcCategory;
+                    setActiveCategory(nextCat);
+                    if (nextCat !== "all") setActiveGoal("all");
+                  }}
+                  className="min-h-10 flex-1 rounded-md border border-border bg-surface-1 px-2.5 text-xs font-medium text-foreground"
+                >
+                  {CALC_TABS.map((tab) => (
+                    <option key={tab.id} value={tab.id}>
+                      {tab.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowPinnedOnly((prev) => !prev)}
+                  className={`min-h-10 rounded-md border px-2.5 font-semibold whitespace-nowrap ${
+                    showPinnedOnly
+                      ? "border-money-text bg-surface-1 text-money-text"
+                      : "border-border bg-surface-1 text-muted-foreground"
+                  }`}
+                >
+                  Pinned ({profile.pinnedCalculators.length})
+                </button>
+                {(activeGoal !== "all" ||
+                  activeCategory !== "all" ||
+                  calcQuery !== "" ||
+                  showPinnedOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveGoal("all");
+                      setActiveCategory("all");
+                      setCalcQuery("");
+                      setShowPinnedOnly(false);
+                    }}
+                    className="min-h-10 rounded-md border border-border px-2.5 font-medium text-foreground"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div className="grid gap-1.5 pt-1">
+                {visibleModules.map((mod) => (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    onClick={() => jumpToModule(mod.id)}
+                    className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 py-2 text-left text-xs font-medium text-foreground hover:border-primary/60"
+                  >
+                    <span className="leading-snug">{mod.title}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {pinnedSet.has(mod.id) ? "Pinned · " : ""}
+                      {mod.category}
+                    </span>
+                  </button>
+                ))}
+                {visibleModules.length === 0 && (
+                  <p className="py-4 text-center text-xs text-muted-foreground">
+                    No calculators match that search. Try tapping Reset above.
+                  </p>
+                )}
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
 
       <div className="calc-stack">

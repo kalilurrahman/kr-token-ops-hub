@@ -513,13 +513,13 @@ function DashboardPage() {
         </div>
       )}
 
-      {/* Sticky Hub Sub-Navigation (Mobile Dropdown + Scroll Strip, Desktop Tabs) */}
+      {/* Sticky Hub Sub-Navigation (Single-Row Compact Mobile Jumper, Desktop Tabs) */}
       <div
-        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-3"
+        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-3"
         role="navigation"
         aria-label="Dashboard sections"
       >
-        <div className="flex items-center justify-between gap-2 md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
           <label className="sr-only" htmlFor="dashboard-mobile-jumper">
             Jump to dashboard section
           </label>
@@ -527,7 +527,7 @@ function DashboardPage() {
             id="dashboard-mobile-jumper"
             value={activeTab}
             onChange={(e) => selectTab(e.target.value as DashboardTab)}
-            className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
+            className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
           >
             {DASHBOARD_TABS.map((tab) => (
               <option key={tab.id} value={tab.id}>
@@ -535,6 +535,16 @@ function DashboardPage() {
               </option>
             ))}
           </select>
+          {activeTab !== "gateway" && (
+            <button
+              type="button"
+              onClick={() => selectTab("gateway")}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-saving/50 bg-saving/10 px-3 text-xs font-semibold text-saving whitespace-nowrap"
+            >
+              <Activity size={13} aria-hidden="true" />
+              <span>Live Stream</span>
+            </button>
+          )}
         </div>
 
         <div
@@ -569,26 +579,6 @@ function DashboardPage() {
               >
                 <TabIcon size={14} aria-hidden="true" />
                 <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 md:hidden">
-          {DASHBOARD_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => selectTab(tab.id)}
-                className={`min-h-9 shrink-0 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap ${
-                  isActive
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
-              >
-                {tab.shortLabel}
               </button>
             );
           })}

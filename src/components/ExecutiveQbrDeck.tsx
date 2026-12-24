@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { evaluateMaturityScorecard, MATURITY_PILLARS } from "@/lib/maturity-scorecard";
@@ -12,9 +12,30 @@ import { estimateGreenOpsEmissions } from "@/lib/greenops-emissions";
 import { pricingReviewedDate } from "@/tokenops/data";
 import type { TokenRun } from "@/types/token-tracker.types";
 
+const TOTAL_SLIDES = 4;
+
 export function ExecutiveQbrDeck() {
   const { profile, formatMoney } = useWorkspace();
   const [runs, setRuns] = useState<TokenRun[]>([]);
+  const [presenting, setPresenting] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  useEffect(() => {
+    if (!presenting) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setPresenting(false);
+      } else if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        setSlideIndex((prev) => Math.min(TOTAL_SLIDES - 1, prev + 1));
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setSlideIndex((prev) => Math.max(0, prev - 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [presenting]);
 
   useEffect(() => {
     const load = () => {
@@ -113,16 +134,268 @@ export function ExecutiveQbrDeck() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={downloadMarkdown}>
-            <Download className="h-3.5 w-3.5" />
-            Download QBR (.md)
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10"
+            onClick={() => {
+              setSlideIndex(0);
+              setPresenting(true);
+            }}
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Present Slides</span>
           </Button>
-          <Button type="button" size="sm" onClick={() => window.print()}>
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10"
+            onClick={downloadMarkdown}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Download QBR (.md)</span>
+          </Button>
+          <Button type="button" size="sm" className="min-h-10" onClick={() => window.print()}>
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Print / Save PDF</span>
           </Button>
         </div>
       </div>
+
+      {presenting && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-background p-4 sm:p-8 print:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Executive QBR Presentation Mode"
+        >
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 border-b border-border pb-4">
+            <div className="text-xs font-medium text-muted-foreground tabular-nums">
+              <span className="font-semibold text-foreground">{profile.orgName}</span> · Slide{" "}
+              <span className="font-mono text-foreground">
+                {slideIndex + 1}/{TOTAL_SLIDES}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPresenting(false)}
+              className="secondary-action min-h-10 text-xs"
+            >
+              <X size={14} aria-hidden="true" />
+              <span>Exit (Esc)</span>
+            </button>
+          </div>
+
+          <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center py-6">
+            {slideIndex === 0 && (
+              <div className="space-y-8 rounded-2xl border border-border bg-card p-6 sm:p-10">
+                <div>
+                  <p className="eyebrow mb-2">Slide 01 · Executive Overview</p>
+                  <h2 className="m-0 text-3xl font-bold tracking-tight sm:text-4xl">
+                    {profile.orgName} — AI Spend &amp; QBR Brief
+                  </h2>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Verified pricing dataset: {pricingReviewedDate} · Currency: {profile.currency}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 tabular-nums">
+                  <div className="rounded-xl border border-border bg-surface-1 p-5">
+                    <span className="text-xs text-muted-foreground">Monthly Run-Rate</span>
+                    <strong className="mt-2 block font-mono text-2xl font-bold sm:text-3xl">
+                      {formatMoney(profile.monthlyAiSpendUsd, { applyDiscount: false })}
+                    </strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {budgetPct}% of budget
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-1 p-5">
+                    <span className="text-xs text-muted-foreground">Maturity Score</span>
+                    <strong className="mt-2 block font-mono text-2xl font-bold text-money-text sm:text-3xl">
+                      {maturity.averageScore.toFixed(1)}/5.0
+                    </strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {maturity.levelLabel}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-1 p-5">
+                    <span className="text-xs text-muted-foreground">Cache Hit Rate</span>
+                    <strong className="mt-2 block font-mono text-2xl font-bold sm:text-3xl">
+                      {profile.cacheHitRatePct}%
+                    </strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      EDP: {profile.enterpriseDiscountPct}%
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-saving/40 bg-saving/10 p-5">
+                    <span className="text-xs text-saving">Savings Potential</span>
+                    <strong className="mt-2 block font-mono text-2xl font-bold text-saving sm:text-3xl">
+                      {maturity.estimatedSavingsPotential}
+                    </strong>
+                    <span className="mt-1 block text-xs text-saving">
+                      {blueprint ? blueprint.label : profile.primaryWorkload}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {slideIndex === 1 && (
+              <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-10">
+                <div>
+                  <p className="eyebrow mb-2">Slide 02 · Engineering Maturity</p>
+                  <h2 className="m-0 text-3xl font-bold tracking-tight">
+                    5-Pillar Scorecard &amp; Operational Readiness
+                  </h2>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 tabular-nums">
+                  {MATURITY_PILLARS.map((pillar) => {
+                    const score = profile.maturityScores[pillar.id] ?? 2;
+                    return (
+                      <div
+                        key={pillar.id}
+                        className="rounded-xl border border-border bg-surface-1 p-4"
+                      >
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {pillar.shortLabel}
+                        </p>
+                        <p className="mt-2 font-mono text-2xl font-bold">{score} / 5</p>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
+                  <div>
+                    <span className="text-xs text-muted-foreground">Patterns Adopted</span>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {adoptedCount} / {totalPatterns}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground">Incident Drills</span>
+                    <div className="text-lg font-semibold tabular-nums">
+                      {drills.passedCount} / {drills.totalDrills} ({drills.badgeLabel})
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground">Data Retention</span>
+                    <div className="text-lg font-semibold">
+                      {profile.zdrRequired ? "Strict ZDR enforced" : "Standard retention"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {slideIndex === 2 && (
+              <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-10">
+                <div>
+                  <p className="eyebrow mb-2">Slide 03 · Verified Telemetry &amp; GreenOps</p>
+                  <h2 className="m-0 text-3xl font-bold tracking-tight">
+                    Local Usage Evidence &amp; Footprint
+                  </h2>
+                </div>
+                {tracker.runs > 0 ? (
+                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 tabular-nums">
+                    <div className="rounded-xl border border-border bg-surface-1 p-5">
+                      <span className="text-xs text-muted-foreground">Imported Runs</span>
+                      <strong className="mt-2 block font-mono text-3xl font-bold">
+                        {tracker.runs}
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-border bg-surface-1 p-5">
+                      <span className="text-xs text-muted-foreground">Actual Spend</span>
+                      <strong className="mt-2 block font-mono text-3xl font-bold">
+                        {formatMoney(tracker.actualCostUsd, { applyDiscount: false })}
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-saving/40 bg-saving/10 p-5">
+                      <span className="text-xs text-saving">Verified Savings</span>
+                      <strong className="mt-2 block font-mono text-3xl font-bold text-saving">
+                        {formatMoney(tracker.savingsUsd, { applyDiscount: false })}
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-border bg-surface-1 p-5">
+                      <span className="text-xs text-muted-foreground">Est. Carbon</span>
+                      <strong className="mt-2 block font-mono text-2xl font-bold">
+                        {greenOps.kgCo2ePerMonth.toFixed(1)} kg CO₂e
+                      </strong>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-border bg-surface-1 p-6 text-base text-muted-foreground">
+                    No local tracker runs imported yet. Load the sample dataset or drop an
+                    OpenAI/Anthropic/LiteLLM export in Token Tracker to populate live evidence.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {slideIndex === 3 && (
+              <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-10">
+                <div>
+                  <p className="eyebrow mb-2">Slide 04 · Next-Quarter Actions</p>
+                  <h2 className="m-0 text-3xl font-bold tracking-tight">
+                    Top 3 Remediation Priorities
+                  </h2>
+                </div>
+                <ol className="space-y-4">
+                  {maturity.topGaps.slice(0, 3).map((gap, index) => (
+                    <li key={gap.id} className="rounded-xl border border-border bg-surface-1 p-5">
+                      <div className="font-mono text-xs font-semibold text-primary">
+                        Priority 0{index + 1} · Current score {gap.score}/5
+                      </div>
+                      <div className="mt-1 text-xl font-semibold text-foreground">{gap.title}</div>
+                      <p className="mt-1.5 m-0 text-sm text-muted-foreground">{gap.remediation}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 border-t border-border pt-4">
+            <button
+              type="button"
+              disabled={slideIndex === 0}
+              onClick={() => setSlideIndex((prev) => Math.max(0, prev - 1))}
+              className="secondary-action min-h-11 px-4 text-sm disabled:opacity-40"
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              <span>Previous</span>
+            </button>
+            <div className="flex items-center gap-2" role="tablist" aria-label="Slide selector">
+              {Array.from({ length: TOTAL_SLIDES }).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  role="tab"
+                  aria-selected={slideIndex === idx}
+                  aria-label={`Go to slide ${idx + 1}`}
+                  onClick={() => setSlideIndex(idx)}
+                  className={`min-h-9 rounded-md border px-2.5 font-mono text-xs font-semibold ${
+                    slideIndex === idx
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {idx + 1}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={slideIndex === TOTAL_SLIDES - 1}
+              onClick={() => setSlideIndex((prev) => Math.min(TOTAL_SLIDES - 1, prev + 1))}
+              className="primary-action button-action min-h-11 px-4 text-sm disabled:opacity-40"
+            >
+              <span>Next</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Printable Deck */}
       <article className="space-y-6">

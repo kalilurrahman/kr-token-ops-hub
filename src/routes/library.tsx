@@ -160,6 +160,29 @@ function LibraryPage() {
         </p>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs">
+        <div className="text-muted-foreground">
+          <strong className="text-foreground">Need copy-and-lint scaffolds?</strong> Open the
+          unified Prompt, Pattern &amp; Template Workbench with one-click Governance Prefix Linter
+          handoffs.
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/prompt-templates"
+            className="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 font-semibold text-primary-foreground whitespace-nowrap"
+          >
+            Open Workbench
+          </Link>
+          <Link
+            to="/prompt-templates"
+            search={{ tab: "patterns" }}
+            className="secondary-action min-h-10 whitespace-nowrap !py-1.5 !px-3 text-xs"
+          >
+            15 Patterns
+          </Link>
+        </div>
+      </div>
+
       <form className="library-search" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="library-search-field">
           <Search size={18} aria-hidden="true" />

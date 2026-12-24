@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
+  Briefcase,
   Check,
   Compass,
   Copy,
@@ -13,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ReviewCta } from "@/components/ReviewCta";
+import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import { MaturityScorecard } from "@/components/MaturityScorecard";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { useWorkspace } from "@/components/WorkspaceProvider";
@@ -128,12 +130,16 @@ const ANTIPATTERNS = [
 
 function RoadmapPage() {
   const { profile } = useWorkspace();
-  const initialLevel = useMemo(
-    () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName).roadmapMaturityLevel,
+  const scorecard = useMemo(
+    () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName),
     [profile.maturityScores, profile.orgName],
   );
   const [maturityLevelOverride, setMaturityLevelOverride] = useState<MaturityLevel | null>(null);
-  const activeMaturityLevel = maturityLevelOverride ?? initialLevel;
+  const activeMaturityLevel = maturityLevelOverride ?? scorecard.roadmapMaturityLevel;
+
+  const jumpTo = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="stack">
@@ -142,9 +148,8 @@ function RoadmapPage() {
           <p className="eyebrow">Implementation roadmap</p>
           <h1>TokenOps roadmap: discover, measure, govern, optimize, scale.</h1>
           <p className="hero-copy">
-            Score your five TokenOps pillars first, then generate a phased 30/60/90-day rollout plan
-            with named owners, exit KPIs, and Policy-as-Code milestones. A FinOps-style operating
-            model — not a one-off reporting project.
+            Complete the 60-second Architecture Intake, score your five TokenOps pillars, and
+            generate a tailored 30/60/90-day rollout plan with one-click Business Case Tray export.
           </p>
           <div className="hero-actions">
             <ReviewCta
@@ -158,24 +163,97 @@ function RoadmapPage() {
         </div>
       </section>
 
+      {/* Sticky Single-Row Mobile Section Jumper */}
+      <div
+        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur md:hidden"
+        role="navigation"
+        aria-label="Roadmap sections"
+      >
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Jump to roadmap section"
+            defaultValue="roadmap-intake"
+            onChange={(e) => jumpTo(e.target.value)}
+            className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
+          >
+            <option value="roadmap-intake">1. Architecture Intake</option>
+            <option value="maturity-scorecard">2. Maturity Scorecard</option>
+            <option value="roadmap-builder">3. 30/60/90 Plan Builder</option>
+            <option value="roadmap-phases">4. Six Rollout Phases</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => jumpTo("roadmap-builder")}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground whitespace-nowrap"
+          >
+            <span>Plan</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Compact 2x2 Mobile / 4-col Desktop Roadmap KPIs */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Maturity Score
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-money-text sm:text-2xl">
+            {scorecard.averageScore.toFixed(1)} / 5.0
+          </strong>
+        </article>
+        <article className="rounded-xl border border-saving/40 bg-saving/10 p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-saving sm:text-xs">
+            Est. Savings Band
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-saving sm:text-2xl">
+            {scorecard.estimatedSavingsPotential}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Starting Tier
+          </span>
+          <strong className="mt-1 block text-base font-semibold capitalize text-foreground sm:text-xl">
+            {activeMaturityLevel}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Retention Posture
+          </span>
+          <strong className="mt-1 block text-base font-semibold text-foreground sm:text-xl">
+            {profile.zdrRequired ? "Strict ZDR" : "Standard"}
+          </strong>
+        </article>
+      </div>
+
       <IndustryBlueprintBar
         onApplied={() => {
           setMaturityLevelOverride(null);
         }}
       />
 
-      <MaturityScorecard
-        onApplyMaturityLevel={(level) => {
-          setMaturityLevelOverride(level);
-        }}
-      />
+      <div id="roadmap-intake" className="scroll-mt-24">
+        <ArchitectureIntakeWizard />
+      </div>
 
-      <InteractiveRoadmapBuilder
-        maturityLevel={activeMaturityLevel}
-        onMaturityLevelChange={setMaturityLevelOverride}
-      />
+      <div id="maturity-scorecard" className="scroll-mt-24">
+        <MaturityScorecard
+          onApplyMaturityLevel={(level) => {
+            setMaturityLevelOverride(level);
+          }}
+        />
+      </div>
 
-      <section className="exec-summary">
+      <div id="roadmap-builder" className="scroll-mt-24">
+        <InteractiveRoadmapBuilder
+          maturityLevel={activeMaturityLevel}
+          onMaturityLevelChange={setMaturityLevelOverride}
+        />
+      </div>
+
+      <section id="roadmap-phases" className="exec-summary scroll-mt-24">
         <div>
           <p className="eyebrow">Phased plan</p>
           <h2 className="mb-1.5">Six phases from charter to continuous improvement</h2>
@@ -185,26 +263,48 @@ function RoadmapPage() {
             programs stall.
           </p>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Phase</th>
-              <th>Goal</th>
-              <th>Typical outputs</th>
-            </tr>
-          </thead>
-          <tbody>
-            {PHASES.map((p) => (
-              <tr key={p.phase}>
-                <td>
-                  <strong>{p.phase}</strong>
-                </td>
-                <td>{p.goal}</td>
-                <td>{p.outputs}</td>
+
+        {/* Mobile Cards (no horizontal scroll) */}
+        <div className="grid gap-2.5 md:hidden">
+          {PHASES.map((p) => (
+            <article
+              key={p.phase}
+              className="rounded-xl border border-border bg-surface-1 p-3.5 text-xs"
+            >
+              <div className="font-semibold text-foreground">{p.phase}</div>
+              <div className="mt-1 text-muted-foreground">
+                <strong className="text-foreground">Goal:</strong> {p.goal}
+              </div>
+              <div className="mt-0.5 text-muted-foreground">
+                <strong className="text-foreground">Outputs:</strong> {p.outputs}
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block">
+          <table>
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Goal</th>
+                <th>Typical outputs</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {PHASES.map((p) => (
+                <tr key={p.phase}>
+                  <td>
+                    <strong>{p.phase}</strong>
+                  </td>
+                  <td>{p.goal}</td>
+                  <td>{p.outputs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="section-grid three">
@@ -267,8 +367,9 @@ function InteractiveRoadmapBuilder({
   maturityLevel: MaturityLevel;
   onMaturityLevelChange: (level: MaturityLevel) => void;
 }) {
-  const { profile, updateProfile } = useWorkspace();
+  const { profile, updateProfile, addBusinessCaseItem, setBusinessCaseTrayOpen } = useWorkspace();
   const [copied, setCopied] = useState(false);
+  const [pushedToTray, setPushedToTray] = useState(false);
 
   const input = useMemo<RoadmapBuilderInput>(
     () => ({
@@ -318,9 +419,30 @@ function InteractiveRoadmapBuilder({
     URL.revokeObjectURL(url);
   };
 
+  const handlePushToTray = () => {
+    const baseMonthlySpend = profile.monthlyAiSpendUsd > 0 ? profile.monthlyAiSpendUsd : 35_000;
+    const phaseWeights = [0.09, 0.14, 0.12];
+    const phaseImplCosts = [3_000, 6_500, 5_000];
+    plan.phases.forEach((phase, idx) => {
+      addBusinessCaseItem({
+        id: `roadmap-${input.primaryWorkload}-phase-${idx + 1}`,
+        title: `${phase.window}: ${phase.theme}`,
+        sourceTool: "Roadmap Builder",
+        sourcePath: "/roadmap#roadmap-builder",
+        monthlyImpactUsd: Math.round(baseMonthlySpend * phaseWeights[idx]),
+        implementationCostUsd: phaseImplCosts[idx],
+        category: idx === 1 ? "risk-avoidance" : "savings",
+        notes: `Owner: ${phase.owner}. Exit KPI: ${phase.targetKpi}`,
+      });
+    });
+    setPushedToTray(true);
+    setBusinessCaseTrayOpen(true);
+    window.setTimeout(() => setPushedToTray(false), 2000);
+  };
+
   return (
     <section
-      className="rounded-2xl border border-border bg-card p-6"
+      className="rounded-2xl border border-border bg-card p-4 sm:p-6"
       aria-label="Interactive 30/60/90-day TokenOps Roadmap Builder"
     >
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
@@ -330,15 +452,27 @@ function InteractiveRoadmapBuilder({
             Generate your tailored rollout plan
           </h2>
           <p className="mt-1 m-0 text-sm text-muted-foreground">
-            Tune spend band, workload, and maturity to export a Linear/Jira/Notion-ready Markdown
-            rollout checklist with named RACI owners and exit KPIs.
+            Synced live with your Architecture Intake &amp; Scorecard. Push all 3 phases straight
+            into your Business Case Tray for Jira CSV / Linear Markdown export.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={handlePushToTray}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap hover:bg-primary/15"
+          >
+            {pushedToTray ? (
+              <Check size={14} aria-hidden="true" />
+            ) : (
+              <Briefcase size={14} aria-hidden="true" />
+            )}
+            <span>{pushedToTray ? "Pushed to Tray" : "Push Plan to Case Tray"}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => void handleCopy()}
-            className="secondary-action whitespace-nowrap !py-2 !px-3 text-xs"
+            className="secondary-action min-h-10 whitespace-nowrap !py-2 !px-3 text-xs"
           >
             {copied ? (
               <Check size={15} aria-hidden="true" />
@@ -350,7 +484,7 @@ function InteractiveRoadmapBuilder({
           <button
             type="button"
             onClick={handleDownload}
-            className="primary-action button-action whitespace-nowrap !py-2 !px-3 text-xs"
+            className="primary-action button-action min-h-10 whitespace-nowrap !py-2 !px-3 text-xs"
           >
             <Download size={15} aria-hidden="true" />
             <span>Download .md</span>

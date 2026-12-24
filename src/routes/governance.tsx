@@ -35,6 +35,12 @@ import { MonthEndClosePackPanel } from "@/components/finops/MonthEndClosePackPan
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import { createPromptHandoffSearch, resolvePromptHandoff } from "@/lib/prompt-handoff";
 import {
+  GOVERNANCE_SUITE_GROUPS,
+  recommendGovernanceTabs,
+  type GovernanceGoal,
+  type GovernanceGroupId,
+} from "@/lib/governance-wizard";
+import {
   DEFAULT_BOARD_BRIEF_INPUT,
   DEFAULT_GOVERNANCE_CONFIG,
   LINTER_PRESETS,
@@ -148,7 +154,7 @@ function GovernanceHubPage() {
   const search = Route.useSearch();
   const { tab: searchTab } = search;
   const navigate = Route.useNavigate();
-  const { profile } = useWorkspace();
+  const { profile, formatMoney } = useWorkspace();
   const incomingPrompt = useMemo(() => resolvePromptHandoff(search), [search]);
   const [activeTab, setActiveTabState] = useState<HubTab>(
     searchTab ?? (incomingPrompt ? "linter" : "policy"),
@@ -161,6 +167,28 @@ function GovernanceHubPage() {
     setActiveTabState(next);
     void navigate({ search: { tab: next === "policy" ? undefined : next }, replace: true });
   };
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardGoal, setWizardGoal] = useState<GovernanceGoal>("deploy-gateway");
+  const [wizardRegulated, setWizardRegulated] = useState(profile.zdrRequired);
+  const [wizardChargeback, setWizardChargeback] = useState(profile.teamBudgets.length > 1);
+  const wizardRec = useMemo(
+    () =>
+      recommendGovernanceTabs({
+        goal: wizardGoal,
+        regulatedIndustry: wizardRegulated,
+        multiTeamChargeback: wizardChargeback,
+      }),
+    [wizardGoal, wizardRegulated, wizardChargeback],
+  );
+  const recommendedSet = useMemo(() => new Set(wizardRec.recommendedTabs), [wizardRec]);
+  const activeGroupId: GovernanceGroupId = useMemo(
+    () => GOVERNANCE_SUITE_GROUPS.find((g) => g.tabs.includes(activeTab))?.id ?? "guardrails",
+    [activeTab],
+  );
+  const activeGroup = useMemo(
+    () => GOVERNANCE_SUITE_GROUPS.find((g) => g.id === activeGroupId) ?? GOVERNANCE_SUITE_GROUPS[0],
+    [activeGroupId],
+  );
   const maturity = useMemo(
     () => evaluateMaturityScorecard(profile.maturityScores, profile.orgName),
     [profile.maturityScores, profile.orgName],
@@ -180,40 +208,60 @@ function GovernanceHubPage() {
         <LastReviewed page="/governance" />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-xs tabular-nums">
-        <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <span className="font-semibold text-foreground">{profile.orgName} Maturity</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono font-semibold text-money-text">
-            {maturity.averageScore.toFixed(1)}/5.0 ({maturity.levelLabel})
+      {/* Compact 2x2 Mobile / 4-col Desktop Governance KPI Strip */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Monthly Hard Cap
           </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Top gap:{" "}
-            <strong className="text-foreground">
-              {maturity.topGaps[0]?.title} ({maturity.topGaps[0]?.score}/5)
-            </strong>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-foreground sm:text-2xl">
+            {formatMoney(profile.monthlyAiBudgetUsd)}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            FinOps Maturity
           </span>
-        </div>
-        <a
-          href="/roadmap#maturity-scorecard"
-          className="inline-flex items-center gap-1 font-semibold text-money-text underline-offset-4 hover:underline whitespace-nowrap"
-        >
-          <span>Edit 5-Pillar Scorecard</span>
-          <ArrowRight size={13} aria-hidden="true" />
-        </a>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-money-text sm:text-2xl">
+            {maturity.averageScore.toFixed(1)}/5.0
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            ZDR Policy Mode
+          </span>
+          <strong className="mt-1 block font-mono text-lg font-semibold text-saving sm:text-2xl">
+            {profile.zdrRequired ? "Strict ZDR" : "Standard"}
+          </strong>
+        </article>
+        <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
+          <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
+            Top Gap ({profile.teamBudgets.length} teams)
+          </span>
+          <strong className="mt-1 block truncate text-sm font-semibold text-foreground sm:text-base">
+            {maturity.topGaps[0]?.title ?? "Aligned"}
+          </strong>
+        </article>
       </div>
 
       <IndustryBlueprintBar compact />
 
-      <div className="md:hidden">
-        <label className="grid gap-1.5 text-xs font-semibold text-muted-foreground">
-          Jump to Governance Module ({GOVERNANCE_TAB_LABELS.length})
+      {/* Sticky Single-Row Mobile Module Jumper (15% mobile sticky cap compliant) */}
+      <div
+        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur md:hidden"
+        role="navigation"
+        aria-label="Governance modules"
+      >
+        <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor="governance-mobile-jumper">
+            Jump to governance module
+          </label>
           <select
+            id="governance-mobile-jumper"
             aria-label="Jump to governance module"
             value={activeTab}
             onChange={(e) => setActiveTab(e.target.value as HubTab)}
-            className="min-h-12 w-full rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground"
+            className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
           >
             {GOVERNANCE_TAB_LABELS.map((tab) => (
               <option key={tab.id} value={tab.id}>
@@ -221,145 +269,138 @@ function GovernanceHubPage() {
               </option>
             ))}
           </select>
-        </label>
+          <a
+            href="/roadmap#maturity-scorecard"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-money-text whitespace-nowrap"
+          >
+            <span>Scorecard</span>
+            <ArrowRight size={13} aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
-      <div className="filter-tabs" role="tablist" aria-label="Governance workbench modules">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "policy"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "policy" ? "active" : ""}`}
-          onClick={() => setActiveTab("policy")}
-        >
-          Policy-as-Code Generator
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "deploy"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "deploy" ? "active" : ""}`}
-          onClick={() => setActiveTab("deploy")}
-        >
-          Config, CI &amp; OTel SDK
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "linter"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "linter" ? "active" : ""}`}
-          onClick={() => setActiveTab("linter")}
-        >
-          Prompt &amp; MCP Token Linter
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "sanitizer"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "sanitizer" ? "active" : ""}`}
-          onClick={() => setActiveTab("sanitizer")}
-        >
-          PII &amp; Cost Sanitizer
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "tags"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "tags" ? "active" : ""}`}
-          onClick={() => setActiveTab("tags")}
-        >
-          Telemetry Tag Auditor
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "gateway"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "gateway" ? "active" : ""}`}
-          onClick={() => setActiveTab("gateway")}
-        >
-          Agentic Gateway Simulator
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "pr-gate"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "pr-gate" ? "active" : ""}`}
-          onClick={() => setActiveTab("pr-gate")}
-        >
-          PR Cost Diff Gate
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "rca"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "rca" ? "active" : ""}`}
-          onClick={() => setActiveTab("rca")}
-        >
-          Incident Post-Mortem &amp; RCA
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "compliance"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "compliance" ? "active" : ""}`}
-          onClick={() => setActiveTab("compliance")}
-        >
-          ZDR &amp; Retention Matrix
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "contracts"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "contracts" ? "active" : ""}`}
-          onClick={() => setActiveTab("contracts")}
-        >
-          Contract &amp; SLA Auditor
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "showback"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "showback" ? "active" : ""}`}
-          onClick={() => setActiveTab("showback")}
-        >
-          Showback &amp; Allocation
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "packet"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "packet" ? "active" : ""}`}
-          onClick={() => setActiveTab("packet")}
-        >
-          Board Packet Builder
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "brief"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "brief" ? "active" : ""}`}
-          onClick={() => setActiveTab("brief")}
-        >
-          CFO &amp; Board Brief
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "qbr"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "qbr" ? "active" : ""}`}
-          onClick={() => setActiveTab("qbr")}
-        >
-          Executive QBR Deck
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "rfq"}
-          className={`filter-tab whitespace-nowrap ${activeTab === "rfq" ? "active" : ""}`}
-          onClick={() => setActiveTab("rfq")}
-        >
-          Vendor RFQ Scorecard
-        </button>
+      {/* Grouped Governance Suite Switcher & Guided Compliance Wizard */}
+      <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="hidden flex-wrap items-center gap-1.5 md:flex"
+            role="tablist"
+            aria-label="Governance module suites"
+          >
+            {GOVERNANCE_SUITE_GROUPS.map((group) => {
+              const isGroupActive = group.id === activeGroupId;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isGroupActive}
+                  onClick={() => setActiveTab(group.tabs[0] as HubTab)}
+                  className={`min-h-10 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    isGroupActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-surface-1 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {group.label} ({group.tabs.length})
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setWizardOpen((prev) => !prev)}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary/50 bg-primary/10 px-3 text-xs font-semibold text-primary whitespace-nowrap hover:bg-primary/15"
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>{wizardOpen ? "Hide Guide" : "Which tabs do I need?"}</span>
+          </button>
+        </div>
+
+        {/* Active Group Tabs (Desktop) */}
+        <div className="mt-2.5 hidden flex-wrap items-center gap-1.5 border-t border-border pt-2.5 md:flex">
+          {activeGroup.tabs.map((tabId) => {
+            const meta = GOVERNANCE_TAB_LABELS.find((t) => t.id === tabId);
+            if (!meta) return null;
+            const isActive = activeTab === tabId;
+            const isRec = recommendedSet.has(tabId);
+            return (
+              <button
+                key={tabId}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tabId as HubTab)}
+                className={`min-h-9 rounded-md border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "border-primary bg-primary/15 font-semibold text-primary"
+                    : "border-border bg-surface-1 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {meta.label}
+                {isRec ? " · ★" : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        {wizardOpen && (
+          <div className="mt-3 grid gap-3 border-t border-border pt-3 lg:grid-cols-12">
+            <div className="grid gap-2.5 sm:grid-cols-3 lg:col-span-7">
+              <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                Primary goal
+                <select
+                  value={wizardGoal}
+                  onChange={(e) => setWizardGoal(e.target.value as GovernanceGoal)}
+                  className="min-h-10 rounded-lg border border-border bg-surface-1 px-2.5 text-xs text-foreground"
+                >
+                  <option value="deploy-gateway">Deploy Gateway Guardrails</option>
+                  <option value="ci-cost-safety">CI Cost Gates &amp; Linting</option>
+                  <option value="legal-zdr">Legal, ZDR &amp; Contracts</option>
+                  <option value="board-review">Board / QBR Presentation</option>
+                </select>
+              </label>
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-1 px-3 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={wizardRegulated}
+                  onChange={(e) => setWizardRegulated(e.target.checked)}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Regulated / ZDR data</span>
+              </label>
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-1 px-3 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  checked={wizardChargeback}
+                  onChange={(e) => setWizardChargeback(e.target.checked)}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Multi-team showback</span>
+              </label>
+            </div>
+            <div className="grid gap-2 rounded-xl border border-saving/40 bg-saving/10 p-3 text-xs lg:col-span-5">
+              <div className="font-semibold text-foreground">{wizardRec.headline}</div>
+              <p className="m-0 text-muted-foreground">{wizardRec.summary}</p>
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {wizardRec.recommendedTabs.map((tabId) => {
+                  const meta = GOVERNANCE_TAB_LABELS.find((t) => t.id === tabId);
+                  if (!meta) return null;
+                  return (
+                    <button
+                      key={tabId}
+                      type="button"
+                      onClick={() => setActiveTab(tabId as HubTab)}
+                      className="min-h-8 rounded-md border border-border bg-card px-2.5 text-[11px] font-semibold text-foreground hover:border-primary/60"
+                    >
+                      {meta.label} →
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {activeTab === "policy" && <PolicyAsCodePanel />}

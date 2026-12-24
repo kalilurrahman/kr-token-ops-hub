@@ -213,6 +213,116 @@ export function GlobalSearchCommand({
                 <span>Dashboard → Live Simulated Token Stream &amp; Circuit Breaker Feed</span>
               </CommandItem>
               <CommandItem
+                value="dashboard forecast commits p10 p90 variance bridge edp macc cud alerts"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", search: { tab: "forecast" } });
+                }}
+              >
+                <BarChart3 strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Forecast, Variance Bridge &amp; Cloud Commits</span>
+              </CommandItem>
+              <CommandItem
+                value="dashboard close pack month end greenops esg carbon emissions"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/dashboard", search: { tab: "ops" } });
+                }}
+              >
+                <Leaf strokeWidth={1.75} aria-hidden="true" />
+                <span>Dashboard → Month-End Close Pack &amp; GreenOps Carbon</span>
+              </CommandItem>
+              <CommandItem
+                value="calculator goal cut api bill fast caching cascade batch billing traps"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", search: { goal: "cut-bill" } });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator Goal → Cut API Bill Fast (Caching, Cascade &amp; Batch)</span>
+              </CommandItem>
+              <CommandItem
+                value="calculator goal protect saas margins tier pricing credit pack noisy neighbor"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", search: { goal: "saas-margins" } });
+                }}
+              >
+                <Coins strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator Goal → Protect SaaS Margins &amp; Pricing Tiers</span>
+              </CommandItem>
+              <CommandItem
+                value="calculator goal control agent loops reasoning effort schema evals gateway"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", search: { goal: "agent-loops" } });
+                }}
+              >
+                <Cpu strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator Goal → Control Agent Loops &amp; Reasoning Effort</span>
+              </CommandItem>
+              <CommandItem
+                value="calculator goal infra gpu sizing ptu gsu kv cache vram finetune rag tco"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", search: { goal: "infra-gpu" } });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator Goal → Infra, PTU/GSU &amp; GPU Sizing</span>
+              </CommandItem>
+              <CommandItem
+                value="calculator goal multimodal seats voice ocr image video tts coding agent byok"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/calculator", search: { goal: "multimodal-seats" } });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Calculator Goal → Multimodal Media &amp; Coding Agent Seats</span>
+              </CommandItem>
+              <CommandItem
+                value="studio invoice anomaly billing trap auditor csv json recoverable waste"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/studio", search: { view: "auditor" } });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Ops Studio → Invoice Anomaly &amp; Billing-Trap Auditor</span>
+              </CommandItem>
+              <CommandItem
+                value="roadmap architecture intake 30 60 90 plan builder business case tray"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/roadmap", hash: "roadmap-intake" });
+                }}
+              >
+                <Compass strokeWidth={1.75} aria-hidden="true" />
+                <span>Roadmap → Architecture Intake &amp; 30/60/90 Plan Builder</span>
+              </CommandItem>
+              <CommandItem
+                value="prompt pattern template workbench copy lint prefix caveman checklists"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/prompt-templates", search: { tab: "templates" } });
+                }}
+              >
+                <BookOpen strokeWidth={1.75} aria-hidden="true" />
+                <span>Workbench → Prompt Templates, 15 Patterns &amp; Checklists</span>
+              </CommandItem>
+              <CommandItem
+                value="governance executive qbr deck fullscreen slides presentation mode keyboard"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/governance", search: { tab: "qbr" } });
+                }}
+              >
+                <BarChart3 strokeWidth={1.75} aria-hidden="true" />
+                <span>Governance → Executive QBR Deck &amp; Fullscreen Slide Mode</span>
+              </CommandItem>
+              <CommandItem
                 value="governance litellm kong gateway yaml github actions pr cost gate otel focus sdk deploy config generator"
                 onSelect={() => {
                   setOpen(false);

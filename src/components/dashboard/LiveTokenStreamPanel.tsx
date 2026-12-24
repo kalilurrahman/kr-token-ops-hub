@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Activity, ArrowRight, Pause, Play, RotateCcw, ShieldAlert, Zap } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  Briefcase,
+  Check,
+  Link2,
+  Pause,
+  Play,
+  RotateCcw,
+  ShieldAlert,
+  Zap,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -20,6 +31,7 @@ import {
   type StreamTrafficProfile,
 } from "@/lib/live-token-stream";
 import { saveDeployConfigHandoff } from "@/lib/tool-handoff";
+import { buildShareableToolUrl, readScenarioFromWindow } from "@/lib/url-scenario-state";
 
 const MAX_EVENTS = 16;
 
@@ -29,9 +41,11 @@ const PROFILE_OPTIONS: readonly { id: StreamTrafficProfile; label: string }[] = 
   { id: "retry-storm", label: "Retry Storm" },
 ];
 
+const VALID_PROFILES = new Set<string>(PROFILE_OPTIONS.map((p) => p.id));
+
 export function LiveTokenStreamPanel() {
   const navigate = useNavigate();
-  const { formatMoney } = useWorkspace();
+  const { formatMoney, addBusinessCaseItem } = useWorkspace();
   const t = useChartTheme();
 
   const [isStreaming, setIsStreaming] = useState(true);
@@ -39,6 +53,8 @@ export function LiveTokenStreamPanel() {
   const [breakerThreshold, setBreakerThreshold] = useState<number>(1.2);
   const [autoFallback, setAutoFallback] = useState<boolean>(true);
   const [events, setEvents] = useState<LiveTokenEvent[]>([]);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [addedToTray, setAddedToTray] = useState(false);
   const seqRef = useRef(1);
 
   const seedInitialWindow = useCallback(
@@ -61,9 +77,28 @@ export function LiveTokenStreamPanel() {
     [],
   );
 
-  // Initialize client-side only to prevent SSR hydration mismatch on timestamps
+  // Initialize client-side only (and hydrate shared ?stream= params) to avoid SSR mismatch
   useEffect(() => {
-    seedInitialWindow("peak", 1.2, true);
+    const shared = readScenarioFromWindow("stream", (raw) => {
+      const nextProfile: StreamTrafficProfile =
+        typeof raw.pr === "string" && VALID_PROFILES.has(raw.pr)
+          ? (raw.pr as StreamTrafficProfile)
+          : "peak";
+      const nextCap =
+        typeof raw.cb === "number" && Number.isFinite(raw.cb)
+          ? Math.max(0.1, Math.min(10, raw.cb))
+          : 1.2;
+      const nextFb = typeof raw.fb === "boolean" ? raw.fb : true;
+      return { profile: nextProfile, cap: nextCap, fb: nextFb };
+    });
+    if (shared) {
+      setProfile(shared.profile);
+      setBreakerThreshold(shared.cap);
+      setAutoFallback(shared.fb);
+      seedInitialWindow(shared.profile, shared.cap, shared.fb);
+    } else {
+      seedInitialWindow("peak", 1.2, true);
+    }
   }, [seedInitialWindow]);
 
   useEffect(() => {
@@ -101,6 +136,11 @@ export function LiveTokenStreamPanel() {
     seedInitialWindow("peak", 1.2, true);
   };
 
+  const summary = useMemo(
+    () => summarizeLiveStreamWindow(events, Math.max(1, events.length * 1.25)),
+    [events],
+  );
+
   const handleExportBreakerYaml = () => {
     saveDeployConfigHandoff({
       subTab: "gateway",
@@ -112,10 +152,48 @@ export function LiveTokenStreamPanel() {
     void navigate({ to: "/governance", search: { tab: "deploy" } });
   };
 
-  const summary = useMemo(
-    () => summarizeLiveStreamWindow(events, Math.max(1, events.length * 1.25)),
-    [events],
-  );
+  const handleCopyShareLink = async () => {
+    const url = buildShareableToolUrl({
+      origin: window.location.origin,
+      pathname: "/dashboard",
+      query: { tab: "gateway" },
+      hash: "live-token-stream",
+      paramKey: "stream",
+      payload: {
+        pr: profile,
+        cb: breakerThreshold,
+        fb: autoFallback,
+      },
+    });
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Clipboard blocked in sandboxed iframe
+    }
+  };
+
+  const handleAddBreakerCase = () => {
+    // Conservative monthly risk avoidance: assume 15 peak surge minutes/day intercepted
+    const savedPerMinute = Math.max(
+      breakerThreshold * 0.4,
+      (summary.windowSavedUsd / Math.max(1, events.length * 1.25)) * 60,
+    );
+    const monthlyAvoidance = Math.round(savedPerMinute * 15 * 30);
+    addBusinessCaseItem({
+      id: `live-breaker-${profile}-${breakerThreshold.toFixed(1)}`,
+      title: `Gateway Minute-Cap Breaker ($${breakerThreshold.toFixed(2)}/min, ${autoFallback ? "Auto-Fallback" : "Hard Throttle"})`,
+      sourceTool: "Live Token Stream Feed",
+      sourcePath: "/dashboard?tab=gateway#live-token-stream",
+      monthlyImpactUsd: Math.max(450, monthlyAvoidance),
+      implementationCostUsd: 3_500,
+      category: "risk-avoidance",
+      notes: `Simulated ${profile} regime (${summary.breakerTrips} trips in window). Extrapolated from 15 surge min/day.`,
+    });
+    setAddedToTray(true);
+    window.setTimeout(() => setAddedToTray(false), 1800);
+  };
 
   const chartData = useMemo(
     () =>
@@ -138,7 +216,7 @@ export function LiveTokenStreamPanel() {
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wider text-saving uppercase">
+          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-saving">
             <Activity size={13} aria-hidden="true" />
             <span>Live Simulated Token Stream &amp; Circuit Breaker Feed</span>
           </div>
@@ -170,7 +248,31 @@ export function LiveTokenStreamPanel() {
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-risk/50 bg-risk/10 px-3 text-xs font-semibold text-risk transition-colors hover:bg-risk/15 whitespace-nowrap"
           >
             <Zap size={14} aria-hidden="true" />
-            <span>Inject Surge Burst</span>
+            <span>Inject Surge</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopyShareLink()}
+            className="secondary-action min-h-11 whitespace-nowrap text-xs"
+          >
+            {copiedLink ? (
+              <Check size={14} className="text-saving" aria-hidden="true" />
+            ) : (
+              <Link2 size={14} aria-hidden="true" />
+            )}
+            <span>{copiedLink ? "Link Copied" : "Share Link"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleAddBreakerCase}
+            className="secondary-action min-h-11 whitespace-nowrap text-xs"
+          >
+            {addedToTray ? (
+              <Check size={14} className="text-saving" aria-hidden="true" />
+            ) : (
+              <Briefcase size={14} aria-hidden="true" />
+            )}
+            <span>{addedToTray ? "Added to Tray" : "Add to Case"}</span>
           </button>
           <button
             type="button"
@@ -315,7 +417,56 @@ export function LiveTokenStreamPanel() {
           </ResponsiveContainer>
         </div>
 
-        <div className="max-h-[250px] overflow-auto rounded-lg border border-border lg:col-span-7">
+        {/* Mobile Card Feed (no horizontal scroll) */}
+        <div className="grid max-h-[280px] gap-2 overflow-y-auto md:hidden lg:col-span-7">
+          {events.slice(0, 8).map((ev) => (
+            <div
+              key={ev.id}
+              className="rounded-lg border border-border bg-surface-1 px-3 py-2.5 text-xs tabular-nums"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-semibold text-foreground">{ev.tenant}</span>
+                  <span className="mx-1.5 text-muted-foreground" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-muted-foreground">{ev.workload}</span>
+                </div>
+                <span
+                  className={`shrink-0 font-mono text-[11px] font-semibold ${
+                    ev.status === "fallback"
+                      ? "text-saving"
+                      : ev.status === "breaker-tripped"
+                        ? "text-risk"
+                        : ev.status === "cache-hit"
+                          ? "text-money-text"
+                          : "text-muted-foreground"
+                  }`}
+                >
+                  {ev.status === "fallback"
+                    ? "Fallback"
+                    : ev.status === "breaker-tripped"
+                      ? "Tripped"
+                      : ev.status === "cache-hit"
+                        ? "Cached"
+                        : "Nominal"}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                <span className="truncate">
+                  {ev.timeLabel} · {ev.model}
+                </span>
+                <span className="shrink-0 font-mono text-foreground">
+                  {(ev.inputTokens + ev.outputTokens).toLocaleString()} tok · $
+                  {ev.billedCostUsd.toFixed(4)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Telemetry Table */}
+        <div className="hidden max-h-[250px] overflow-auto rounded-lg border border-border md:block lg:col-span-7">
           <table className="w-full min-w-[540px] border-collapse text-left text-xs">
             <thead className="sticky top-0 z-10 border-b border-border bg-surface-1 text-muted-foreground">
               <tr>
@@ -344,14 +495,14 @@ export function LiveTokenStreamPanel() {
                   </td>
                   <td className="px-3 py-2 text-right">
                     <span
-                      className={`inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                      className={`font-mono text-[11px] font-semibold ${
                         ev.status === "fallback"
-                          ? "border-saving/40 bg-saving/10 text-saving"
+                          ? "text-saving"
                           : ev.status === "breaker-tripped"
-                            ? "border-risk/40 bg-risk/10 text-risk"
+                            ? "text-risk"
                             : ev.status === "cache-hit"
-                              ? "border-money/40 bg-money-fill text-money-text"
-                              : "border-border bg-surface-1 text-muted-foreground"
+                              ? "text-money-text"
+                              : "text-muted-foreground"
                       }`}
                     >
                       {ev.status === "fallback"

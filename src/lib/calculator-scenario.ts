@@ -50,6 +50,9 @@ export type CalculatorSearch = Partial<Record<string, string | number>>;
 export type CalculatorCategoryParam =
   "all" | "billing" | "platform" | "multimodal" | "agents" | "routing" | "infra";
 
+export type CalculatorGoalParam =
+  "all" | "cut-bill" | "saas-margins" | "agent-loops" | "infra-gpu" | "multimodal-seats";
+
 const VALID_CATEGORIES = new Set<string>([
   "all",
   "billing",
@@ -58,6 +61,15 @@ const VALID_CATEGORIES = new Set<string>([
   "agents",
   "routing",
   "infra",
+]);
+
+const VALID_GOALS = new Set<string>([
+  "all",
+  "cut-bill",
+  "saas-margins",
+  "agent-loops",
+  "infra-gpu",
+  "multimodal-seats",
 ]);
 
 const VALID_PTU_PROVIDERS = new Set<string>([
@@ -111,10 +123,14 @@ export function validateCalculatorSearch(
     if (value !== null && value >= 0 && value <= max) out[param] = value;
   }
 
-  // Shareable suite view params (category tab, keyword filter, focused calculator id)
+  // Shareable suite view params (category tab, goal filter, keyword filter, focused calculator id)
   const cat = search.cat;
   if (typeof cat === "string" && VALID_CATEGORIES.has(cat) && cat !== "all") {
     out.cat = cat;
+  }
+  const goal = search.goal;
+  if (typeof goal === "string" && VALID_GOALS.has(goal) && goal !== "all") {
+    out.goal = goal;
   }
   const q = search.q;
   if (typeof q === "string" && q.trim().length > 0 && q.trim().length <= 80) {
@@ -179,10 +195,11 @@ export function scenarioToSearch(scenario: CalculatorScenario): Record<string, s
 export function scenarioShareUrl(
   origin: string,
   scenario: CalculatorScenario,
-  extra?: { cat?: string; q?: string; focus?: string },
+  extra?: { cat?: string; goal?: string; q?: string; focus?: string },
 ): string {
   const base = scenarioToSearch(scenario);
   if (extra?.cat && extra.cat !== "all" && VALID_CATEGORIES.has(extra.cat)) base.cat = extra.cat;
+  if (extra?.goal && extra.goal !== "all" && VALID_GOALS.has(extra.goal)) base.goal = extra.goal;
   if (extra?.q && extra.q.trim()) base.q = extra.q.trim().slice(0, 80);
   if (extra?.focus && /^[a-z0-9-]{2,48}$/.test(extra.focus)) base.focus = extra.focus;
   const params = Object.entries(base).map(([k, v]) => [k, String(v)]);

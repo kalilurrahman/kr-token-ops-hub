@@ -8,9 +8,12 @@ import {
   SlidersHorizontal,
   X,
   Activity,
+  FileSpreadsheet,
+  Layers,
 } from "lucide-react";
 import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
+import { InvoiceTrapAuditorPanel } from "@/components/studio/InvoiceTrapAuditorPanel";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
@@ -68,8 +71,12 @@ function parseSection(value: unknown): NavSection | undefined {
 }
 
 export const Route = createFileRoute("/studio")({
-  validateSearch: (search: Record<string, unknown>): { section?: NavSection } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { section?: NavSection; view?: "workbench" | "auditor" } => ({
     section: parseSection(search.section),
+    view:
+      search.view === "auditor" ? "auditor" : search.view === "workbench" ? "workbench" : undefined,
   }),
   component: OpsStudioPage,
   head: () => ({
@@ -107,15 +114,20 @@ const ROLE_PRESETS: readonly {
 ];
 
 function OpsStudioPage() {
-  const { section } = Route.useSearch();
+  const { section, view } = Route.useSearch();
   const navigate = useNavigate({ from: "/studio" });
   const { profile, formatMoney } = useWorkspace();
   const [StudioApp, setStudioApp] = useState<ComponentType<TokenOpsStudioProps> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rolePreset, setRolePreset] = useState<StudioRolePreset>("all");
+  const [studioView, setStudioView] = useState<"workbench" | "auditor">(view ?? "workbench");
   const [wizardOpen, setWizardOpen] = useState(false);
   const [runCount, setRunCount] = useState(0);
   const [runSpendUsd, setRunSpendUsd] = useState(0);
+
+  useEffect(() => {
+    if (view) setStudioView(view);
+  }, [view]);
 
   useEffect(() => {
     let active = true;
@@ -151,13 +163,28 @@ function OpsStudioPage() {
 
   const handleSectionChange = (nextSection: NavSection) => {
     void navigate({
-      search: nextSection === "overview" ? { section: undefined } : { section: nextSection },
+      search: (prev) => ({
+        ...prev,
+        section: nextSection === "overview" ? undefined : nextSection,
+      }),
+      replace: true,
+    });
+  };
+
+  const handleViewChange = (nextView: "workbench" | "auditor") => {
+    setStudioView(nextView);
+    void navigate({
+      search: (prev) => ({
+        ...prev,
+        view: nextView === "workbench" ? undefined : nextView,
+      }),
       replace: true,
     });
   };
 
   const handleRolePresetChange = (preset: (typeof ROLE_PRESETS)[number]) => {
     setRolePreset(preset.id);
+    if (studioView !== "workbench") handleViewChange("workbench");
     if (preset.id !== "all") {
       handleSectionChange(preset.defaultSection);
     }
@@ -165,16 +192,45 @@ function OpsStudioPage() {
 
   return (
     <div className="flex flex-col">
-      <div className="border-b border-border bg-surface-1 px-4 py-2.5 lg:px-8">
-        <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-foreground">Ops Studio</span>
+      {/* Sticky Single-Row Studio Sub-Navigation (15% mobile sticky cap compliant) */}
+      <div className="sticky top-[var(--to-header-h)] z-20 border-b border-border bg-surface-1/95 px-4 py-2 backdrop-blur lg:px-8">
+        <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none md:gap-3">
+            <div className="hidden items-center gap-2 md:flex">
+              <span className="font-semibold text-foreground whitespace-nowrap">Ops Studio</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono">Dec 2026 pricing</span>
+              <span className="font-mono whitespace-nowrap">Dec 2026 pricing</span>
             </div>
+
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5">
+              <button
+                type="button"
+                onClick={() => handleViewChange("workbench")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "workbench"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Layers size={13} aria-hidden="true" />
+                <span>Workbench</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewChange("auditor")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "auditor"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <FileSpreadsheet size={13} aria-hidden="true" />
+                <span>Invoice Auditor</span>
+              </button>
+            </div>
+
             <div
-              className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-0.5"
+              className="hidden flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-0.5 lg:flex"
               role="tablist"
               aria-label="Filter Ops Studio modules by role"
             >
@@ -183,10 +239,10 @@ function OpsStudioPage() {
                   key={preset.id}
                   type="button"
                   role="tab"
-                  aria-selected={rolePreset === preset.id}
+                  aria-selected={studioView === "workbench" && rolePreset === preset.id}
                   onClick={() => handleRolePresetChange(preset)}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                    rolePreset === preset.id
+                    studioView === "workbench" && rolePreset === preset.id
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
@@ -197,80 +253,98 @@ function OpsStudioPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2 lg:gap-4">
+            <select
+              aria-label="Filter Studio role preset"
+              value={rolePreset}
+              onChange={(e) => {
+                const match = ROLE_PRESETS.find((p) => p.id === e.target.value);
+                if (match) handleRolePresetChange(match);
+              }}
+              className="min-h-9 rounded-md border border-border bg-card px-2 text-xs font-medium text-foreground lg:hidden"
+            >
+              {ROLE_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               onClick={() => setWizardOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 font-semibold text-money-text transition-colors hover:border-money/60"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 font-semibold text-money-text whitespace-nowrap transition-colors hover:border-money/60"
             >
               {wizardOpen ? (
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>{wizardOpen ? "Close Start Wizard" : "60-Sec Start Wizard"}</span>
+              <span className="hidden sm:inline">
+                {wizardOpen ? "Close Start Wizard" : "60-Sec Start Wizard"}
+              </span>
+              <span className="sm:hidden">Wizard</span>
             </button>
             <Link
               to="/calculator"
-              className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="hidden items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground xl:inline-flex"
             >
               <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Cost Calculator</span>
+              <span>Calculator</span>
             </Link>
             <Link
               to="/library"
-              className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="hidden items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground xl:inline-flex"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reference Library</span>
+              <span>Library</span>
             </Link>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              className="hidden items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground xl:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Atlas Home</span>
+              <span>Home</span>
             </Link>
           </div>
         </div>
       </div>
 
-      <div className="border-b border-border bg-card px-4 py-2 text-xs tabular-nums lg:px-8">
-        <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-              <Activity size={14} className="text-saving" aria-hidden="true" />
-              <span>Live Telemetry Bridge ({profile.orgName})</span>
+      {/* Compact 2x2 Mobile / 4-col Desktop Studio Telemetry KPIs */}
+      <div className="border-b border-border bg-card px-4 py-3 lg:px-8">
+        <div className="mx-auto grid max-w-[1528px] grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+          <div className="rounded-lg border border-border bg-surface-1 px-3 py-2">
+            <span className="block text-[11px] text-muted-foreground">
+              Budget ({profile.orgName})
             </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Monthly Budget:{" "}
-              <strong className="text-foreground font-mono">
-                {formatMoney(profile.monthlyAiBudgetUsd)}
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              EDP Discount:{" "}
-              <strong className="text-money-text font-mono">
-                -{profile.enterpriseDiscountPct}%
-              </strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Cache Hit Rate:{" "}
-              <strong className="text-saving font-mono">{profile.cacheHitRatePct}%</strong>
-            </span>
+            <strong className="font-mono text-base font-semibold text-foreground sm:text-lg">
+              {formatMoney(profile.monthlyAiBudgetUsd)}
+            </strong>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
-            <span>
-              Local Tracker:{" "}
-              <strong className="text-foreground font-mono">
-                {runCount} run{runCount === 1 ? "" : "s"} ({formatMoney(runSpendUsd)})
+          <div className="rounded-lg border border-border bg-surface-1 px-3 py-2">
+            <span className="block text-[11px] text-muted-foreground">EDP Discount</span>
+            <strong className="font-mono text-base font-semibold text-money-text sm:text-lg">
+              -{profile.enterpriseDiscountPct}%
+            </strong>
+          </div>
+          <div className="rounded-lg border border-border bg-surface-1 px-3 py-2">
+            <span className="block text-[11px] text-muted-foreground">Cache Hit Rate</span>
+            <strong className="font-mono text-base font-semibold text-saving sm:text-lg">
+              {profile.cacheHitRatePct}%
+            </strong>
+          </div>
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-1 px-3 py-2">
+            <div className="min-w-0">
+              <span className="block text-[11px] text-muted-foreground">Local Tracker</span>
+              <strong className="font-mono text-base font-semibold text-foreground sm:text-lg">
+                {runCount} run{runCount === 1 ? "" : "s"}
               </strong>
-            </span>
-            <Link to="/token-tracker" className="font-semibold text-money-text hover:underline">
-              Open Tracker →
+            </div>
+            <Link
+              to="/token-tracker"
+              className="shrink-0 text-[11px] font-semibold text-money-text hover:underline whitespace-nowrap"
+            >
+              {formatMoney(runSpendUsd)} →
             </Link>
           </div>
         </div>
@@ -292,7 +366,11 @@ function OpsStudioPage() {
         </div>
       )}
 
-      {loadError ? (
+      {studioView === "auditor" ? (
+        <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
+          <InvoiceTrapAuditorPanel />
+        </div>
+      ) : loadError ? (
         <div className="mx-auto my-12 max-w-lg rounded-xl border border-risk/40 bg-card p-6 text-center">
           <p className="text-base font-semibold text-foreground">Unable to load Ops Studio</p>
           <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>

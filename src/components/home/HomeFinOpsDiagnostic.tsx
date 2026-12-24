@@ -1,6 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Briefcase, Check, Gauge, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Calculator,
+  Check,
+  Gauge,
+  Link2,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { spendToBand } from "@/lib/workspace-context";
 import {
@@ -9,6 +18,7 @@ import {
   type DiagnosticWorkloadType,
   type FinOpsDiagnosticInput,
 } from "@/lib/finops-roi-diagnostic";
+import { buildShareableToolUrl, readScenarioFromWindow } from "@/lib/url-scenario-state";
 
 const WORKLOAD_OPTIONS: readonly { id: DiagnosticWorkloadType; label: string }[] = [
   { id: "rag-support", label: "RAG Support" },
@@ -16,6 +26,8 @@ const WORKLOAD_OPTIONS: readonly { id: DiagnosticWorkloadType; label: string }[]
   { id: "doc-extraction", label: "Doc Extraction" },
   { id: "multi-agent-workflows", label: "Multi-Agent" },
 ];
+
+const VALID_WORKLOADS = new Set<string>(WORKLOAD_OPTIONS.map((w) => w.id));
 
 export function HomeFinOpsDiagnostic() {
   const { profile, updateProfile, formatMoney, addBusinessCaseItem } = useWorkspace();
@@ -29,6 +41,34 @@ export function HomeFinOpsDiagnostic() {
   }));
   const [synced, setSynced] = useState(false);
   const [addedToTray, setAddedToTray] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [loadedFromShare, setLoadedFromShare] = useState(false);
+
+  useEffect(() => {
+    const shared = readScenarioFromWindow("diag", (raw) => {
+      const patch: Partial<FinOpsDiagnosticInput> = {};
+      if (typeof raw.s === "number" && Number.isFinite(raw.s)) {
+        patch.monthlyAiSpendUsd = Math.max(500, Math.min(5_000_000, Math.round(raw.s)));
+      }
+      if (typeof raw.w === "string" && VALID_WORKLOADS.has(raw.w)) {
+        patch.workload = raw.w as DiagnosticWorkloadType;
+      }
+      if (typeof raw.c === "number" && Number.isFinite(raw.c)) {
+        patch.currentCacheHitPct = Math.max(0, Math.min(95, Math.round(raw.c)));
+      }
+      if (typeof raw.t === "number" && Number.isFinite(raw.t)) {
+        patch.cheapTierSharePct = Math.max(0, Math.min(95, Math.round(raw.t)));
+      }
+      if (typeof raw.b === "boolean") {
+        patch.hasCircuitBreakers = raw.b;
+      }
+      return Object.keys(patch).length > 0 ? patch : null;
+    });
+    if (shared) {
+      setInput((prev) => ({ ...prev, ...shared }));
+      setLoadedFromShare(true);
+    }
+  }, []);
 
   const result = useMemo(() => runFinOpsDiagnostic(input), [input]);
 
@@ -77,6 +117,29 @@ export function HomeFinOpsDiagnostic() {
     window.setTimeout(() => setAddedToTray(false), 1800);
   };
 
+  const handleCopyShareLink = async () => {
+    const url = buildShareableToolUrl({
+      origin: window.location.origin,
+      pathname: "/",
+      hash: "finops-diagnostic",
+      paramKey: "diag",
+      payload: {
+        s: input.monthlyAiSpendUsd,
+        w: input.workload,
+        c: input.currentCacheHitPct,
+        t: input.cheapTierSharePct,
+        b: input.hasCircuitBreakers,
+      },
+    });
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Clipboard blocked in sandboxed iframe
+    }
+  };
+
   return (
     <section
       id="finops-diagnostic"
@@ -85,7 +148,7 @@ export function HomeFinOpsDiagnostic() {
     >
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wider text-saving uppercase">
+          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-saving">
             <Gauge size={13} aria-hidden="true" />
             <span>30-Second FinOps ROI Diagnostic</span>
           </div>
@@ -96,9 +159,27 @@ export function HomeFinOpsDiagnostic() {
             Dial in your monthly API bill and current cache/tier posture. Estimates apply a
             CFO-defensible 22% overlap haircut and route directly to the highest-impact Atlas tools.
           </p>
+          {loadedFromShare && (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-saving">
+              <Link2 size={12} aria-hidden="true" />
+              <span>Loaded from shared ROI diagnostic link — edits remain local.</span>
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyShareLink()}
+            className="secondary-action min-h-11 whitespace-nowrap text-xs"
+          >
+            {copiedLink ? (
+              <Check size={14} className="text-saving" aria-hidden="true" />
+            ) : (
+              <Link2 size={14} aria-hidden="true" />
+            )}
+            <span>{copiedLink ? "Link Copied" : "Share Link"}</span>
+          </button>
           <button
             type="button"
             onClick={handleSyncWorkspace}
@@ -109,8 +190,20 @@ export function HomeFinOpsDiagnostic() {
             ) : (
               <RefreshCw size={14} aria-hidden="true" />
             )}
-            <span>{synced ? "Synced to Workspace" : "Sync Spend to Workspace"}</span>
+            <span>{synced ? "Synced to Workspace" : "Sync Spend"}</span>
           </button>
+          <Link
+            to="/calculator"
+            search={{
+              cache: Math.min(95, Math.max(input.currentCacheHitPct, 45)),
+              cheap: Math.min(95, Math.max(input.cheapTierSharePct, 55)),
+              goal: "cut-bill",
+            }}
+            className="secondary-action min-h-11 whitespace-nowrap text-xs"
+          >
+            <Calculator size={14} aria-hidden="true" />
+            <span>Open Calculator</span>
+          </Link>
           <button
             type="button"
             onClick={handleAddToTray}
