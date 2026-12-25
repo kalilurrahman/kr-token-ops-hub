@@ -26,6 +26,7 @@ export interface TokenRun {
   baselineCostUsd: number;
   baselineMode: BaselineMode;
   baselineReference?: string;
+  initiativeId?: string;
   controls: string;
   findings: string;
   source: TokenRunSource;

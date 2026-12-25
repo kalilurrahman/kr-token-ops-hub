@@ -1,375 +1,525 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Briefcase, Check, Code2, Copy, RotateCcw, ShieldCheck } from "lucide-react";
 import {
-  ShieldAlert,
-  ArrowRight,
-  RefreshCw,
-  Zap,
-  CheckCircle2,
-  Server,
-  Activity,
-  Sliders,
-  Play,
-} from "lucide-react";
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { useChartTheme } from "@/lib/chart-theme";
+import {
+  DEFAULT_GATEWAY_ENDPOINTS,
+  PRICING_REVIEWED_DATE,
+  buildLiteLlmFailoverYaml,
+  getHostedStudioModels,
+  simulateGatewayFailover,
+  type EndpointHealth,
+  type GatewayEndpointConfig,
+  type RoutingStrategy,
+} from "@/lib/studio-labs-economics";
 
-interface ProviderRouteConfig {
-  id: string;
-  name: string;
-  region: string;
-  baseLatencyMs: number;
-  costPer1kInputUsd: number;
-  costPer1kOutputUsd: number;
-  healthStatus: "healthy" | "degraded" | "outage";
-  currentLoadPct: number;
-}
+const HEALTH_CYCLE: Record<EndpointHealth, EndpointHealth> = {
+  healthy: "degraded",
+  degraded: "outage",
+  outage: "healthy",
+};
 
-const DEFAULT_PROVIDERS: ProviderRouteConfig[] = [
-  {
-    id: "anthropic-us",
-    name: "Anthropic Claude 3.5 Sonnet",
-    region: "us-east-1",
-    baseLatencyMs: 320,
-    costPer1kInputUsd: 0.003,
-    costPer1kOutputUsd: 0.015,
-    healthStatus: "healthy",
-    currentLoadPct: 42,
-  },
-  {
-    id: "openai-us",
-    name: "OpenAI GPT-4o",
-    region: "us-west-2",
-    baseLatencyMs: 280,
-    costPer1kInputUsd: 0.0025,
-    costPer1kOutputUsd: 0.01,
-    healthStatus: "healthy",
-    currentLoadPct: 68,
-  },
-  {
-    id: "deepseek-eu",
-    name: "DeepSeek V3 (Proxy)",
-    region: "eu-central-1",
-    baseLatencyMs: 450,
-    costPer1kInputUsd: 0.00014,
-    costPer1kOutputUsd: 0.00028,
-    healthStatus: "healthy",
-    currentLoadPct: 25,
-  },
-  {
-    id: "google-global",
-    name: "Google Gemini 1.5 Pro",
-    region: "global",
-    baseLatencyMs: 290,
-    costPer1kInputUsd: 0.00125,
-    costPer1kOutputUsd: 0.005,
-    healthStatus: "degraded",
-    currentLoadPct: 91,
-  },
+const STRATEGY_OPTIONS: readonly { id: RoutingStrategy; label: string }[] = [
+  { id: "cost-first", label: "Cost-First" },
+  { id: "balanced", label: "Balanced" },
+  { id: "latency-first", label: "Latency-First" },
 ];
 
 export function GatewayFailoverSimulatorPanel() {
-  const { formatMoney, addBusinessCaseItem } = useWorkspace();
-  const [providers, setProviders] = useState<ProviderRouteConfig[]>(DEFAULT_PROVIDERS);
-  const [simulationRunning, setSimulationRunning] = useState(false);
-  const [simResults, setSimResults] = useState<{
-    totalRequests: number;
-    successRate: number;
-    avgLatencyMs: number;
-    totalCostUsd: number;
-    failoverEvents: number;
-  } | null>(null);
-  const [addedItem, setAddedItem] = useState(false);
+  const { profile, formatMoney, addBusinessCaseItem } = useWorkspace();
+  const t = useChartTheme();
+  const hostedModels = useMemo(() => getHostedStudioModels(), []);
 
+  const [endpoints, setEndpoints] = useState<GatewayEndpointConfig[]>(() =>
+    DEFAULT_GATEWAY_ENDPOINTS.map((e) => ({ ...e })),
+  );
+  const [monthlyRequestsK, setMonthlyRequestsK] = useState(500);
+  const [avgInputTokens, setAvgInputTokens] = useState(1800);
+  const [avgOutputTokens, setAvgOutputTokens] = useState(450);
   const [maxLatencyThresholdMs, setMaxLatencyThresholdMs] = useState(500);
-  const [enableCostRouting, setEnableCostRouting] = useState(true);
-  const [circuitBreakerThreshold, setCircuitBreakerThreshold] = useState(85);
+  const [circuitBreakerLoadPct, setCircuitBreakerLoadPct] = useState(85);
+  const [strategy, setStrategy] = useState<RoutingStrategy>("cost-first");
+  const [showYaml, setShowYaml] = useState(false);
+  const [copiedYaml, setCopiedYaml] = useState(false);
+  const [addedTray, setAddedTray] = useState(false);
 
-  const handleToggleHealth = (id: string) => {
-    setProviders((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          const nextHealth =
-            p.healthStatus === "healthy"
-              ? "outage"
-              : p.healthStatus === "outage"
-                ? "degraded"
-                : "healthy";
-          return { ...p, healthStatus: nextHealth };
-        }
-        return p;
-      }),
+  const simInput = useMemo(
+    () => ({
+      endpoints,
+      monthlyRequests: monthlyRequestsK * 1_000,
+      avgInputTokens,
+      avgOutputTokens,
+      cacheHitRatePct: profile.cacheHitRatePct,
+      maxLatencyThresholdMs,
+      circuitBreakerLoadPct,
+      strategy,
+      enterpriseDiscountPct: profile.enterpriseDiscountPct,
+    }),
+    [
+      endpoints,
+      monthlyRequestsK,
+      avgInputTokens,
+      avgOutputTokens,
+      profile.cacheHitRatePct,
+      maxLatencyThresholdMs,
+      circuitBreakerLoadPct,
+      strategy,
+      profile.enterpriseDiscountPct,
+    ],
+  );
+
+  const result = useMemo(() => simulateGatewayFailover(simInput), [simInput]);
+  const yamlConfig = useMemo(() => buildLiteLlmFailoverYaml(simInput, result), [simInput, result]);
+
+  const cycleHealth = (id: string) => {
+    setEndpoints((prev) =>
+      prev.map((ep) => (ep.id === id ? { ...ep, health: HEALTH_CYCLE[ep.health] } : ep)),
     );
   };
 
-  const runSimulation = () => {
-    setSimulationRunning(true);
-    setTimeout(() => {
-      const requestsCount = 10_000;
-      let fails = 0;
-      let totalLat = 0;
-      let totalCost = 0;
-      let failovers = 0;
-
-      for (let i = 0; i < requestsCount; i++) {
-        // pick primary provider based on cost or load
-        const healthyProv = providers.filter((p) => p.healthStatus !== "outage");
-        if (healthyProv.length === 0) {
-          fails++;
-          continue;
-        }
-
-        // sort by preference
-        const sorted = [...healthyProv].sort((a, b) => {
-          if (enableCostRouting) {
-            return a.costPer1kOutputUsd - b.costPer1kOutputUsd;
-          }
-          return a.baseLatencyMs - b.baseLatencyMs;
-        });
-
-        let chosen = sorted[0];
-        if (
-          chosen.healthStatus === "degraded" ||
-          chosen.currentLoadPct >= circuitBreakerThreshold
-        ) {
-          failovers++;
-          if (sorted.length > 1) {
-            chosen = sorted[1];
-          }
-        }
-
-        const lat = chosen.baseLatencyMs + (chosen.currentLoadPct > 80 ? 150 : 20);
-        totalLat += lat;
-        totalCost += 1.5 * chosen.costPer1kInputUsd + 0.5 * chosen.costPer1kOutputUsd;
-      }
-
-      setSimResults({
-        totalRequests: requestsCount,
-        successRate: ((requestsCount - fails) / requestsCount) * 100,
-        avgLatencyMs: Math.round(totalLat / requestsCount),
-        totalCostUsd: Number(totalCost.toFixed(2)),
-        failoverEvents: failovers,
-      });
-      setSimulationRunning(false);
-    }, 450);
+  const updateModel = (id: string, modelId: string) => {
+    setEndpoints((prev) => prev.map((ep) => (ep.id === id ? { ...ep, modelId } : ep)));
   };
 
-  const handleAddToTray = () => {
-    if (!simResults) return;
+  const handleCopyYaml = async () => {
+    try {
+      await navigator.clipboard.writeText(yamlConfig);
+      setCopiedYaml(true);
+      window.setTimeout(() => setCopiedYaml(false), 1800);
+    } catch {
+      setShowYaml(true);
+    }
+  };
+
+  const handlePushToTray = () => {
+    const impact = Math.max(0, Math.round(result.monthlySavingsUsd));
     addBusinessCaseItem({
-      id: `gateway-failover-${Date.now()}`,
-      title: `Gateway Multi-Region Failover & Cost-Routing Optimization`,
-      sourceTool: "Ops Studio Gateway Simulator",
-      sourcePath: "/studio?section=failover",
-      monthlyImpactUsd: Math.round(simResults.totalCostUsd * 0.35),
-      implementationCostUsd: 3500,
-      category: "savings",
-      notes: `Achieved ${simResults.successRate.toFixed(1)}% success rate with ${simResults.failoverEvents} automated failover triggers and smart regional cost routing.`,
+      id: `gateway-failover-${strategy}-${monthlyRequestsK}k`,
+      title: `Multi-Provider Gateway Failover (${strategy} routing)`,
+      sourceTool: "Ops Studio Gateway Failover",
+      sourcePath: "/studio?view=failover",
+      monthlyImpactUsd: impact,
+      implementationCostUsd: 4_500,
+      category: impact > 0 ? "savings" : "risk-avoidance",
+      notes: `Success rate ${result.successRatePct}% · avg ${result.weightedAvgLatencyMs}ms (p95 ${result.p95LatencyMs}ms) · ${monthlyRequestsK}k req/mo on Dec 2026 pricing (EDP -${profile.enterpriseDiscountPct}%).`,
     });
-    setAddedItem(true);
-    setTimeout(() => setAddedItem(false), 2000);
+    setAddedTray(true);
+    window.setTimeout(() => setAddedTray(false), 1800);
   };
+
+  const chartData = result.endpoints.map((ep) => ({
+    name: ep.displayName.replace(/^(Claude|Gemini|GPT-)\s*/i, (m) => m),
+    sharePct: ep.routedSharePct,
+    monthlyCostUsd: Math.round(ep.monthlyCostUsd),
+    health: ep.health,
+  }));
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary mb-2">
-              <Server className="w-3.5 h-3.5" /> Studio Gateway Resilience & Routing Lab
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
-              Advanced LLM Gateway Proxy Routing & Failover Simulator
+    <section className="space-y-6">
+      <div className="rounded-xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+          <div className="min-w-0">
+            <p className="m-0 text-xs text-muted-foreground">
+              <span>Ops Studio</span>
+              <span className="mx-1.5" aria-hidden="true">
+                ·
+              </span>
+              <span>Gateway Resilience &amp; Failover</span>
+              <span className="mx-1.5" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono">Pricing verified {PRICING_REVIEWED_DATE}</span>
+            </p>
+            <h2 className="mt-1 m-0 text-xl font-bold tracking-tight text-foreground">
+              Multi-Provider Gateway Routing &amp; Failover Simulator
             </h2>
-            <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-              Simulate enterprise multi-provider failover, circuit breakers, and least-cost latency
-              routing across Anthropic, OpenAI, DeepSeek, and Google endpoints.
+            <p className="mt-1 m-0 max-w-2xl text-sm text-muted-foreground">
+              Simulate deterministic circuit-breaker failover and routing across verified December
+              2026 hosted models, using your active workspace cache rate ({profile.cacheHitRatePct}
+              %) and EDP discount (-{profile.enterpriseDiscountPct}%).
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={runSimulation}
-              disabled={simulationRunning}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-medium text-sm shadow hover:bg-primary/90 transition disabled:opacity-50"
+              type="button"
+              onClick={() => setShowYaml((v) => !v)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-surface-1 px-3.5 text-xs font-semibold text-foreground whitespace-nowrap transition-colors hover:border-primary/50"
             >
-              <Play className={`w-4 h-4 ${simulationRunning ? "animate-spin" : ""}`} />
-              {simulationRunning ? "Simulating 10k Requests..." : "Run 10k Traffic Sim"}
+              <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{showYaml ? "Hide LiteLLM YAML" : "Preview LiteLLM YAML"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopyYaml()}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border bg-surface-1 px-3.5 text-xs font-semibold text-foreground whitespace-nowrap transition-colors hover:border-primary/50"
+            >
+              {copiedYaml ? (
+                <Check className="h-3.5 w-3.5 text-saving" aria-hidden="true" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{copiedYaml ? "Copied YAML" : "Copy YAML"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePushToTray}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground whitespace-nowrap transition-colors hover:bg-primary/90"
+            >
+              {addedTray ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{addedTray ? "Pushed to Tray" : "Push to Case Tray"}</span>
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Controls Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
-            Max Latency Threshold:{" "}
-            <span className="text-foreground font-semibold tabular-nums">
-              {maxLatencyThresholdMs}ms
-            </span>
-          </label>
-          <input
-            type="range"
-            min="150"
-            max="1000"
-            step="50"
-            value={maxLatencyThresholdMs}
-            onChange={(e) => setMaxLatencyThresholdMs(Number(e.target.value))}
-            className="w-full accent-primary cursor-pointer"
-          />
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4">
-          <label className="text-xs font-medium text-muted-foreground block mb-1">
-            Circuit Breaker Load Trigger:{" "}
-            <span className="text-foreground font-semibold tabular-nums">
-              {circuitBreakerThreshold}%
-            </span>
-          </label>
-          <input
-            type="range"
-            min="60"
-            max="95"
-            step="5"
-            value={circuitBreakerThreshold}
-            onChange={(e) => setCircuitBreakerThreshold(Number(e.target.value))}
-            className="w-full accent-primary cursor-pointer"
-          />
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-4 flex items-center justify-between">
-          <div>
-            <div className="text-sm font-semibold text-foreground">Cost-First Routing Mode</div>
-            <div className="text-xs text-muted-foreground">
-              Prioritize cheapest viable model per prompt
+        {/* 2x2 Mobile / 4-col Desktop Tabular KPI Strip */}
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4 tabular-nums">
+          <div className="rounded-lg border border-border bg-surface-1 p-3.5">
+            <div className="text-xs text-muted-foreground">Routed Success SLA</div>
+            <div
+              className={`mt-1 font-mono text-xl font-bold ${
+                result.successRatePct >= 99.5 ? "text-saving" : "text-risk"
+              }`}
+            >
+              {result.successRatePct.toFixed(1)}%
+            </div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground">
+              {result.droppedRequests === 0
+                ? `${result.failoverSharePct}% failover diverted`
+                : `${result.droppedRequests.toLocaleString()} req dropped`}
             </div>
           </div>
-          <button
-            onClick={() => setEnableCostRouting(!enableCostRouting)}
-            className={`w-12 h-6 rounded-full transition relative ${enableCostRouting ? "bg-primary" : "bg-muted"}`}
-          >
+
+          <div className="rounded-lg border border-border bg-surface-1 p-3.5">
+            <div className="text-xs text-muted-foreground">Weighted Latency (p50 / p95)</div>
+            <div className="mt-1 font-mono text-xl font-bold text-foreground">
+              {result.weightedAvgLatencyMs}ms
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              p95 {result.p95LatencyMs}ms · SLA {maxLatencyThresholdMs}ms
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-surface-1 p-3.5">
+            <div className="text-xs text-muted-foreground">Monthly Routed Spend</div>
+            <div className="mt-1 font-mono text-xl font-bold text-foreground">
+              {formatMoney(result.monthlyRoutedCostUsd, { maximumFractionDigits: 0 })}
+            </div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground">
+              vs {formatMoney(result.singlePrimaryBaselineUsd, { maximumFractionDigits: 0 })}{" "}
+              single-primary
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-surface-1 p-3.5">
+            <div className="text-xs text-muted-foreground">Net Monthly Arbitrage</div>
             <div
-              className={`w-5 h-5 rounded-full bg-white absolute top-0.5 transition ${enableCostRouting ? "right-0.5" : "left-0.5"}`}
+              className={`mt-1 font-mono text-xl font-bold ${
+                result.monthlySavingsUsd >= 0 ? "text-saving" : "text-risk"
+              }`}
+            >
+              {result.monthlySavingsUsd >= 0 ? "+" : ""}
+              {formatMoney(result.monthlySavingsUsd, { maximumFractionDigits: 0 })}
+            </div>
+            <div className="mt-0.5 text-[11px] text-muted-foreground">
+              {result.slaMet ? "Latency & uptime SLA met" : "Adjust pool or SLA cap"}
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Policy Controls */}
+        <div className="mt-5 grid gap-4 border-t border-border pt-4 md:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Monthly Traffic</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {monthlyRequestsK.toLocaleString()}k req
+              </span>
+            </div>
+            <input
+              type="range"
+              min={50}
+              max={5000}
+              step={50}
+              value={monthlyRequestsK}
+              onChange={(e) => setMonthlyRequestsK(Number(e.target.value))}
+              className="w-full accent-primary cursor-pointer"
             />
-          </button>
-        </div>
-      </div>
+          </div>
 
-      {/* Providers Status Table */}
-      <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <Activity className="w-4 h-4 text-primary" /> Active Upstream Provider Endpoints (Click
-            status to toggle failure)
-          </h3>
-          <span className="text-xs text-muted-foreground">4 Models Connected</span>
-        </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Avg Prompt (In / Out)</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {avgInputTokens} / {avgOutputTokens}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                min={100}
+                max={200000}
+                step={100}
+                aria-label="Average input tokens"
+                value={avgInputTokens}
+                onChange={(e) => setAvgInputTokens(Math.max(100, Number(e.target.value) || 100))}
+                className="min-h-9 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground"
+              />
+              <input
+                type="number"
+                min={50}
+                max={32000}
+                step={50}
+                aria-label="Average output tokens"
+                value={avgOutputTokens}
+                onChange={(e) => setAvgOutputTokens(Math.max(50, Number(e.target.value) || 50))}
+                className="min-h-9 rounded-md border border-border bg-background px-2 font-mono text-xs text-foreground"
+              />
+            </div>
+          </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground text-xs font-medium">
-                <th className="pb-3 px-3">Provider & Model</th>
-                <th className="pb-3 px-3">Region</th>
-                <th className="pb-3 px-3">Base Latency</th>
-                <th className="pb-3 px-3">Cost (In / Out per 1k)</th>
-                <th className="pb-3 px-3">Current Load</th>
-                <th className="pb-3 px-3">Health Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {providers.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/40 transition">
-                  <td className="py-3 px-3 font-medium text-foreground">{p.name}</td>
-                  <td className="py-3 px-3 text-muted-foreground tabular-nums">{p.region}</td>
-                  <td className="py-3 px-3 text-muted-foreground tabular-nums">
-                    {p.baseLatencyMs}ms
-                  </td>
-                  <td className="py-3 px-3 text-muted-foreground tabular-nums">
-                    ${p.costPer1kInputUsd.toFixed(5)} / ${p.costPer1kOutputUsd.toFixed(5)}
-                  </td>
-                  <td className="py-3 px-3 text-muted-foreground tabular-nums">
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded text-xs ${p.currentLoadPct > 85 ? "bg-risk/10 text-risk font-semibold" : "bg-muted text-foreground"}`}
-                    >
-                      {p.currentLoadPct}%
-                    </span>
-                  </td>
-                  <td className="py-3 px-3">
-                    <button
-                      onClick={() => handleToggleHealth(p.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition ${
-                        p.healthStatus === "healthy"
-                          ? "bg-saving/10 text-saving hover:bg-saving/20"
-                          : p.healthStatus === "degraded"
-                            ? "bg-risk/10 text-risk hover:bg-risk/20"
-                            : "bg-destructive/10 text-destructive hover:bg-destructive/20"
-                      }`}
-                    >
-                      <span
-                        className={`w-2 h-2 rounded-full ${p.healthStatus === "healthy" ? "bg-saving" : p.healthStatus === "degraded" ? "bg-risk" : "bg-destructive"}`}
-                      />
-                      {p.healthStatus.toUpperCase()}
-                    </button>
-                  </td>
-                </tr>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Max Latency / Breaker Load</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {maxLatencyThresholdMs}ms · {circuitBreakerLoadPct}%
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="range"
+                min={200}
+                max={900}
+                step={25}
+                aria-label="Max latency threshold ms"
+                value={maxLatencyThresholdMs}
+                onChange={(e) => setMaxLatencyThresholdMs(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+              <input
+                type="range"
+                min={60}
+                max={95}
+                step={5}
+                aria-label="Circuit breaker load percent"
+                value={circuitBreakerLoadPct}
+                onChange={(e) => setCircuitBreakerLoadPct(Number(e.target.value))}
+                className="w-full accent-primary cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs text-muted-foreground">Routing Policy</span>
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-1 p-1">
+              {STRATEGY_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setStrategy(opt.id)}
+                  className={`min-h-8 flex-1 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors ${
+                    strategy === opt.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Simulation Results Box */}
-      {simResults && (
-        <div className="rounded-2xl border border-primary/40 bg-primary/5 p-6 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Chart + Endpoint Table */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="rounded-xl border border-border bg-card p-5 lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-primary" /> Traffic Failover & Routing
-                Simulation Results
+              <h3 className="m-0 text-sm font-semibold text-foreground">
+                Routed Traffic Distribution (%)
               </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Simulated {simResults.totalRequests.toLocaleString()} requests with auto-circuit
-                breakers and least-cost failover.
+              <p className="m-0 text-xs text-muted-foreground">
+                Live share diverted by strategy &amp; breaker state
               </p>
             </div>
             <button
-              onClick={handleAddToTray}
-              disabled={addedItem}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium shadow hover:bg-primary/90 transition"
+              type="button"
+              onClick={() => setEndpoints(DEFAULT_GATEWAY_ENDPOINTS.map((e) => ({ ...e })))}
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              {addedItem ? <CheckCircle2 className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
-              {addedItem ? "Pushed to Case Tray!" : "Push to Business Case Tray"}
+              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <span>Reset</span>
             </button>
           </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
-            <div className="bg-card rounded-xl p-3 border border-border">
-              <div className="text-xs text-muted-foreground">Success Rate</div>
-              <div className="text-lg font-bold text-foreground tabular-nums">
-                {simResults.successRate.toFixed(2)}%
-              </div>
-            </div>
-            <div className="bg-card rounded-xl p-3 border border-border">
-              <div className="text-xs text-muted-foreground">Avg Latency</div>
-              <div className="text-lg font-bold text-foreground tabular-nums">
-                {simResults.avgLatencyMs}ms
-              </div>
-            </div>
-            <div className="bg-card rounded-xl p-3 border border-border">
-              <div className="text-xs text-muted-foreground">Total API Cost</div>
-              <div className="text-lg font-bold text-foreground tabular-nums">
-                ${simResults.totalCostUsd.toLocaleString()}
-              </div>
-            </div>
-            <div className="bg-card rounded-xl p-3 border border-border">
-              <div className="text-xs text-muted-foreground">Failover Triggers</div>
-              <div className="text-lg font-bold text-foreground tabular-nums">
-                {simResults.failoverEvents.toLocaleString()}
-              </div>
-            </div>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
+                <CartesianGrid stroke={t.grid} horizontal={false} />
+                <XAxis
+                  type="number"
+                  domain={[0, 100]}
+                  stroke={t.axis}
+                  tick={{ fontFamily: t.mono, fontSize: 11 }}
+                  tickFormatter={(v) => `${v}%`}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={118}
+                  stroke={t.axis}
+                  tick={{ fontFamily: t.mono, fontSize: 11 }}
+                />
+                <Tooltip
+                  contentStyle={t.tooltip}
+                  formatter={(value: number) => [`${value}%`, "Routed share"]}
+                />
+                <Bar dataKey="sharePct" radius={[0, 4, 4, 0]}>
+                  {chartData.map((entry, idx) => (
+                    <Cell
+                      key={entry.name}
+                      fill={
+                        entry.health === "outage"
+                          ? t.risk
+                          : entry.health === "degraded"
+                            ? t.money
+                            : t.series[idx % t.series.length]
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
+
+        <div className="rounded-xl border border-border bg-card p-5 lg:col-span-7">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="m-0 text-sm font-semibold text-foreground">
+                Upstream Provider Endpoints
+              </h3>
+              <p className="m-0 text-xs text-muted-foreground">
+                Click any health button to inject degraded latency or full provider outage
+              </p>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">
+              {result.endpoints.length} endpoints · Dec 2026 rates
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-border text-muted-foreground">
+                  <th className="py-2.5 pr-3 font-medium">Model (pricing.json)</th>
+                  <th className="py-2.5 px-2 font-medium">Region</th>
+                  <th className="py-2.5 px-2 text-right font-medium">Eff. Latency</th>
+                  <th className="py-2.5 px-2 text-right font-medium">Blended / 1M</th>
+                  <th className="py-2.5 px-2 text-right font-medium">Share</th>
+                  <th className="py-2.5 pl-2 text-right font-medium">Health State</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {result.endpoints.map((ep) => (
+                  <tr key={ep.id} className="hover:bg-surface-1/70 transition-colors">
+                    <td className="py-2.5 pr-3">
+                      <select
+                        aria-label={`Select model for ${ep.region}`}
+                        value={ep.modelId}
+                        onChange={(e) => updateModel(ep.id, e.target.value)}
+                        className="min-h-8 max-w-[190px] rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground"
+                      >
+                        {hostedModels.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.displayName} (${m.inputPerMtok}/${m.outputPerMtok})
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-2.5 px-2 font-mono text-muted-foreground whitespace-nowrap">
+                      {ep.region}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-foreground whitespace-nowrap">
+                      {ep.health === "outage" ? "—" : `${ep.effectiveLatencyMs}ms`}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums text-foreground whitespace-nowrap">
+                      {formatMoney(ep.blendedPerMtokUsd, { maximumFractionDigits: 2 })}
+                    </td>
+                    <td className="py-2.5 px-2 text-right font-mono tabular-nums font-semibold text-foreground whitespace-nowrap">
+                      {ep.routedSharePct.toFixed(0)}%
+                    </td>
+                    <td className="py-2.5 pl-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => cycleHealth(ep.id)}
+                        className={`inline-flex min-h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                          ep.health === "healthy"
+                            ? "border-saving/40 bg-saving-fill text-saving"
+                            : ep.health === "degraded"
+                              ? "border-money/40 bg-surface-1 text-money-text"
+                              : "border-risk/40 bg-surface-1 text-risk"
+                        }`}
+                      >
+                        {ep.health === "healthy" ? (
+                          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>
+                          {ep.health === "healthy"
+                            ? "Healthy"
+                            : ep.health === "degraded"
+                              ? "Degraded"
+                              : "Outage"}
+                        </span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {showYaml && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground">
+              Generated LiteLLM Proxy Failover Policy (YAML)
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCopyYaml()}
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-medium text-foreground hover:border-primary/50"
+            >
+              {copiedYaml ? (
+                <Check className="h-3.5 w-3.5 text-saving" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{copiedYaml ? "Copied" : "Copy"}</span>
+            </button>
+          </div>
+          <pre className="m-0 overflow-x-auto rounded-lg border border-border bg-surface-1 p-3.5 font-mono text-xs text-foreground">
+            {yamlConfig}
+          </pre>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

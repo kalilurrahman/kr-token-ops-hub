@@ -11,15 +11,13 @@ import { GlossaryPointer, KeyConcepts } from "@/components/hub/HubConcepts";
 import { BackupHealthPanel } from "@/components/hub/BackupHealthPanel";
 import { ExecutiveReportBuilderPanel } from "@/components/hub/ExecutiveReportBuilderPanel";
 import { PriceShockStressTestPanel } from "@/components/hub/PriceShockStressTestPanel";
-import { OfflineSyncPanel } from "@/components/hub/OfflineSyncPanel";
 
 const TABS = [
   { id: "calc", label: "Savings calculator" },
   { id: "unit", label: "Unit economics" },
   { id: "models", label: "Model comparer" },
   { id: "maturity", label: "Maturity checker" },
-  { id: "backup", label: "Backup & Health" },
-  { id: "sync", label: "Offline Sync & Backup" },
+  { id: "backup", label: "Backup & Conflict Sync" },
   { id: "report", label: "Executive Report" },
   { id: "stress", label: "Price-Shock Test" },
   { id: "glossary", label: "Glossary" },
@@ -31,9 +29,11 @@ const VALID_TABS = new Set<string>(TABS.map((t) => t.id));
 
 export const Route = createFileRoute("/hub")({
   validateSearch: (search: Record<string, unknown>): { tab?: TabId; shock?: string } => ({
-    ...(typeof search.tab === "string" && VALID_TABS.has(search.tab)
-      ? { tab: search.tab as TabId }
-      : {}),
+    ...(search.tab === "sync"
+      ? { tab: "backup" as TabId }
+      : typeof search.tab === "string" && VALID_TABS.has(search.tab)
+        ? { tab: search.tab as TabId }
+        : {}),
     ...(typeof search.shock === "string" ? { shock: search.shock } : {}),
   }),
   head: () => ({
@@ -206,7 +206,6 @@ function HubPage() {
       {tab === "models" && <ModelComparer />}
       {tab === "maturity" && <MaturityChecker />}
       {tab === "backup" && <BackupHealthPanel />}
-      {tab === "sync" && <OfflineSyncPanel />}
       {tab === "report" && <ExecutiveReportBuilderPanel />}
       {tab === "stress" && (
         <PriceShockStressTestPanel

@@ -26,8 +26,36 @@ export interface UnifiedBackupPayload {
   tokenRuns: TokenRun[];
 }
 
+export type BackupMergeStrategy = "merge" | "replace";
+
+export interface StoreDiffRow {
+  store: string;
+  localCount: number;
+  incomingCount: number;
+  addedCount: number;
+  overlapCount: number;
+  detail: string;
+}
+
+export interface BackupDiffSummary {
+  rows: StoreDiffRow[];
+  profileFieldChanges: string[];
+  totalNewRecords: number;
+  totalOverlapRecords: number;
+}
+
+export interface StoredRestoreCheckpoint {
+  savedAt: string;
+  reason: string;
+  payload: UnifiedBackupPayload;
+}
+
 const SCENARIO_DB = "tokenops-calculator-scenarios";
 const SCENARIO_STORE = "snapshots";
+
+const CHECKPOINT_DB = "tokenops-backup-checkpoints";
+const CHECKPOINT_STORE = "checkpoints";
+const LATEST_CHECKPOINT_KEY = "latest-pre-restore";
 
 function openScenarioDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -40,6 +68,76 @@ function openScenarioDb(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+
+function openCheckpointDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(CHECKPOINT_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(CHECKPOINT_STORE)) {
+        request.result.createObjectStore(CHECKPOINT_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+export async function saveRestoreCheckpoint(
+  payload: UnifiedBackupPayload,
+  reason = "Pre-restore safety checkpoint",
+): Promise<StoredRestoreCheckpoint | null> {
+  if (typeof indexedDB === "undefined") return null;
+  const record: StoredRestoreCheckpoint = {
+    savedAt: new Date().toISOString(),
+    reason,
+    payload,
+  };
+  const db = await openCheckpointDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(CHECKPOINT_STORE, "readwrite");
+      tx.objectStore(CHECKPOINT_STORE).put(record, LATEST_CHECKPOINT_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    return record;
+  } finally {
+    db.close();
+  }
+}
+
+export async function getRestoreCheckpoint(): Promise<StoredRestoreCheckpoint | null> {
+  if (typeof indexedDB === "undefined") return null;
+  const db = await openCheckpointDb();
+  try {
+    return await new Promise<StoredRestoreCheckpoint | null>((resolve, reject) => {
+      const tx = db.transaction(CHECKPOINT_STORE, "readonly");
+      const req = tx.objectStore(CHECKPOINT_STORE).get(LATEST_CHECKPOINT_KEY);
+      tx.oncomplete = () => resolve((req.result as StoredRestoreCheckpoint | undefined) ?? null);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function clearRestoreCheckpoint(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  const db = await openCheckpointDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(CHECKPOINT_STORE, "readwrite");
+      tx.objectStore(CHECKPOINT_STORE).delete(LATEST_CHECKPOINT_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export async function getScenarioSnapshots(): Promise<SavedScenarioSnapshot[]> {
@@ -184,6 +282,9 @@ function sanitizeTokenRuns(raw: unknown): TokenRun[] {
         ...(typeof entry.baselineReference === "string"
           ? { baselineReference: entry.baselineReference.slice(0, 120) }
           : {}),
+        ...(typeof entry.initiativeId === "string" && entry.initiativeId.trim()
+          ? { initiativeId: entry.initiativeId.trim().slice(0, 64) }
+          : {}),
         controls: typeof entry.controls === "string" ? entry.controls.slice(0, 500) : "",
         findings: typeof entry.findings === "string" ? entry.findings.slice(0, 2000) : "",
         source,
@@ -250,6 +351,212 @@ export function parseUnifiedBackup(
   } catch {
     return { ok: false, error: "Invalid JSON syntax — unable to parse backup file." };
   }
+}
+
+function diffById<T extends { id: string }>(
+  local: readonly T[],
+  incoming: readonly T[],
+): { added: number; overlap: number } {
+  const localIds = new Set(local.map((item) => item.id));
+  let added = 0;
+  let overlap = 0;
+  for (const item of incoming) {
+    if (localIds.has(item.id)) overlap += 1;
+    else added += 1;
+  }
+  return { added, overlap };
+}
+
+function diffStrings(
+  local: readonly string[],
+  incoming: readonly string[],
+): { added: number; overlap: number } {
+  const localSet = new Set(local);
+  let added = 0;
+  let overlap = 0;
+  for (const item of incoming) {
+    if (localSet.has(item)) overlap += 1;
+    else added += 1;
+  }
+  return { added, overlap };
+}
+
+function mergeById<T extends { id: string }>(local: readonly T[], incoming: readonly T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of local) map.set(item.id, item);
+  for (const item of incoming) map.set(item.id, item);
+  return Array.from(map.values());
+}
+
+function unionStrings(local: readonly string[], incoming: readonly string[]): string[] {
+  return Array.from(new Set([...local, ...incoming]));
+}
+
+export function computeBackupDiff(
+  local: UnifiedBackupPayload,
+  incoming: UnifiedBackupPayload,
+): BackupDiffSummary {
+  const profileFieldChanges: string[] = [];
+  if (local.workspace.orgName !== incoming.workspace.orgName) {
+    profileFieldChanges.push(
+      `Org name: "${local.workspace.orgName}" → "${incoming.workspace.orgName}"`,
+    );
+  }
+  if (local.workspace.currency !== incoming.workspace.currency) {
+    profileFieldChanges.push(
+      `Currency: ${local.workspace.currency} → ${incoming.workspace.currency}`,
+    );
+  }
+  if (local.workspace.monthlyAiSpendUsd !== incoming.workspace.monthlyAiSpendUsd) {
+    profileFieldChanges.push(
+      `Monthly spend: $${local.workspace.monthlyAiSpendUsd.toLocaleString()} → $${incoming.workspace.monthlyAiSpendUsd.toLocaleString()}`,
+    );
+  }
+  if (local.workspace.monthlyAiBudgetUsd !== incoming.workspace.monthlyAiBudgetUsd) {
+    profileFieldChanges.push(
+      `Monthly budget: $${local.workspace.monthlyAiBudgetUsd.toLocaleString()} → $${incoming.workspace.monthlyAiBudgetUsd.toLocaleString()}`,
+    );
+  }
+  if (local.workspace.enterpriseDiscountPct !== incoming.workspace.enterpriseDiscountPct) {
+    profileFieldChanges.push(
+      `EDP discount: ${local.workspace.enterpriseDiscountPct}% → ${incoming.workspace.enterpriseDiscountPct}%`,
+    );
+  }
+  if (local.workspace.cacheHitRatePct !== incoming.workspace.cacheHitRatePct) {
+    profileFieldChanges.push(
+      `Cache hit rate: ${local.workspace.cacheHitRatePct}% → ${incoming.workspace.cacheHitRatePct}%`,
+    );
+  }
+
+  const caseDiff = diffById(
+    local.workspace.businessCaseItems,
+    incoming.workspace.businessCaseItems,
+  );
+  const localChecks = [
+    ...local.workspace.adoptedPatternIds,
+    ...local.workspace.checkedTemplateItems,
+  ];
+  const incomingChecks = [
+    ...incoming.workspace.adoptedPatternIds,
+    ...incoming.workspace.checkedTemplateItems,
+  ];
+  const checksDiff = diffStrings(localChecks, incomingChecks);
+  const colDiff = diffById(local.readingCollections, incoming.readingCollections);
+  const snapDiff = diffById(local.scenarioSnapshots, incoming.scenarioSnapshots);
+  const runDiff = diffById(local.tokenRuns, incoming.tokenRuns);
+
+  const rows: StoreDiffRow[] = [
+    {
+      store: "Workspace Settings",
+      localCount: 1,
+      incomingCount: 1,
+      addedCount: 0,
+      overlapCount: profileFieldChanges.length,
+      detail:
+        profileFieldChanges.length > 0
+          ? `${profileFieldChanges.length} setting delta${profileFieldChanges.length === 1 ? "" : "s"}`
+          : "Identical core settings",
+    },
+    {
+      store: "Business Case Tray",
+      localCount: local.workspace.businessCaseItems.length,
+      incomingCount: incoming.workspace.businessCaseItems.length,
+      addedCount: caseDiff.added,
+      overlapCount: caseDiff.overlap,
+      detail: caseDiff.added > 0 ? `+${caseDiff.added} new initiatives` : "No new initiatives",
+    },
+    {
+      store: "Patterns & Checklists",
+      localCount: localChecks.length,
+      incomingCount: incomingChecks.length,
+      addedCount: checksDiff.added,
+      overlapCount: checksDiff.overlap,
+      detail: checksDiff.added > 0 ? `+${checksDiff.added} checked controls` : "No new checkboxes",
+    },
+    {
+      store: "Reading Collections",
+      localCount: local.readingCollections.length,
+      incomingCount: incoming.readingCollections.length,
+      addedCount: colDiff.added,
+      overlapCount: colDiff.overlap,
+      detail: colDiff.added > 0 ? `+${colDiff.added} collections` : "Collections aligned",
+    },
+    {
+      store: "Calculator Snapshots",
+      localCount: local.scenarioSnapshots.length,
+      incomingCount: incoming.scenarioSnapshots.length,
+      addedCount: snapDiff.added,
+      overlapCount: snapDiff.overlap,
+      detail: snapDiff.added > 0 ? `+${snapDiff.added} saved scenarios` : "No new scenarios",
+    },
+    {
+      store: "Tracker Runs",
+      localCount: local.tokenRuns.length,
+      incomingCount: incoming.tokenRuns.length,
+      addedCount: runDiff.added,
+      overlapCount: runDiff.overlap,
+      detail: runDiff.added > 0 ? `+${runDiff.added} logged runs` : "No new runs",
+    },
+  ];
+
+  const totalNewRecords = rows.reduce((sum, r) => sum + r.addedCount, 0);
+  const totalOverlapRecords = rows.reduce((sum, r) => sum + r.overlapCount, 0);
+
+  return {
+    rows,
+    profileFieldChanges,
+    totalNewRecords,
+    totalOverlapRecords,
+  };
+}
+
+export function mergeWorkspaceProfiles(
+  local: WorkspaceProfile,
+  incoming: WorkspaceProfile,
+  strategy: BackupMergeStrategy,
+): WorkspaceProfile {
+  if (strategy === "replace") {
+    return incoming;
+  }
+  return {
+    ...local,
+    ...incoming,
+    businessCaseItems: mergeById(local.businessCaseItems, incoming.businessCaseItems),
+    teamBudgets: mergeById(local.teamBudgets, incoming.teamBudgets),
+    circuitBreakerRules: mergeById(local.circuitBreakerRules, incoming.circuitBreakerRules),
+    adoptedPatternIds: unionStrings(local.adoptedPatternIds, incoming.adoptedPatternIds),
+    checkedTemplateItems: unionStrings(local.checkedTemplateItems, incoming.checkedTemplateItems),
+    glossaryMasteredTerms: unionStrings(
+      local.glossaryMasteredTerms,
+      incoming.glossaryMasteredTerms,
+    ),
+    glossaryMissedTerms: unionStrings(local.glossaryMissedTerms, incoming.glossaryMissedTerms),
+    readBriefingFiles: unionStrings(local.readBriefingFiles, incoming.readBriefingFiles),
+    pinnedCalculators: unionStrings(local.pinnedCalculators, incoming.pinnedCalculators),
+    favoriteTools: unionStrings(local.favoriteTools, incoming.favoriteTools),
+    readerNotes: {
+      ...local.readerNotes,
+      ...incoming.readerNotes,
+    },
+  };
+}
+
+export function mergeUnifiedBackups(
+  local: UnifiedBackupPayload,
+  incoming: UnifiedBackupPayload,
+  strategy: BackupMergeStrategy,
+): UnifiedBackupPayload {
+  if (strategy === "replace") {
+    return incoming;
+  }
+  return {
+    schema: "tokenops-full-backup/v1",
+    exportedAt: new Date().toISOString(),
+    workspace: mergeWorkspaceProfiles(local.workspace, incoming.workspace, "merge"),
+    readingCollections: mergeById(local.readingCollections, incoming.readingCollections),
+    scenarioSnapshots: mergeById(local.scenarioSnapshots, incoming.scenarioSnapshots),
+    tokenRuns: mergeById(local.tokenRuns, incoming.tokenRuns),
+  };
 }
 
 export async function exportFullBackupFile(workspace: WorkspaceProfile): Promise<{

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DEFAULT_WORKSPACE_PROFILE } from "./workspace-context";
-import { parseUnifiedBackup, serializeUnifiedBackup } from "./unified-backup";
+import {
+  computeBackupDiff,
+  mergeUnifiedBackups,
+  parseUnifiedBackup,
+  serializeUnifiedBackup,
+  type UnifiedBackupPayload,
+} from "./unified-backup";
 
 test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, reading lists, and snapshots", () => {
   const json = serializeUnifiedBackup(
@@ -101,4 +107,85 @@ test("serializeUnifiedBackup and parseUnifiedBackup round-trip workspace, readin
 
   const bad = parseUnifiedBackup("{broken");
   assert.equal(bad.ok, false);
+});
+
+test("computeBackupDiff and mergeUnifiedBackups preview deltas and deep-merge without dropping local records", () => {
+  const local: UnifiedBackupPayload = {
+    schema: "tokenops-full-backup/v1",
+    exportedAt: "2026-12-20T00:00:00.000Z",
+    workspace: {
+      ...DEFAULT_WORKSPACE_PROFILE,
+      orgName: "Local Team",
+      currency: "USD",
+      adoptedPatternIds: ["pattern-caching", "pattern-cascade"],
+      readerNotes: { "doc-a.md": "Local note A" },
+      businessCaseItems: [
+        {
+          id: "bc-local",
+          title: "Local Cache Win",
+          sourceTool: "Calculator",
+          sourcePath: "/calculator",
+          monthlyImpactUsd: 4000,
+          implementationCostUsd: 1000,
+          category: "savings",
+          notes: "",
+        },
+      ],
+    },
+    readingCollections: [],
+    scenarioSnapshots: [
+      { id: "snap-1", name: "Local Baseline", calculator: "Savings", inputs: [], results: [] },
+    ],
+    tokenRuns: [],
+  };
+
+  const incoming: UnifiedBackupPayload = {
+    schema: "tokenops-full-backup/v1",
+    exportedAt: "2026-12-24T00:00:00.000Z",
+    workspace: {
+      ...DEFAULT_WORKSPACE_PROFILE,
+      orgName: "Incoming Team",
+      currency: "EUR",
+      adoptedPatternIds: ["pattern-cascade", "pattern-batch"],
+      readerNotes: { "doc-b.md": "Incoming note B" },
+      businessCaseItems: [
+        {
+          id: "bc-incoming",
+          title: "Incoming Batch Win",
+          sourceTool: "Studio",
+          sourcePath: "/studio",
+          monthlyImpactUsd: 6500,
+          implementationCostUsd: 2000,
+          category: "savings",
+          notes: "",
+        },
+      ],
+    },
+    readingCollections: [],
+    scenarioSnapshots: [
+      { id: "snap-1", name: "Updated Baseline", calculator: "Savings", inputs: [], results: [] },
+      { id: "snap-2", name: "New Target", calculator: "Savings", inputs: [], results: [] },
+    ],
+    tokenRuns: [],
+  };
+
+  const diff = computeBackupDiff(local, incoming);
+  assert.ok(diff.profileFieldChanges.length >= 2);
+  assert.equal(diff.totalNewRecords, 3); // +1 business case, +1 pattern, +1 snapshot
+  assert.ok(diff.totalOverlapRecords >= 2);
+
+  const merged = mergeUnifiedBackups(local, incoming, "merge");
+  assert.equal(merged.workspace.businessCaseItems.length, 2);
+  assert.deepEqual(merged.workspace.adoptedPatternIds.sort(), [
+    "pattern-batch",
+    "pattern-caching",
+    "pattern-cascade",
+  ]);
+  assert.equal(merged.workspace.readerNotes["doc-a.md"], "Local note A");
+  assert.equal(merged.workspace.readerNotes["doc-b.md"], "Incoming note B");
+  assert.equal(merged.scenarioSnapshots.length, 2);
+
+  const replaced = mergeUnifiedBackups(local, incoming, "replace");
+  assert.equal(replaced.workspace.businessCaseItems.length, 1);
+  assert.equal(replaced.workspace.businessCaseItems[0].id, "bc-incoming");
 });

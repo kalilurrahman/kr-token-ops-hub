@@ -222,18 +222,24 @@ function OpsStudioPage() {
       {/* Sticky Single-Row Studio Sub-Navigation (15% mobile sticky cap compliant) */}
       <div className="sticky top-[var(--to-header-h)] z-20 border-b border-border bg-surface-1/95 px-4 py-2 backdrop-blur lg:px-8">
         <div className="mx-auto flex max-w-[1528px] flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none md:gap-3">
-            <div className="hidden items-center gap-2 md:flex">
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
+            <div className="hidden items-center gap-2 xl:flex shrink-0">
               <span className="font-semibold text-foreground whitespace-nowrap">Ops Studio</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono whitespace-nowrap">Dec 2026 pricing</span>
             </div>
 
-            <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-0.5">
+            <div
+              role="tablist"
+              aria-label="Ops Studio views and analytical labs"
+              className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-0.5"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "workbench"}
                 onClick={() => handleViewChange("workbench")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "workbench"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -244,8 +250,10 @@ function OpsStudioPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "auditor"}
                 onClick={() => handleViewChange("auditor")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "auditor"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -256,8 +264,10 @@ function OpsStudioPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "failover"}
                 onClick={() => handleViewChange("failover")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "failover"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -268,8 +278,10 @@ function OpsStudioPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "latency"}
                 onClick={() => handleViewChange("latency")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "latency"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -280,8 +292,10 @@ function OpsStudioPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "commitments"}
                 onClick={() => handleViewChange("commitments")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "commitments"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
@@ -292,40 +306,44 @@ function OpsStudioPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={studioView === "agents"}
                 onClick={() => handleViewChange("agents")}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   studioView === "agents"
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Cpu size={13} aria-hidden="true" />
-                <span>Agent Memory Bloat</span>
+                <span>Agent Memory</span>
               </button>
             </div>
 
-            <div
-              className="hidden flex-wrap items-center gap-1 rounded-lg border border-border bg-card p-0.5 lg:flex"
-              role="tablist"
-              aria-label="Filter Ops Studio modules by role"
-            >
-              {ROLE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={studioView === "workbench" && rolePreset === preset.id}
-                  onClick={() => handleRolePresetChange(preset)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
-                    studioView === "workbench" && rolePreset === preset.id
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+            {studioView === "workbench" && (
+              <div
+                className="hidden shrink-0 items-center gap-1 rounded-lg border border-border bg-card p-0.5 2xl:flex"
+                role="tablist"
+                aria-label="Filter Ops Studio modules by role"
+              >
+                {ROLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={rolePreset === preset.id}
+                    onClick={() => handleRolePresetChange(preset)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                      rolePreset === preset.id
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2 lg:gap-4">
