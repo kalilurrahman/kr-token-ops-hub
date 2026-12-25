@@ -11,6 +11,7 @@ import { GlossaryPointer, KeyConcepts } from "@/components/hub/HubConcepts";
 import { BackupHealthPanel } from "@/components/hub/BackupHealthPanel";
 import { ExecutiveReportBuilderPanel } from "@/components/hub/ExecutiveReportBuilderPanel";
 import { PriceShockStressTestPanel } from "@/components/hub/PriceShockStressTestPanel";
+import { OfflineSyncPanel } from "@/components/hub/OfflineSyncPanel";
 
 const TABS = [
   { id: "calc", label: "Savings calculator" },
@@ -18,6 +19,7 @@ const TABS = [
   { id: "models", label: "Model comparer" },
   { id: "maturity", label: "Maturity checker" },
   { id: "backup", label: "Backup & Health" },
+  { id: "sync", label: "Offline Sync & Backup" },
   { id: "report", label: "Executive Report" },
   { id: "stress", label: "Price-Shock Test" },
   { id: "glossary", label: "Glossary" },
@@ -204,6 +206,7 @@ function HubPage() {
       {tab === "models" && <ModelComparer />}
       {tab === "maturity" && <MaturityChecker />}
       {tab === "backup" && <BackupHealthPanel />}
+      {tab === "sync" && <OfflineSyncPanel />}
       {tab === "report" && <ExecutiveReportBuilderPanel />}
       {tab === "stress" && (
         <PriceShockStressTestPanel

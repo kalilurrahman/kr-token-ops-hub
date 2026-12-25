@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, X, Lightbulb } from "lucide-react";
 import { toolGuides } from "../data/tokenopsContent";
 import { hostedModelOptions, pricingReviewedDate } from "@/tokenops/data";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { CacheTtlBreakEvenCard } from "@/components/calculator/CacheTtlBreakEvenCard";
+import { ToolPlanComparatorCard } from "@/components/toolkit/ToolPlanComparatorCard";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/tool-guides")({
@@ -39,10 +40,15 @@ function ToolGuidesPage() {
   const { profile, formatRate } = useWorkspace();
   const [active, setActive] = useState(toolGuides[0].id);
   const guide = toolGuides.find((g) => g.id === active) ?? toolGuides[0];
+  const hasDiscount = profile.enterpriseDiscountPct > 0;
+  const maxCacheDiscountPct = useMemo(() => {
+    return hostedModelOptions.reduce((best, m) => {
+      if (!m.inputPrice || m.cachedInputPrice === null || m.inputPrice <= 0) return best;
+      return Math.max(best, Math.round((1 - m.cachedInputPrice / m.inputPrice) * 100));
+    }, 0);
+  }, []);
 
   if (!guide) return null;
-
-  const hasDiscount = profile.enterpriseDiscountPct > 0;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
@@ -53,8 +59,52 @@ function ToolGuidesPage() {
         credits, characters, requests — but the moves rhyme.
       </p>
 
+      <div className="mt-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Playbooks</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {toolGuides.length}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Active Unit</div>
+          <div className="mt-0.5 text-sm font-bold text-foreground capitalize">{guide.unit}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Models Indexed</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {hostedModelOptions.length}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Max Cache Cut</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-saving">
+            {maxCacheDiscountPct}% off
+          </div>
+        </div>
+      </div>
+
+      {/* Single-row sticky mobile tool selector */}
+      <div className="sticky top-[var(--header-h,56px)] z-20 -mx-1 mt-4 border-b border-border bg-background/95 px-1 py-2 backdrop-blur md:hidden no-print">
+        <label className="flex items-center gap-2 text-xs">
+          <span className="shrink-0 font-semibold text-muted-foreground">Tool</span>
+          <select
+            aria-label="Select AI tool playbook"
+            value={active}
+            onChange={(e) => setActive(e.target.value)}
+            className="min-h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground"
+          >
+            {toolGuides.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} ({g.unit})
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <div
-        className="mt-6 flex flex-wrap gap-2"
+        className="mt-6 hidden flex-wrap gap-2 md:flex no-print"
         role="tablist"
         aria-label="Select AI tool playbook"
       >
@@ -66,7 +116,7 @@ function ToolGuidesPage() {
             variant={active === g.id ? "default" : "outline"}
             onClick={() => setActive(g.id)}
             aria-pressed={active === g.id}
-            className="rounded-lg"
+            className="rounded-lg whitespace-nowrap"
           >
             {g.name}
           </Button>
@@ -127,6 +177,8 @@ function ToolGuidesPage() {
         </p>
       </section>
 
+      <ToolPlanComparatorCard toolName={guide.name} />
+
       <div className="mt-12 flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="eyebrow mb-1">Live from pricing.json</p>
@@ -141,13 +193,63 @@ function ToolGuidesPage() {
         </p>
       </div>
 
+      {/* Mobile card layout for caching & cliff rates */}
+      <div className="mt-4 grid gap-2.5 md:hidden tabular-nums">
+        {hostedModelOptions.map((m) => (
+          <article key={m.id} className="rounded-xl border border-border bg-card p-4 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <strong className="text-sm text-foreground">{m.name}</strong>
+                <div className="text-muted-foreground">
+                  {m.provider} · {m.tier}
+                </div>
+              </div>
+              <span
+                className={m.zdrEligible ? "font-semibold text-saving" : "text-muted-foreground"}
+              >
+                {m.zdrEligible ? "ZDR Eligible" : "Standard"}
+              </span>
+            </div>
+            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-border pt-2">
+              <div>
+                <span className="block text-[11px] text-muted-foreground">Base in / out (/M)</span>
+                <span className="font-mono text-foreground">
+                  {m.inputPrice !== null ? formatRate(m.inputPrice, true) : "—"} /{" "}
+                  {m.outputPrice !== null ? formatRate(m.outputPrice, true) : "—"}
+                </span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-muted-foreground">Cached read</span>
+                <span className="font-mono font-semibold text-saving">
+                  {m.cachedInputPrice !== null
+                    ? `${formatRate(m.cachedInputPrice, true)} (${formatDiscountPct(m.inputPrice, m.cachedInputPrice)})`
+                    : "—"}
+                </span>
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-[11px] text-muted-foreground">
+              <span>
+                {m.longContextThreshold
+                  ? `Cliff >${Math.round(m.longContextThreshold / 1000)}K`
+                  : "Flat up to context"}
+              </span>
+              <span>
+                {m.cacheWriteShortPrice !== null
+                  ? `Write: ${formatRate(m.cacheWriteShortPrice, true)}`
+                  : "No write surcharge"}
+              </span>
+            </div>
+          </article>
+        ))}
+      </div>
+
       <div
-        className="mt-4 overflow-x-auto rounded-xl border border-border bg-card"
+        className="mt-4 hidden overflow-x-auto rounded-xl border border-border bg-card md:block"
         role="region"
         aria-labelledby="caching-batch-heading"
         tabIndex={0}
       >
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full text-left text-sm">
           <thead className="bg-surface-2 text-xs text-muted-foreground">
             <tr>
               <th className="p-3 font-medium">Model</th>

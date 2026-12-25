@@ -1,9 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowUp, Download } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Download, Printer } from "lucide-react";
+import { LongFormReaderBar } from "@/components/LongFormReaderBar";
 import { renderMarkdown } from "@/lib/markdown";
+import { estimateWordCount, extractMarkdownToc } from "@/lib/reader-toc";
 import chapterRaw from "../../content/sample-chapter-prompt-caching.md?raw";
 
 const html = renderMarkdown(chapterRaw);
+const toc = extractMarkdownToc(chapterRaw);
+const wordCount = estimateWordCount(chapterRaw);
+const readTimeMin = Math.max(1, Math.round(wordCount / 220));
 
 const TITLE = "Prompt Caching Economics — free chapter from The TokenOps Handbook";
 const DESCRIPTION =
@@ -79,7 +84,7 @@ function SampleChapterPage() {
             verified by an automated arithmetic check.
           </p>
         </div>
-        <div className="reader-actions" aria-label="Chapter controls">
+        <div className="reader-actions no-print" aria-label="Chapter controls">
           <Link to="/" className="reader-icon-btn" title="Back home" aria-label="Back home">
             <ArrowLeft size={18} />
           </Link>
@@ -92,6 +97,16 @@ function SampleChapterPage() {
             <ArrowDown size={18} />
           </a>
           <button
+            type="button"
+            className="reader-icon-btn"
+            onClick={() => window.print()}
+            title="Print / Save PDF"
+            aria-label="Print chapter"
+          >
+            <Printer size={18} />
+          </button>
+          <button
+            type="button"
             className="reader-icon-btn"
             onClick={downloadChapter}
             title="Download chapter"
@@ -102,9 +117,36 @@ function SampleChapterPage() {
         </div>
       </header>
 
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Chapter Sections</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{toc.length}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Word Count</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {wordCount.toLocaleString()}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Est. Read Time</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-saving">~{readTimeMin} min</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Case Study Cut</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-money-text">-62.7%</div>
+        </div>
+      </div>
+
+      <LongFormReaderBar toc={toc} readTimeMin={readTimeMin} wordCount={wordCount} />
+
       <article className="guide reader-article" dangerouslySetInnerHTML={{ __html: html }} />
 
-      <nav className="reader-bottom-nav" id="chapter-bottom" aria-label="Chapter navigation">
+      <nav
+        className="reader-bottom-nav no-print"
+        id="chapter-bottom"
+        aria-label="Chapter navigation"
+      >
         <Link to="/guide" className="reader-icon-btn reader-icon-btn-wide">
           Read the free operating manual
         </Link>

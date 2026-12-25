@@ -1,11 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowLeft, ArrowUp, Download, Printer } from "lucide-react";
+import { LongFormReaderBar } from "@/components/LongFormReaderBar";
 import { renderMarkdown } from "@/lib/markdown";
+import { estimateWordCount, extractMarkdownToc } from "@/lib/reader-toc";
 import guideRaw from "@/tokenops/guide.md?raw";
 
 const html = renderMarkdown(guideRaw);
-const wordCount = guideRaw.trim().split(/\s+/).length;
+const toc = extractMarkdownToc(guideRaw);
+const wordCount = estimateWordCount(guideRaw);
 const readTimeMin = Math.max(1, Math.round(wordCount / 220));
+const h2Count = toc.filter((t) => t.level === 2).length;
 
 export const Route = createFileRoute("/guide")({
   component: GuidePage,
@@ -77,7 +81,7 @@ function GuidePage() {
             {wordCount.toLocaleString()} words · ~{readTimeMin} min read · Complete source manual
           </p>
         </div>
-        <div className="reader-actions print:hidden" aria-label="Guide controls">
+        <div className="reader-actions no-print print:hidden" aria-label="Guide controls">
           <Link to="/" className="reader-icon-btn" title="Back home" aria-label="Back home">
             <ArrowLeft size={18} />
           </Link>
@@ -109,6 +113,30 @@ function GuidePage() {
           </button>
         </div>
       </header>
+
+      <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 tabular-nums">
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Chapters / Parts</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{h2Count}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Total Sections</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">{toc.length}</div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Word Count</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-foreground">
+            {wordCount.toLocaleString()}
+          </div>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-3">
+          <div className="text-[11px] font-medium text-muted-foreground">Est. Read Time</div>
+          <div className="mt-0.5 font-mono text-lg font-bold text-saving">~{readTimeMin} min</div>
+        </div>
+      </div>
+
+      <LongFormReaderBar toc={toc} readTimeMin={readTimeMin} wordCount={wordCount} />
+
       <article className="guide reader-article" dangerouslySetInnerHTML={{ __html: html }} />
       <nav
         className="reader-bottom-nav print:hidden"

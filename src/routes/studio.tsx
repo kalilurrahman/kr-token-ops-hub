@@ -10,10 +10,18 @@ import {
   Activity,
   FileSpreadsheet,
   Layers,
+  Server,
+  Globe,
+  Cloud,
+  Cpu,
 } from "lucide-react";
 import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
 import { InvoiceTrapAuditorPanel } from "@/components/studio/InvoiceTrapAuditorPanel";
+import { GatewayFailoverSimulatorPanel } from "@/components/studio/GatewayFailoverSimulatorPanel";
+import { PromptLatencyArbitragePanel } from "@/components/studio/PromptLatencyArbitragePanel";
+import { MultiCloudCommitOptimizerPanel } from "@/components/studio/MultiCloudCommitOptimizerPanel";
+import { AgentMemoryBloatVisualizerPanel } from "@/components/studio/AgentMemoryBloatVisualizerPanel";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
@@ -73,10 +81,25 @@ function parseSection(value: unknown): NavSection | undefined {
 export const Route = createFileRoute("/studio")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { section?: NavSection; view?: "workbench" | "auditor" } => ({
+  ): {
+    section?: NavSection;
+    view?: "workbench" | "auditor" | "failover" | "latency" | "commitments" | "agents";
+  } => ({
     section: parseSection(search.section),
     view:
-      search.view === "auditor" ? "auditor" : search.view === "workbench" ? "workbench" : undefined,
+      search.view === "auditor"
+        ? "auditor"
+        : search.view === "failover"
+          ? "failover"
+          : search.view === "latency"
+            ? "latency"
+            : search.view === "commitments"
+              ? "commitments"
+              : search.view === "agents"
+                ? "agents"
+                : search.view === "workbench"
+                  ? "workbench"
+                  : undefined,
   }),
   component: OpsStudioPage,
   head: () => ({
@@ -120,7 +143,9 @@ function OpsStudioPage() {
   const [StudioApp, setStudioApp] = useState<ComponentType<TokenOpsStudioProps> | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rolePreset, setRolePreset] = useState<StudioRolePreset>("all");
-  const [studioView, setStudioView] = useState<"workbench" | "auditor">(view ?? "workbench");
+  const [studioView, setStudioView] = useState<
+    "workbench" | "auditor" | "failover" | "latency" | "commitments" | "agents"
+  >(view ?? "workbench");
   const [wizardOpen, setWizardOpen] = useState(false);
   const [runCount, setRunCount] = useState(0);
   const [runSpendUsd, setRunSpendUsd] = useState(0);
@@ -171,7 +196,9 @@ function OpsStudioPage() {
     });
   };
 
-  const handleViewChange = (nextView: "workbench" | "auditor") => {
+  const handleViewChange = (
+    nextView: "workbench" | "auditor" | "failover" | "latency" | "commitments" | "agents",
+  ) => {
     setStudioView(nextView);
     void navigate({
       search: (prev) => ({
@@ -226,6 +253,54 @@ function OpsStudioPage() {
               >
                 <FileSpreadsheet size={13} aria-hidden="true" />
                 <span>Invoice Auditor</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewChange("failover")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "failover"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Server size={13} aria-hidden="true" />
+                <span>Gateway Failover</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewChange("latency")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "latency"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Globe size={13} aria-hidden="true" />
+                <span>Latency Arbitrage</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewChange("commitments")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "commitments"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Cloud size={13} aria-hidden="true" />
+                <span>Multi-Cloud Commits</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewChange("agents")}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  studioView === "agents"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Cpu size={13} aria-hidden="true" />
+                <span>Agent Memory Bloat</span>
               </button>
             </div>
 
@@ -369,6 +444,22 @@ function OpsStudioPage() {
       {studioView === "auditor" ? (
         <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
           <InvoiceTrapAuditorPanel />
+        </div>
+      ) : studioView === "failover" ? (
+        <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
+          <GatewayFailoverSimulatorPanel />
+        </div>
+      ) : studioView === "latency" ? (
+        <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
+          <PromptLatencyArbitragePanel />
+        </div>
+      ) : studioView === "commitments" ? (
+        <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
+          <MultiCloudCommitOptimizerPanel />
+        </div>
+      ) : studioView === "agents" ? (
+        <div className="mx-auto w-full max-w-[1528px] px-4 py-6 lg:px-8">
+          <AgentMemoryBloatVisualizerPanel />
         </div>
       ) : loadError ? (
         <div className="mx-auto my-12 max-w-lg rounded-xl border border-risk/40 bg-card p-6 text-center">

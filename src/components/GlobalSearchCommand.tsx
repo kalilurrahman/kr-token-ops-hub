@@ -841,6 +841,36 @@ export function GlobalSearchCommand({
                 <span>Governance → PR Prompt &amp; Schema Cost Diff Gate</span>
               </CommandItem>
               <CommandItem
+                value="open tool guides seat plan vs byok api cost comparator"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/tool-guides", hash: "plan-comparator" });
+                }}
+              >
+                <Calculator strokeWidth={1.75} aria-hidden="true" />
+                <span>Tool Guides → Seat vs. BYOK Plan Comparator</span>
+              </CommandItem>
+              <CommandItem
+                value="open resources custom starter kit bundle builder preview"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/resources" });
+                }}
+              >
+                <FileText strokeWidth={1.75} aria-hidden="true" />
+                <span>Resources → Custom Starter Kit Bundle Builder</span>
+              </CommandItem>
+              <CommandItem
+                value="open sources categorized citations bibtex markdown export"
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: "/sources" });
+                }}
+              >
+                <BookOpen strokeWidth={1.75} aria-hidden="true" />
+                <span>Sources → Categorized Citations &amp; BibTeX Export</span>
+              </CommandItem>
+              <CommandItem
                 value="open toolkit readiness checklist score summary audit"
                 onSelect={() => {
                   setOpen(false);

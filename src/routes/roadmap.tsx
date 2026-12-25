@@ -17,6 +17,10 @@ import { ReviewCta } from "@/components/ReviewCta";
 import { ArchitectureIntakeWizard } from "@/components/ArchitectureIntakeWizard";
 import { MaturityScorecard } from "@/components/MaturityScorecard";
 import { IndustryBlueprintBar } from "@/components/IndustryBlueprintBar";
+import {
+  RoadmapProgressTracker,
+  ROADMAP_PROGRESS_TASKS,
+} from "@/components/RoadmapProgressTracker";
 import { useWorkspace } from "@/components/WorkspaceProvider";
 import { evaluateMaturityScorecard } from "@/lib/maturity-scorecard";
 import {
@@ -137,6 +141,15 @@ function RoadmapPage() {
   const [maturityLevelOverride, setMaturityLevelOverride] = useState<MaturityLevel | null>(null);
   const activeMaturityLevel = maturityLevelOverride ?? scorecard.roadmapMaturityLevel;
 
+  const checkedPlaybookSet = useMemo(
+    () => new Set(profile.checkedPlaybookItems),
+    [profile.checkedPlaybookItems],
+  );
+  const roadmapDoneCount = useMemo(
+    () => ROADMAP_PROGRESS_TASKS.filter((t) => checkedPlaybookSet.has(t.id)).length,
+    [checkedPlaybookSet],
+  );
+
   const jumpTo = (sectionId: string) => {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -165,21 +178,22 @@ function RoadmapPage() {
 
       {/* Sticky Single-Row Mobile Section Jumper */}
       <div
-        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur md:hidden"
+        className="sticky top-[var(--to-header-h)] z-20 -mx-4 border-y border-border bg-background/95 px-4 py-2 backdrop-blur md:hidden no-print"
         role="navigation"
         aria-label="Roadmap sections"
       >
         <div className="flex items-center gap-2">
           <select
             aria-label="Jump to roadmap section"
-            defaultValue="roadmap-intake"
+            defaultValue="roadmap-progress-tracker"
             onChange={(e) => jumpTo(e.target.value)}
             className="min-h-11 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
           >
-            <option value="roadmap-intake">1. Architecture Intake</option>
-            <option value="maturity-scorecard">2. Maturity Scorecard</option>
-            <option value="roadmap-builder">3. 30/60/90 Plan Builder</option>
-            <option value="roadmap-phases">4. Six Rollout Phases</option>
+            <option value="roadmap-progress-tracker">1. Execution Progress</option>
+            <option value="roadmap-intake">2. Architecture Intake</option>
+            <option value="maturity-scorecard">3. Maturity Scorecard</option>
+            <option value="roadmap-builder">4. 30/60/90 Plan Builder</option>
+            <option value="roadmap-phases">5. Six Rollout Phases</option>
           </select>
           <button
             type="button"
@@ -212,10 +226,10 @@ function RoadmapPage() {
         </article>
         <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
           <span className="block text-[11px] font-medium text-muted-foreground sm:text-xs">
-            Starting Tier
+            Milestones Met
           </span>
-          <strong className="mt-1 block text-base font-semibold capitalize text-foreground sm:text-xl">
-            {activeMaturityLevel}
+          <strong className="mt-1 block font-mono text-lg font-bold text-foreground sm:text-2xl">
+            {roadmapDoneCount}/{ROADMAP_PROGRESS_TASKS.length}
           </strong>
         </article>
         <article className="rounded-xl border border-border bg-card p-3 sm:p-4">
@@ -227,6 +241,8 @@ function RoadmapPage() {
           </strong>
         </article>
       </div>
+
+      <RoadmapProgressTracker />
 
       <IndustryBlueprintBar
         onApplied={() => {

@@ -41,6 +41,7 @@ import { RoleLensSwitcher, WORKSPACE_LENS_OPTIONS } from "@/components/RoleLensB
 import { dispatchOpenScenarioCompare } from "@/components/WorkspaceScenarioCompareModal";
 import { dispatchOpenOnboardingTour } from "@/components/OnboardingTourModal";
 import { GlobalSearchCommand } from "@/components/GlobalSearchCommand";
+import { SwipeableMobileTabDrawer } from "@/components/SwipeableMobileTabDrawer";
 import type { WorkspaceLens } from "@/lib/workspace-context";
 import {
   Sheet,
@@ -167,6 +168,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="site-header-actions">
+          <SwipeableMobileTabDrawer />
           <GlobalSearchCommand
             navGroups={NAV_GROUPS}
             navByGroup={navByGroup}
