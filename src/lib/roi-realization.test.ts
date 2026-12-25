@@ -57,8 +57,20 @@ test("evaluateRoiRealization sums linked run savings and classifies statuses", (
   ];
 
   const runs = [
-    makeRun({ id: "r1", initiativeId: "cache", baselineCostUsd: 700, actualCostUsd: 200, runDate: "2026-12-10" }), // +500
-    makeRun({ id: "r2", initiativeId: "cache", baselineCostUsd: 500, actualCostUsd: 200, runDate: "2026-12-20" }), // +300 => 800 (80%, on-track)
+    makeRun({
+      id: "r1",
+      initiativeId: "cache",
+      baselineCostUsd: 700,
+      actualCostUsd: 200,
+      runDate: "2026-12-10",
+    }), // +500
+    makeRun({
+      id: "r2",
+      initiativeId: "cache",
+      baselineCostUsd: 500,
+      actualCostUsd: 200,
+      runDate: "2026-12-20",
+    }), // +300 => 800 (80%, on-track)
     makeRun({ id: "r3", initiativeId: "route", baselineCostUsd: 900, actualCostUsd: 250 }), // +650 => 130% exceeded
     makeRun({ id: "r4", initiativeId: "regress", baselineCostUsd: 200, actualCostUsd: 350 }), // -150 regression
     makeRun({ id: "r5", baselineCostUsd: 300, actualCostUsd: 200 }), // unlinked (+100)

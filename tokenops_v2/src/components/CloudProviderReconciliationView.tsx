@@ -34,7 +34,7 @@ const INITIAL_INVOICE_ITEMS: InvoiceLineItem[] = [
   {
     id: "inv-1",
     provider: "AWS Billing (Bedrock)",
-    modelName: "claude-3.5-sonnet",
+    modelName: "Claude Sonnet 5.6",
     invoiceTokens: 42_500_000,
     invoiceUsd: 382.5,
     tokenOpsTelemetryUsd: 352.0,
@@ -44,7 +44,7 @@ const INITIAL_INVOICE_ITEMS: InvoiceLineItem[] = [
   {
     id: "inv-2",
     provider: "Azure OpenAI Service",
-    modelName: "gpt-4o",
+    modelName: "GPT-6.2 Sol",
     invoiceTokens: 28_400_000,
     invoiceUsd: 284.0,
     tokenOpsTelemetryUsd: 283.5,
@@ -54,7 +54,7 @@ const INITIAL_INVOICE_ITEMS: InvoiceLineItem[] = [
   {
     id: "inv-3",
     provider: "OpenAI Enterprise",
-    modelName: "gpt-4o-mini",
+    modelName: "GPT-6 Luna",
     invoiceTokens: 112_000_000,
     invoiceUsd: 168.0,
     tokenOpsTelemetryUsd: 167.9,

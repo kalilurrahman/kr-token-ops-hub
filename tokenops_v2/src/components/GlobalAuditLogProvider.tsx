@@ -96,7 +96,7 @@ const SEEDED_EVENTS: GlobalAuditEvent[] = [
     sourceIp: "192.168.1.42",
     checksumSha: "sha256:88f103ac44d19e02",
     details:
-      "Switched target model to Gemini 2.5 Flash with JSON schema escalation guardrail enabled.",
+      "Switched target model to Gemini Helium with JSON schema escalation guardrail enabled.",
   },
   {
     id: "AUD-9410",

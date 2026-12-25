@@ -164,7 +164,7 @@ function buildRecommendedRoutePatch(feature: FeaturePolicy): DriftRecommendation
     };
   }
   return {
-    summary: "Downgrade fallback tier → Gemini 2.5 Flash + Prefix Cache",
+    summary: "Downgrade fallback tier → Gemini Helium + Prefix Cache",
     targetModelId: "gemini-flash",
     patch: {
       smartRoutingEnabled: true,

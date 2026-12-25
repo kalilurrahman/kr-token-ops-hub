@@ -62,7 +62,7 @@ const STREAM_SAMPLES: {
 }[] = [
   {
     source: "Helpdesk Draft Copilot",
-    model: "Claude 3.5 Haiku",
+    model: "Claude Haiku 5.5",
     payload:
       "Customer Jane Miller (jane.miller@acme-health.org, SSN 412-88-9041) requested claim copy for MRN-884210.",
   },
@@ -74,13 +74,13 @@ const STREAM_SAMPLES: {
   },
   {
     source: "Inbound Ticket Triage",
-    model: "Gemini 2.5 Flash",
+    model: "Gemini Helium",
     payload:
       "Call back +1-415-890-3321 regarding patient DOB 1984-07-19 ICD-10 E11.9 billing authorization.",
   },
   {
     source: "Clause & Entity Extraction",
-    model: "GPT-4o Mini",
+    model: "GPT-6 Luna",
     payload:
       "Signatory contact legal.ops@northstar.io attached W-9 TIN 582-19-4410 for vendor onboarding.",
   },
@@ -104,7 +104,7 @@ export const GlobalPiiShieldProvider: React.FC<{ children: React.ReactNode }> = 
       id: "pii-9042",
       timestamp: formatUtcTime(),
       streamSource: "Helpdesk Draft Copilot",
-      modelTarget: "Claude 3.5 Haiku",
+      modelTarget: "Claude Haiku 5.5",
       categories: ["HIPAA PHI", "SSN / Gov ID", "Contact PII"],
       tokensMasked: 9,
       action: "Masked & Forwarded",
@@ -128,7 +128,7 @@ export const GlobalPiiShieldProvider: React.FC<{ children: React.ReactNode }> = 
       id: "pii-9040",
       timestamp: formatUtcTime(),
       streamSource: "Inbound Ticket Triage",
-      modelTarget: "Gemini 2.5 Flash",
+      modelTarget: "Gemini Helium",
       categories: ["Contact PII"],
       tokensMasked: 4,
       action: "Masked & Forwarded",

@@ -36,7 +36,7 @@ interface BenchmarkModelItem {
 const INITIAL_ECOSYSTEM_BENCHMARKS: BenchmarkModelItem[] = [
   {
     id: "bench-1",
-    modelName: "GPT-4o Frontier",
+    modelName: "GPT-6.2 Sol Frontier",
     provider: "OpenAI",
     platformTps: 9400,
     industryBenchmarkTps: 8200,
@@ -49,7 +49,7 @@ const INITIAL_ECOSYSTEM_BENCHMARKS: BenchmarkModelItem[] = [
   },
   {
     id: "bench-2",
-    modelName: "Claude 3.5 Sonnet",
+    modelName: "Claude Sonnet 5.6",
     provider: "Anthropic",
     platformTps: 8900,
     industryBenchmarkTps: 8100,
@@ -62,7 +62,7 @@ const INITIAL_ECOSYSTEM_BENCHMARKS: BenchmarkModelItem[] = [
   },
   {
     id: "bench-3",
-    modelName: "Gemini 2.5 Pro",
+    modelName: "Gemini 4 Carbon",
     provider: "Google",
     platformTps: 11200,
     industryBenchmarkTps: 9800,
@@ -88,7 +88,7 @@ const INITIAL_ECOSYSTEM_BENCHMARKS: BenchmarkModelItem[] = [
   },
   {
     id: "bench-5",
-    modelName: "GPT-4o-mini Economy",
+    modelName: "GPT-6 Luna Economy",
     provider: "OpenAI",
     platformTps: 15200,
     industryBenchmarkTps: 14000,

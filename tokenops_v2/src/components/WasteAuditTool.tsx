@@ -137,7 +137,7 @@ export const WasteAuditTool: React.FC<WasteAuditToolProps> = ({
       levers: [
         {
           name: "Over-Provisioned Frontier Models",
-          detail: "Classification, evals, and extraction running on GPT-4o / Sonnet",
+          detail: "Classification, evals, and extraction running on GPT-6.2 Sol / Claude Sonnet 5.6",
           amount: overProvisionedTotal,
         },
         {

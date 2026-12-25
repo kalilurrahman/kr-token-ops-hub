@@ -1,18 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Maximize2, Printer, X } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/WorkspaceProvider";
+import { useChartTheme } from "@/lib/chart-theme";
 import { evaluateMaturityScorecard, MATURITY_PILLARS } from "@/lib/maturity-scorecard";
 import { FIFTEEN_PATTERNS } from "@/lib/pattern-tracker";
 import { summarizeDrillCertification } from "@/lib/incident-drills";
 import { INDUSTRY_BLUEPRINTS } from "@/lib/industry-blueprints";
 import { listTokenRuns, TOKEN_TRACKER_CHANGED } from "@/lib/token-tracker-storage";
 import { summarizeTokenRuns } from "@/lib/token-tracker";
+import { evaluateRoiRealization, realizationStatusLabel } from "@/lib/roi-realization";
+import { convertFromUsd } from "@/lib/workspace-context";
 import { estimateGreenOpsEmissions } from "@/lib/greenops-emissions";
 import { pricingReviewedDate } from "@/tokenops/data";
 import type { TokenRun } from "@/types/token-tracker.types";
 
-const TOTAL_SLIDES = 4;
+const TOTAL_SLIDES = 5;
 
 export function ExecutiveQbrDeck() {
   const { profile, formatMoney } = useWorkspace();
@@ -56,7 +69,28 @@ export function ExecutiveQbrDeck() {
     () => summarizeDrillCertification(profile.drillBestScores),
     [profile.drillBestScores],
   );
+  const t = useChartTheme();
   const tracker = useMemo(() => summarizeTokenRuns(runs), [runs]);
+  const roi = useMemo(
+    () => evaluateRoiRealization(profile.businessCaseItems, runs),
+    [profile.businessCaseItems, runs],
+  );
+  const fxScale = useMemo(
+    () => convertFromUsd(1, profile.currency, profile.customFxRate),
+    [profile.currency, profile.customFxRate],
+  );
+  const roiChartData = useMemo(
+    () =>
+      roi.initiatives.slice(0, 6).map((row) => ({
+        name:
+          row.initiative.title.length > 18
+            ? `${row.initiative.title.slice(0, 17)}…`
+            : row.initiative.title,
+        projected: Number((row.projectedMonthlyUsd * fxScale).toFixed(2)),
+        realized: Number((row.realizedSavingsUsd * fxScale).toFixed(2)),
+      })),
+    [roi.initiatives, fxScale],
+  );
   const blueprint = useMemo(
     () => INDUSTRY_BLUEPRINTS.find((b) => b.id === profile.activeBlueprintId) ?? null,
     [profile.activeBlueprintId],
@@ -108,7 +142,25 @@ export function ExecutiveQbrDeck() {
         ? `- **Logged Runs:** ${tracker.runs} (${(tracker.actualTokens / 1_000_000).toFixed(2)}M tokens) | **Actual Cost:** ${formatMoney(tracker.actualCostUsd, { applyDiscount: false })} | **Verified Savings:** ${formatMoney(tracker.savingsUsd, { applyDiscount: false })} | **Est. Footprint:** ${greenOps.kgCo2ePerMonth.toFixed(1)} kg CO2e`
         : "- No local tracker runs imported yet. Import CSV/JSON usage on `/token-tracker` to attach verified evidence.",
       "",
-      "## Slide 4 — Next-Quarter Remediation Priorities",
+      "## Slide 4 — Projected vs Realized ROI",
+      ...(roi.totalInitiatives > 0
+        ? [
+            `- **Projected Monthly Impact:** ${formatMoney(roi.totalProjectedMonthlyUsd, { maximumFractionDigits: 2 })}`,
+            `- **Realized Savings (Linked Runs):** ${formatMoney(roi.totalRealizedSavingsUsd, { maximumFractionDigits: 2 })}`,
+            `- **Realization Rate:** ${roi.portfolioRealizationPct !== null ? `${roi.portfolioRealizationPct.toFixed(1)}%` : "—"} (${roi.trackedInitiatives}/${roi.totalInitiatives} initiatives linked)`,
+            `- **Unlinked Runs Pool:** ${roi.unlinkedRunsCount} runs (${formatMoney(roi.unlinkedSavingsUsd, { maximumFractionDigits: 2 })})`,
+            "",
+            "### Initiative Breakdown",
+            ...roi.initiatives.map(
+              (row) =>
+                `- **${row.initiative.title}** — Projected: ${formatMoney(row.projectedMonthlyUsd, { maximumFractionDigits: 2 })}/mo | Realized: ${formatMoney(row.realizedSavingsUsd, { maximumFractionDigits: 2 })} | Status: ${realizationStatusLabel(row.status)} (${row.linkedRunsCount} runs)`,
+            ),
+          ]
+        : [
+            "- No Business Case Tray initiatives added yet. Add initiatives from Calculators or Ops Studio and link Token Tracker runs to track ROI realization.",
+          ]),
+      "",
+      "## Slide 5 — Next-Quarter Remediation Priorities",
       ...maturity.topGaps
         .slice(0, 3)
         .map((gap, idx) => `${idx + 1}. **${gap.title} (${gap.score}/5)** — ${gap.remediation}`),
@@ -335,7 +387,85 @@ export function ExecutiveQbrDeck() {
             {slideIndex === 3 && (
               <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-10">
                 <div>
-                  <p className="eyebrow mb-2">Slide 04 · Next-Quarter Actions</p>
+                  <p className="eyebrow mb-2">Slide 04 · Closed-Loop FinOps</p>
+                  <h2 className="m-0 text-3xl font-bold tracking-tight">
+                    Projected vs Realized ROI
+                  </h2>
+                </div>
+                {roi.totalInitiatives > 0 ? (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 tabular-nums">
+                      <div className="rounded-xl border border-border bg-surface-1 p-4">
+                        <span className="text-xs text-muted-foreground">Projected / mo</span>
+                        <strong className="mt-1 block font-mono text-2xl font-bold">
+                          {formatMoney(roi.totalProjectedMonthlyUsd, { maximumFractionDigits: 0 })}
+                        </strong>
+                      </div>
+                      <div className="rounded-xl border border-saving/40 bg-saving/10 p-4">
+                        <span className="text-xs text-saving">Realized Savings</span>
+                        <strong className="mt-1 block font-mono text-2xl font-bold text-saving">
+                          {formatMoney(roi.totalRealizedSavingsUsd, { maximumFractionDigits: 0 })}
+                        </strong>
+                      </div>
+                      <div className="rounded-xl border border-border bg-surface-1 p-4">
+                        <span className="text-xs text-muted-foreground">Realization Rate</span>
+                        <strong className="mt-1 block font-mono text-2xl font-bold text-money-text">
+                          {roi.portfolioRealizationPct !== null
+                            ? `${roi.portfolioRealizationPct.toFixed(1)}%`
+                            : "—"}
+                        </strong>
+                      </div>
+                      <div className="rounded-xl border border-border bg-surface-1 p-4">
+                        <span className="text-xs text-muted-foreground">Linked Initiatives</span>
+                        <strong className="mt-1 block font-mono text-2xl font-bold">
+                          {roi.trackedInitiatives}/{roi.totalInitiatives}
+                        </strong>
+                      </div>
+                    </div>
+                    <div className="h-[220px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={roiChartData} margin={{ top: 8, right: 8, bottom: 16 }}>
+                          <CartesianGrid stroke={t.grid} vertical={false} />
+                          <XAxis
+                            dataKey="name"
+                            stroke={t.axis}
+                            tick={{ fill: t.axis, fontFamily: t.mono, fontSize: 11 }}
+                          />
+                          <YAxis
+                            stroke={t.axis}
+                            tick={{ fill: t.axis, fontFamily: t.mono, fontSize: 11 }}
+                          />
+                          <Tooltip contentStyle={t.tooltip} />
+                          <Legend />
+                          <Bar
+                            dataKey="projected"
+                            name={`Projected (${profile.currency})`}
+                            fill={t.baseline}
+                            radius={[4, 4, 0, 0]}
+                          />
+                          <Bar
+                            dataKey="realized"
+                            name={`Realized (${profile.currency})`}
+                            fill={t.saving}
+                            radius={[4, 4, 0, 0]}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-border bg-surface-1 p-6 text-base text-muted-foreground">
+                    No Business Case Tray initiatives added yet. Add initiatives from Calculators or
+                    Ops Studio and link Token Tracker runs to display realized savings here.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {slideIndex === 4 && (
+              <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-10">
+                <div>
+                  <p className="eyebrow mb-2">Slide 05 · Next-Quarter Actions</p>
                   <h2 className="m-0 text-3xl font-bold tracking-tight">
                     Top 3 Remediation Priorities
                   </h2>
@@ -574,6 +704,133 @@ export function ExecutiveQbrDeck() {
               </ol>
             </div>
           </div>
+        </section>
+
+        {/* Slide 4 — Projected vs Realized ROI */}
+        <section className="rounded-xl border border-border bg-card p-6 break-inside-avoid">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="eyebrow mb-0.5">Slide 04 · Closed-Loop FinOps</p>
+              <h3 className="m-0 text-lg font-semibold">
+                Projected vs Realized ROI (Case Tray vs Tracker)
+              </h3>
+            </div>
+            {roi.totalInitiatives > 0 && (
+              <p className="m-0 text-xs text-muted-foreground tabular-nums">
+                {roi.trackedInitiatives}/{roi.totalInitiatives} initiatives linked ·{" "}
+                {roi.unlinkedRunsCount} unlinked runs
+              </p>
+            )}
+          </div>
+          {roi.totalInitiatives > 0 ? (
+            <div className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 tabular-nums">
+                <div className="rounded-lg border border-border bg-surface-1 p-3">
+                  <p className="m-0 text-xs text-muted-foreground">Projected monthly</p>
+                  <p className="mt-1 m-0 font-mono text-lg font-bold">
+                    {formatMoney(roi.totalProjectedMonthlyUsd, { maximumFractionDigits: 2 })}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-saving/40 bg-saving/10 p-3">
+                  <p className="m-0 text-xs text-saving">Realized savings</p>
+                  <p className="mt-1 m-0 font-mono text-lg font-bold text-saving">
+                    {formatMoney(roi.totalRealizedSavingsUsd, { maximumFractionDigits: 2 })}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-surface-1 p-3">
+                  <p className="m-0 text-xs text-muted-foreground">Realization rate</p>
+                  <p className="mt-1 m-0 font-mono text-lg font-bold text-money-text">
+                    {roi.portfolioRealizationPct !== null
+                      ? `${roi.portfolioRealizationPct.toFixed(1)}%`
+                      : "—"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-surface-1 p-3">
+                  <p className="m-0 text-xs text-muted-foreground">Variance vs plan</p>
+                  <p className="mt-1 m-0 font-mono text-lg font-bold">
+                    {formatMoney(roi.totalVarianceUsd, { maximumFractionDigits: 0 })}
+                  </p>
+                </div>
+              </div>
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={roiChartData} margin={{ top: 8, right: 8, bottom: 16 }}>
+                    <CartesianGrid stroke={t.grid} vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      stroke={t.axis}
+                      tick={{ fill: t.axis, fontFamily: t.mono, fontSize: 11 }}
+                    />
+                    <YAxis
+                      stroke={t.axis}
+                      tick={{ fill: t.axis, fontFamily: t.mono, fontSize: 11 }}
+                    />
+                    <Tooltip contentStyle={t.tooltip} />
+                    <Legend />
+                    <Bar
+                      dataKey="projected"
+                      name={`Projected (${profile.currency})`}
+                      fill={t.baseline}
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="realized"
+                      name={`Realized (${profile.currency})`}
+                      fill={t.saving}
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs tabular-nums">
+                  <thead>
+                    <tr className="border-b border-border text-muted-foreground">
+                      <th className="py-1.5 pr-3 font-semibold">Initiative</th>
+                      <th className="py-1.5 px-3 font-semibold">Projected / mo</th>
+                      <th className="py-1.5 px-3 font-semibold">Realized</th>
+                      <th className="py-1.5 px-3 font-semibold">Runs</th>
+                      <th className="py-1.5 pl-3 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {roi.initiatives.map((row) => (
+                      <tr key={row.initiative.id} className="border-b border-border/60">
+                        <td className="py-2 pr-3 font-medium text-foreground">
+                          {row.initiative.title}
+                        </td>
+                        <td className="py-2 px-3 font-mono">
+                          {formatMoney(row.projectedMonthlyUsd, { maximumFractionDigits: 2 })}
+                        </td>
+                        <td
+                          className={`py-2 px-3 font-mono font-semibold ${
+                            row.realizedSavingsUsd < 0
+                              ? "text-risk"
+                              : row.realizedSavingsUsd > 0
+                                ? "text-saving"
+                                : "text-muted-foreground"
+                          }`}
+                        >
+                          {formatMoney(row.realizedSavingsUsd, { maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="py-2 px-3 font-mono text-muted-foreground">
+                          {row.linkedRunsCount}
+                        </td>
+                        <td className="py-2 pl-3 font-medium text-foreground">
+                          {realizationStatusLabel(row.status)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 m-0 text-sm text-muted-foreground">
+              No Business Case Tray initiatives added yet. Add initiatives from Calculators or Ops
+              Studio and link Token Tracker runs to include ROI realization in your QBR pack.
+            </p>
+          )}
         </section>
       </article>
     </div>

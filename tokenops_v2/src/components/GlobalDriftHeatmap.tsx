@@ -348,9 +348,9 @@ export const GlobalDriftHeatmap: React.FC<GlobalDriftHeatmapProps> = ({
           {(
             [
               { id: "all", label: "All Model Families" },
-              { id: "gpt-4o", label: "OpenAI GPT-4o" },
-              { id: "claude-3.5-sonnet", label: "Claude 3.5 Sonnet" },
-              { id: "gemini-2.5", label: "Gemini 2.5 Pro / Flash" },
+              { id: "gpt-4o", label: "OpenAI GPT-6.2 Sol" },
+              { id: "claude-3.5-sonnet", label: "Claude Sonnet 5.6" },
+              { id: "gemini-2.5", label: "Gemini 4 Carbon / Helium" },
             ] as const
           ).map((f) => (
             <button

@@ -43,7 +43,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 1,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Parse 38-page MSA PDF and extract liability clauses",
         inputTokens: 8_400,
         outputTokens: 920,
@@ -68,7 +68,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 3,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Draft counter-redlines against Section 9.2 cap",
         inputTokens: 16_450,
         outputTokens: 1_340,
@@ -120,7 +120,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 7,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Synthesize final Word diff and executive risk memo",
         inputTokens: 39_800,
         outputTokens: 1_850,
@@ -142,7 +142,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 1,
         kind: "LLM Reasoning",
-        actor: "gpt-4o",
+        actor: "GPT-6.2 Sol",
         summary: "Classify billing dispute and inspect customer tier",
         inputTokens: 3_200,
         outputTokens: 480,
@@ -166,7 +166,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 3,
         kind: "LLM Reasoning",
-        actor: "gpt-4o",
+        actor: "GPT-6.2 Sol",
         summary: "Verify duplicate charge and compute pro-rated credit",
         inputTokens: 14_200,
         outputTokens: 690,
@@ -192,7 +192,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 5,
         kind: "LLM Reasoning",
-        actor: "gpt-4o",
+        actor: "GPT-6.2 Sol",
         summary: "Compose customer resolution email and close Zendesk ticket",
         inputTokens: 17_800,
         outputTokens: 540,
@@ -213,7 +213,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 1,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Translate natural language ARR cohort question into SQL",
         inputTokens: 4_600,
         outputTokens: 620,
@@ -238,7 +238,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 3,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Attempt JSON aggregation over 21.5k raw row context",
         inputTokens: 27_900,
         outputTokens: 1_420,
@@ -263,7 +263,7 @@ const AGENT_SCENARIOS: AgentTraceScenario[] = [
       {
         stepNumber: 5,
         kind: "LLM Reasoning",
-        actor: "claude-3.5-sonnet",
+        actor: "Claude Sonnet 5.6",
         summary: "Render Slack executive summary table",
         inputTokens: 39_100,
         outputTokens: 890,

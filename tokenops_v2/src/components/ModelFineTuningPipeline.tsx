@@ -42,7 +42,7 @@ const CURATED_PAIRS: CuratedTrainingPair[] = [
     promptRecordId: "prompt-triage",
     promptName: "Inbound Ticket Triage",
     registryVersion: "v1.4",
-    teacherModel: "GPT-4o",
+    teacherModel: "GPT-6.2 Sol",
     qualityScore: 99.4,
     schemaValid: true,
     tokenCount: 412,
@@ -58,7 +58,7 @@ const CURATED_PAIRS: CuratedTrainingPair[] = [
     promptRecordId: "prompt-triage",
     promptName: "Inbound Ticket Triage",
     registryVersion: "v1.4",
-    teacherModel: "GPT-4o",
+    teacherModel: "GPT-6.2 Sol",
     qualityScore: 98.8,
     schemaValid: true,
     tokenCount: 388,
@@ -122,7 +122,7 @@ const CURATED_PAIRS: CuratedTrainingPair[] = [
     promptRecordId: "prompt-extract",
     promptName: "Clause & Entity Extraction",
     registryVersion: "v3.0",
-    teacherModel: "GPT-4o",
+    teacherModel: "GPT-6.2 Sol",
     qualityScore: 94.1,
     schemaValid: true,
     tokenCount: 720,
@@ -145,13 +145,13 @@ const STUDENT_SPECS: Record<
   }
 > = {
   "gpt-4o-mini-sft": {
-    label: "GPT-4o Mini (OpenAI SFT)",
+    label: "GPT-6 Luna (OpenAI SFT)",
     trainPer1MTokUsd: 3.0,
     tunedInferPer1MUsd: 0.45,
     teacherInferPer1MUsd: 4.38,
   },
   "gemini-2.5-flash-sft": {
-    label: "Gemini 2.5 Flash (Vertex Tuning)",
+    label: "Gemini Helium (Vertex Tuning)",
     trainPer1MTokUsd: 2.2,
     tunedInferPer1MUsd: 0.34,
     teacherInferPer1MUsd: 4.38,

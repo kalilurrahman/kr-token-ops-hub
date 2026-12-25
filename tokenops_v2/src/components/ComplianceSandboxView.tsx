@@ -176,9 +176,9 @@ export const ComplianceSandboxView: React.FC<ComplianceSandboxViewProps> = ({
                   onChange={(e) => setModelTarget(e.target.value)}
                   className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
                 >
-                  <option value="gpt-4o">gpt-4o (Frontier)</option>
-                  <option value="claude-3.5-sonnet">claude-3.5-sonnet</option>
-                  <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                  <option value="gpt-4o">GPT-6.2 Sol (Frontier)</option>
+                  <option value="claude-3.5-sonnet">Claude Sonnet 5.6</option>
+                  <option value="gemini-2.5-pro">Gemini 4 Carbon</option>
                   <option value="gpt-3.5-turbo-instruct">gpt-3.5-turbo-instruct (Legacy)</option>
                 </select>
               </div>

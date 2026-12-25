@@ -103,7 +103,7 @@ export const ShadowBenchmarkModule: React.FC<ShadowBenchmarkModuleProps> = ({
   const { recordAuditEvent } = useGlobalAuditLog();
 
   const [goldModel, setGoldModel] = useState("Claude 3.7 Sonnet (Frontier Gold)");
-  const [prodModel, setProdModel] = useState("Gemini 2.5 Flash (Economy Router)");
+  const [prodModel, setProdModel] = useState("Gemini Helium (Economy Router)");
   const [similarityThreshold, setSimilarityThreshold] = useState(88.0);
   const [isRunningBenchmark, setIsRunningBenchmark] = useState(false);
   const [selectedSampleId, setSelectedSampleId] = useState(INITIAL_SAMPLES[0].id);
@@ -366,7 +366,7 @@ export const ShadowBenchmarkModule: React.FC<ShadowBenchmarkModuleProps> = ({
                 <option value="Claude 3.7 Sonnet (Frontier Gold)">
                   Claude 3.7 Sonnet (Frontier Gold)
                 </option>
-                <option value="GPT-4o (Frontier Gold)">GPT-4o (Frontier Gold)</option>
+                <option value="GPT-6.2 Sol (Frontier Gold)">GPT-6.2 Sol (Frontier Gold)</option>
               </select>
             </div>
 
@@ -380,11 +380,11 @@ export const ShadowBenchmarkModule: React.FC<ShadowBenchmarkModuleProps> = ({
                 onChange={(e) => setProdModel(e.target.value)}
                 className="mt-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none"
               >
-                <option value="Gemini 2.5 Flash (Economy Router)">
-                  Gemini 2.5 Flash (Economy Router)
+                <option value="Gemini Helium (Economy Router)">
+                  Gemini Helium (Economy Router)
                 </option>
-                <option value="GPT-4o Mini">GPT-4o Mini</option>
-                <option value="Claude 3.5 Haiku">Claude 3.5 Haiku</option>
+                <option value="GPT-6 Luna">GPT-6 Luna</option>
+                <option value="Claude Haiku 5.5">Claude Haiku 5.5</option>
                 <option value="Llama 3.3 70B (Groq LPU)">Llama 3.3 70B (Groq)</option>
               </select>
             </div>

@@ -80,7 +80,7 @@ const MODEL_TIERS: {
   {
     id: "Frontier",
     label: "Frontier Reasoning Tier",
-    representativeModels: "GPT-4o · Claude 3.5 Sonnet · Gemini 2.5 Pro",
+    representativeModels: "GPT-6.2 Sol · Claude Sonnet 5.6 · Gemini 4 Carbon",
     primaryProviders: ["OpenAI", "Anthropic", "Google"],
     uptimeOffsetPct: -0.02,
     p99Factor: 1.12,
@@ -88,7 +88,7 @@ const MODEL_TIERS: {
   {
     id: "Balanced",
     label: "Balanced Production Tier",
-    representativeModels: "Gemini 2.5 Flash · GPT-4o-mini · Claude 3.5 Haiku",
+    representativeModels: "Gemini Helium · GPT-6 Luna · Claude Haiku 5.5",
     primaryProviders: ["Google", "OpenAI", "Anthropic"],
     uptimeOffsetPct: 0.02,
     p99Factor: 0.78,
@@ -232,8 +232,8 @@ const INITIAL_INCIDENTS: ProviderIncident[] = [
     region: "us-east-1",
     severity: "Minor",
     durationMin: 18,
-    rootCause: "Elevated TTFT p95 (1,840ms) / p99 (2,620ms) on gpt-4o chat completions cluster.",
-    mitigation: "TokenOps Smart Router shifted 64% traffic to Gemini 2.5 Pro fallback.",
+    rootCause: "Elevated TTFT p95 (1,840ms) / p99 (2,620ms) on GPT-6.2 Sol chat completions cluster.",
+    mitigation: "TokenOps Smart Router shifted 64% traffic to Gemini 4 Carbon fallback.",
   },
   {
     id: "INC-4817",
@@ -244,7 +244,7 @@ const INITIAL_INCIDENTS: ProviderIncident[] = [
     region: "eu-central-1",
     severity: "Major",
     durationMin: 34,
-    rootCause: "HTTP 529 Overloaded spike on Claude 3.5 Sonnet Frankfurt ingress (p99 3,410ms).",
+    rootCause: "HTTP 529 Overloaded spike on Claude Sonnet 5.6 Frankfurt ingress (p99 3,410ms).",
     mitigation: "Circuit breaker tripped in 2.4s; rerouted EU traffic to us-east-1 PTU.",
   },
   {
@@ -292,7 +292,7 @@ const INITIAL_INCIDENTS: ProviderIncident[] = [
     region: "us-east-1",
     severity: "Minor",
     durationMin: 14,
-    rootCause: "Prompt prefix cache eviction stall on Claude 3.5 Haiku batch workers.",
+    rootCause: "Prompt prefix cache eviction stall on Claude Haiku 5.5 batch workers.",
     mitigation: "Local semantic cache served 41% of repeat requests during warm-up recovery.",
   },
   {
@@ -306,7 +306,7 @@ const INITIAL_INCIDENTS: ProviderIncident[] = [
     durationMin: 29,
     rootCause:
       "Frankfurt rack interconnect maintenance caused elevated queue depth on LPU cluster.",
-    mitigation: "Dynamic traffic shaping shifted EU fast-path inference to Gemini 2.5 Flash.",
+    mitigation: "Dynamic traffic shaping shifted EU fast-path inference to Gemini Helium.",
   },
 ];
 

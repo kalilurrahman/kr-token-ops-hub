@@ -109,7 +109,7 @@ export const ModelDriftMonitor: React.FC<ModelDriftMonitorProps> = ({
       timestamp: "Yesterday 19:45 UTC",
       promptName: "Inbound Ticket Triage (v1.4)",
       metric: "Schema Pass Rate",
-      deltaLabel: "-1.9% on gemini-2.5-flash",
+      deltaLabel: "-1.9% on Gemini Helium",
       actionTaken: "Auto-reverted to canary v1.5-prefix-opt",
     },
   ]);

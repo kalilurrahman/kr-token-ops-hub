@@ -1,5 +1,7 @@
+import { useMemo } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { renderAdviceMarkdown } from "@/lib/advice-markdown";
 import { totalTokens } from "@/lib/token-tracker";
 import type { TokenRun } from "@/types/token-tracker.types";
@@ -16,6 +18,15 @@ export function TokenRunHistory({
   onEdit: (run: TokenRun) => void;
   onDelete: (run: TokenRun) => void;
 }) {
+  const { profile } = useWorkspace();
+  const initiativeMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of profile.businessCaseItems) {
+      map.set(item.id, item.title);
+    }
+    return map;
+  }, [profile.businessCaseItems]);
+
   return (
     <section className="grid gap-4" aria-labelledby="run-history-title">
       <div>
@@ -33,6 +44,7 @@ export function TokenRunHistory({
           {runs.map((run) => {
             const tokenSavings = totalTokens(run.baseline) - totalTokens(run.actual);
             const costSavings = run.baselineCostUsd - run.actualCostUsd;
+            const linkedTitle = run.initiativeId ? initiativeMap.get(run.initiativeId) : undefined;
             return (
               <article className="resource-card min-w-0 break-words" key={run.id}>
                 <header className="flex items-start justify-between gap-3">
@@ -50,6 +62,11 @@ export function TokenRunHistory({
                           ? "Fixed workload baseline"
                           : "Custom baseline"}
                     </p>
+                    {run.initiativeId && (
+                      <p className="mt-1 m-0 text-xs text-money-text">
+                        Initiative: {linkedTitle ?? "Removed from Case Tray"}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <Button

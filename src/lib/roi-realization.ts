@@ -107,8 +107,7 @@ export function evaluateRoiRealization(
 
   const sortedRows = [...rows].sort(
     (a, b) =>
-      b.projectedMonthlyUsd - a.projectedMonthlyUsd ||
-      b.realizedSavingsUsd - a.realizedSavingsUsd,
+      b.projectedMonthlyUsd - a.projectedMonthlyUsd || b.realizedSavingsUsd - a.realizedSavingsUsd,
   );
 
   const trackedInitiatives = sortedRows.filter((r) => r.linkedRunsCount > 0).length;

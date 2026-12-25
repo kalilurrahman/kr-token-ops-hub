@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { LoaderCircle, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/WorkspaceProvider";
 import { saveTokenRun } from "@/lib/token-tracker-storage";
 import { EMPTY_USAGE, totalTokens } from "@/lib/token-tracker";
 import type { TokenRun } from "@/types/token-tracker.types";
@@ -18,6 +20,7 @@ export function TokenRunForm({
   onSaved: () => void;
   onCancel?: () => void;
 }) {
+  const { profile, formatMoney } = useWorkspace();
   const [run, setRun] = useState(initialRun);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +70,7 @@ export function TokenRunForm({
         baselineMode: run.baselineMode ?? "per-run",
         baselineReference:
           run.baselineMode === "workload" ? run.workload.trim() : run.baselineReference,
+        initiativeId: run.initiativeId?.trim() ? run.initiativeId.trim() : undefined,
         createdAt: run.createdAt || now,
         updatedAt: now,
       });
@@ -164,6 +168,48 @@ export function TokenRunForm({
           onChange={(actualCostUsd) => setRun({ ...run, actualCostUsd })}
         />
         <BaselineSection run={run} runs={runs} onChange={setRun} />
+        <label className="grid gap-2 text-sm font-semibold">
+          Linked Business Case initiative (optional)
+          {profile.businessCaseItems.length > 0 ? (
+            <select
+              className="min-h-11 rounded-md border border-border bg-surface-1 px-3 font-normal text-foreground"
+              value={run.initiativeId ?? ""}
+              onChange={(event) =>
+                setRun({
+                  ...run,
+                  initiativeId: event.target.value || undefined,
+                })
+              }
+            >
+              <option value="">Unlinked run (general telemetry)</option>
+              {profile.businessCaseItems.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title} (projected{" "}
+                  {formatMoney(item.monthlyImpactUsd, { maximumFractionDigits: 0 })}/mo)
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-xs font-normal text-muted-foreground">
+              No initiatives in your Business Case Tray yet. Add one from{" "}
+              <Link
+                to="/calculator"
+                className="font-semibold text-money-text underline-offset-4 hover:underline"
+              >
+                Calculators
+              </Link>{" "}
+              or{" "}
+              <Link
+                to="/studio"
+                search={{ section: "overview" }}
+                className="font-semibold text-money-text underline-offset-4 hover:underline"
+              >
+                Ops Studio
+              </Link>{" "}
+              to track projected vs realized ROI.
+            </span>
+          )}
+        </label>
         <label className="grid gap-2 text-sm font-semibold">
           Controls applied (optional)
           <input

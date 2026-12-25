@@ -38,6 +38,7 @@ import { TeamBudgetsPanel } from "@/components/dashboard/TeamBudgetsPanel";
 import { LiveAgentAnomalySuite } from "@/components/dashboard/LiveAgentAnomalySuite";
 import { LiveTokenStreamPanel } from "@/components/dashboard/LiveTokenStreamPanel";
 import { FinOpsHealthAndCfoBrief } from "@/components/dashboard/FinOpsHealthAndCfoBrief";
+import { RoiRealizationPanel } from "@/components/dashboard/RoiRealizationPanel";
 import { CloudCommitOptimizerPanel } from "@/components/dashboard/CloudCommitOptimizerPanel";
 import { ProbabilisticForecastPanel } from "@/components/dashboard/ProbabilisticForecastPanel";
 import { VarianceBridgeWaterfallPanel } from "@/components/finops/VarianceBridgeWaterfallPanel";
@@ -93,6 +94,7 @@ const DASHBOARD_TABS: readonly {
 const DASHBOARD_HASH_TO_TAB: Record<string, DashboardTab> = {
   "finops-health": "overview",
   "cfo-brief": "overview",
+  "roi-realization": "overview",
   "live-token-stream": "gateway",
   "agentic-gateway": "gateway",
   "live-anomaly-suite": "gateway",
@@ -620,6 +622,8 @@ function DashboardPage() {
           </div>
 
           <FinOpsHealthAndCfoBrief runs={runs} isLive={isLive} />
+
+          <RoiRealizationPanel runs={runs} />
 
           <div className="dashboard-grid">
             <article className="dash-panel wide">

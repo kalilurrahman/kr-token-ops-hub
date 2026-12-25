@@ -91,8 +91,7 @@ export const WeeklyFinOpsSummaryGenerator: React.FC<WeeklyFinOpsSummaryGenerator
       const currentWeekly = computeFeatureCost(f, weekMultiplier).optimizedUsd;
 
       if (!f.smartRoutingEnabled) {
-        const altTarget =
-          f.targetModelId !== f.baselineModelId ? f.targetModelId : "gemini-2.5-flash";
+        const altTarget = f.targetModelId !== f.baselineModelId ? f.targetModelId : "gemini-flash";
         const simWeekly = computeFeatureCost(
           { ...f, smartRoutingEnabled: true, targetModelId: altTarget },
           weekMultiplier,

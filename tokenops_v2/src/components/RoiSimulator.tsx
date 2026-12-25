@@ -70,7 +70,7 @@ const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
   usage_logs: [
     {
       feature: "Inbound Ticket Triage",
-      model: "gpt-4o",
+      model: "GPT-6.2 Sol",
       requests: 420000,
       input_tokens: 609000000,
       output_tokens: 67200000,
@@ -78,7 +78,7 @@ const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
     },
     {
       feature: "Helpdesk Draft Copilot",
-      model: "claude-3-7-sonnet",
+      model: "Claude Sonnet 5.6",
       requests: 185000,
       input_tokens: 666000000,
       output_tokens: 77700000,
@@ -86,7 +86,7 @@ const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
     },
     {
       feature: "Account Health Digest",
-      model: "gpt-4o",
+      model: "GPT-6.2 Sol",
       requests: 64000,
       input_tokens: 332800000,
       output_tokens: 34560000,
@@ -94,7 +94,7 @@ const DEFAULT_WEBHOOK_PAYLOAD: WebhookUsagePayload = {
     },
     {
       feature: "Billing Dispute Agent",
-      model: "claude-3-7-sonnet",
+      model: "Claude Sonnet 5.6",
       requests: 38000,
       input_tokens: 243200000,
       output_tokens: 37240000,
@@ -111,7 +111,7 @@ const ENTERPRISE_SAMPLE_PAYLOAD: WebhookUsagePayload = {
   usage_logs: [
     {
       feature: "Contract Clause Extraction",
-      model: "claude-3-7-sonnet",
+      model: "Claude Sonnet 5.6",
       requests: 260000,
       input_tokens: 1092000000,
       output_tokens: 98800000,
@@ -119,7 +119,7 @@ const ENTERPRISE_SAMPLE_PAYLOAD: WebhookUsagePayload = {
     },
     {
       feature: "Autonomous Legal Redline",
-      model: "gpt-4o",
+      model: "GPT-6.2 Sol",
       requests: 112000,
       input_tokens: 940800000,
       output_tokens: 134400000,
@@ -127,7 +127,7 @@ const ENTERPRISE_SAMPLE_PAYLOAD: WebhookUsagePayload = {
     },
     {
       feature: "Matter Intake Classifier",
-      model: "gpt-4o",
+      model: "GPT-6.2 Sol",
       requests: 510000,
       input_tokens: 561000000,
       output_tokens: 45900000,
@@ -214,7 +214,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
       usage_logs: [
         {
           feature: "Inbound Ticket Triage",
-          model: "gpt-4o",
+          model: "GPT-6.2 Sol",
           requests: 420000,
           input_tokens: 609000000,
           output_tokens: 67200000,
@@ -275,7 +275,7 @@ export const RoiSimulator: React.FC<RoiSimulatorProps> = ({
         }
         return {
           feature: String(entry.feature || `Feature ${idx + 1}`),
-          model: String(entry.model || "gpt-4o"),
+          model: String(entry.model || "GPT-6.2 Sol"),
           requests: Number(entry.requests || 0),
           input_tokens: entry.input_tokens,
           output_tokens: entry.output_tokens,

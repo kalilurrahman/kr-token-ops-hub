@@ -10,6 +10,8 @@ import {
   YAxis,
 } from "recharts";
 import { useChartTheme } from "@/lib/chart-theme";
+import { useWorkspace } from "@/components/WorkspaceProvider";
+import { evaluateRoiRealization } from "@/lib/roi-realization";
 import { buildTokenRunTrend, summarizeTokenRuns } from "@/lib/token-tracker";
 import type { TokenRun } from "@/types/token-tracker.types";
 
@@ -18,8 +20,13 @@ const money = (value: number) =>
 const tokens = (value: number) => value.toLocaleString();
 
 export function TrackerDashboard({ runs }: { runs: TokenRun[] }) {
+  const { profile, formatMoney } = useWorkspace();
   const [metric, setMetric] = useState<"cost" | "tokens">("cost");
   const summary = useMemo(() => summarizeTokenRuns(runs), [runs]);
+  const roi = useMemo(
+    () => evaluateRoiRealization(profile.businessCaseItems, runs),
+    [profile.businessCaseItems, runs],
+  );
   const trend = useMemo(() => buildTokenRunTrend(runs), [runs]);
   const theme = useChartTheme();
   const axisTick = { fill: theme.axis, fontFamily: theme.mono, fontSize: 11 };
@@ -70,6 +77,38 @@ export function TrackerDashboard({ runs }: { runs: TokenRun[] }) {
           </article>
         ))}
       </div>
+      {(roi.totalInitiatives > 0 || roi.orphanedRunsCount > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface-1 px-4 py-3 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div>
+              <span className="text-muted-foreground">Case Tray projected/mo </span>
+              <strong className="font-mono text-foreground">
+                {formatMoney(roi.totalProjectedMonthlyUsd, { maximumFractionDigits: 2 })}
+              </strong>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Realized (linked) </span>
+              <strong
+                className={`font-mono ${roi.totalRealizedSavingsUsd >= 0 ? "text-saving" : "text-risk"}`}
+              >
+                {formatMoney(roi.totalRealizedSavingsUsd, { maximumFractionDigits: 2 })}
+              </strong>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Realization </span>
+              <strong className="font-mono text-money-text">
+                {roi.portfolioRealizationPct !== null
+                  ? `${roi.portfolioRealizationPct.toFixed(1)}%`
+                  : "—"}
+              </strong>
+            </div>
+            <div className="text-muted-foreground">
+              {roi.trackedInitiatives}/{roi.totalInitiatives} initiatives linked ·{" "}
+              {roi.unlinkedRunsCount} unlinked runs
+            </div>
+          </div>
+        </div>
+      )}
       <article className="dash-panel min-w-0 overflow-hidden">
         <h3>
           {metric === "cost"

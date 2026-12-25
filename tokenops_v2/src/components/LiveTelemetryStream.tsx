@@ -60,7 +60,7 @@ export const LiveTelemetryStream: React.FC<LiveTelemetryStreamProps> = ({ compan
       id: "trace-1094",
       timestamp: "Just now",
       provider: "Google",
-      model: "Gemini 2.5 Flash",
+      model: "Gemini Helium",
       feature: "Inbound Ticket Triage",
       latencyMs: 142,
       tokens: "1,420 in / 110 out",
@@ -93,7 +93,7 @@ export const LiveTelemetryStream: React.FC<LiveTelemetryStreamProps> = ({ compan
       id: "trace-1091",
       timestamp: "5s ago",
       provider: "OpenAI",
-      model: "GPT-4o Mini",
+      model: "GPT-6 Luna",
       feature: "Account Health Digest",
       latencyMs: 310,
       tokens: "4,100 in / 450 out",
@@ -114,9 +114,9 @@ export const LiveTelemetryStream: React.FC<LiveTelemetryStreamProps> = ({ compan
     const interval = setInterval(() => {
       const providers = ["OpenAI", "Anthropic", "Google", "Groq", "Redis Cache"];
       const models = [
-        "GPT-4o Mini",
-        "Claude 3.5 Haiku",
-        "Gemini 2.5 Flash",
+        "GPT-6 Luna",
+        "Claude Haiku 5.5",
+        "Gemini Helium",
         "Llama 3.3 70B",
         "Exact Vector Cache",
       ];
